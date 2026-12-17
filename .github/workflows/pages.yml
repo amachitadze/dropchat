@@ -1,9 +1,9 @@
-# Publishes the serverless version (p2p-version/public) as a static site on GitHub Pages.
+# Publishes the landing page (site/) at the root and the serverless version (p2p-version/public) under /web/.
 name: Deploy web version
 on:
   push:
     branches: [main]
-    paths: ['p2p-version/public/**', '.github/workflows/pages.yml']
+    paths: ['p2p-version/public/**', 'site/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,8 +21,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - run: |
+          mkdir _site
+          cp -r site/. _site/
+          cp -r p2p-version/public _site/web
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: p2p-version/public
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

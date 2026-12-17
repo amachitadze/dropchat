@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<title>drop · ტექსტი და ფაილები მოწყობილობებს შორის</title>
+<meta name="description" content="გაგზავნე ტექსტი, სურათი და ფაილი ტელეფონიდან კომპიუტერზე და პირიქით, ერთ Wi-Fi-ზე. ანგარიშის გარეშე.">
+<link rel="icon" href="web/icons/favicon.svg" type="image/svg+xml">
+<style>
+:root { --bg:#f6f6f4; --surface:#fff; --line:#e7e7e3; --text:#121212; --muted:#6f6f6a; --primary:#121212; --on:#fff; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0b0b0c; --surface:#141416; --line:#242427; --text:#f1f1ee; --muted:#8d8d93; --primary:#f1f1ee; --on:#0b0b0c; } }
+* { box-sizing:border-box; margin:0; }
+body { font:16px/1.6 system-ui,-apple-system,"Segoe UI","Noto Sans Georgian",sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
+main { max-width:680px; margin:0 auto; padding:56px 20px 72px; }
+.brand { font-weight:650; font-size:20px; letter-spacing:-.02em; display:flex; align-items:center; gap:9px; }
+.brand i { width:9px; height:9px; border-radius:50%; background:#2fb344; }
+h1 { font-size:clamp(28px,6vw,40px); line-height:1.15; letter-spacing:-.03em; margin:36px 0 12px; font-weight:650; }
+.lead { color:var(--muted); font-size:18px; max-width:34em; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:24px; margin-top:20px; }
+.tag { font-size:12px; font-weight:600; letter-spacing:.05em; color:var(--muted); text-transform:uppercase; }
+h2 { font-size:21px; letter-spacing:-.02em; margin:6px 0 8px; }
+p.sub { color:var(--muted); font-size:15px; }
+.btn { display:inline-flex; align-items:center; justify-content:center; height:48px; padding:0 24px; border-radius:99px; background:var(--primary); color:var(--on); font:inherit; font-weight:600; text-decoration:none; border:0; cursor:pointer; margin-top:18px; }
+.btn.ghost { background:none; color:var(--text); border:1px solid var(--line); height:36px; padding:0 14px; font-size:14px; margin:0; font-weight:500; }
+ol { padding-left:22px; margin-top:14px; color:var(--text); }
+li + li { margin-top:6px; }
+.cmd { display:flex; gap:10px; align-items:center; margin-top:14px; background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:10px 10px 10px 14px; }
+.cmd code { flex:1; font:13px/1.5 ui-monospace,Consolas,monospace; overflow-x:auto; white-space:nowrap; }
+details { margin-top:16px; color:var(--muted); font-size:14px; }
+details summary { cursor:pointer; color:var(--text); }
+details code { font:13px ui-monospace,Consolas,monospace; background:var(--bg); padding:1px 6px; border-radius:6px; }
+.pts { display:grid; gap:10px; margin-top:30px; color:var(--muted); font-size:15px; }
+.pts b { color:var(--text); font-weight:600; }
+footer { margin-top:40px; color:var(--muted); font-size:13px; }
+footer a { color:inherit; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><i></i>drop</div>
+  <h1>გადაიტანე ტექსტი და ფაილები ტელეფონსა და კომპიუტერს შორის</h1>
+  <p class="lead">ერთ Wi-Fi-ზე, ანგარიშის გარეშე. დაასკანირე QR და გააგზავნე. არაფერი იგზავნება ინტერნეტში.</p>
+
+  <section class="card">
+    <div class="tag">ყველაზე მარტივი</div>
+    <h2>გახსენი ბრაუზერში, არაფრის დაყენება არ არის საჭირო</h2>
+    <p class="sub">ორივე მოწყობილობა ერთ Wi-Fi-ზე უნდა იყოს. მუშაობს ტელეფონი–ტელეფონი, ტელეფონი–კომპიუტერი და კომპიუტერი–კომპიუტერი.</p>
+    <ol>
+      <li>გახსენი ეს საიტი <b>ორივე</b> მოწყობილობაზე და დააჭირე ღილაკს ქვემოთ.</li>
+      <li>პირველ მოწყობილობაზე დაიწყე ახალი კავშირი: გამოჩნდება QR.</li>
+      <li>მეორეთი დაასკანირე ის QR (ტელეფონის კამერით ან აპში „სკანირება“), შემდეგ მის QR-ს პირველით დაასკანირე.</li>
+      <li>მზადაა: დაწერე ტექსტი ან გადააგდე ფაილი.</li>
+    </ol>
+    <a class="btn" href="web/">გახსენი drop</a>
+  </section>
+
+  <section class="card">
+    <div class="tag">კომპიუტერზე, ერთი სკანირებით</div>
+    <h2>დააყენე კომპიუტერზე და ტელეფონით ერთხელ დაასკანირე</h2>
+    <p class="sub">ეს ვერსია მეტ შესაძლებლობას გაძლევს: რამდენიმე ოთახი, საცავი ფაილების ტიპებით, ავტომატური გადმოწერა საქაღალდეში.</p>
+    <p class="sub" style="margin-top:12px"><b>Windows:</b> გახსენი PowerShell (დააჭირე Start, ჩაწერე PowerShell), ჩასვი ეს ერთი ხაზი და დააჭირე Enter:</p>
+    <div class="cmd">
+      <code id="cmd">irm https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1 | iex</code>
+      <button class="btn ghost" id="copy" type="button">დაკოპირება</button>
+    </div>
+    <p class="sub" style="margin-top:10px">დააყენებს ყველაფერს, გახსნის ბრაუზერს და ეკრანზე „drop“-ის ხატულას დაგიტოვებს. შემდეგ დროს უბრალოდ ორჯერ დააჭირე მას.</p>
+    <details>
+      <summary>Mac, Linux ან ხელით დაყენება</summary>
+      <p style="margin-top:8px">დააყენე <a href="https://nodejs.org">Node.js</a>, მერე ტერმინალში:</p>
+      <div class="cmd"><code>git clone https://github.com/amachitadze/dropchat.git &amp;&amp; cd dropchat &amp;&amp; npm install &amp;&amp; npm start</code></div>
+      <p style="margin-top:8px">გახსენი <code>http://localhost:3000</code>. პირველად Windows Firewall-ს ჰკითხავს, Node.js-ს მიეცი წვდომა <b>კერძო ქსელში</b>.</p>
+    </details>
+  </section>
+
+  <div class="pts">
+    <div><b>კონფიდენციალობა.</b> არც ანგარიში, არც ანალიტიკა, არც რეკლამა. ფაილები არც ერთ სერვერზე არ გადის: მოწყობილობები ერთმანეთს პირდაპირ უგზავნიან.</div>
+    <div><b>უსაფრთხოება.</b> კავშირი მხოლოდ ერთ ქსელშია. მოწყობილობები ერთმანეთს მხოლოდ QR-ით იცნობენ.</div>
+    <div><b>უფასო და ღია.</b> კოდი ღიაა (MIT), ნებისმიერს შეუძლია თავისთვის გაუშვას.</div>
+  </div>
+
+  <footer><a href="https://github.com/amachitadze/dropchat">კოდი GitHub-ზე</a> · MIT</footer>
+</main>
+<script>
+document.getElementById('copy').onclick = async (e) => {
+  const t = document.getElementById('cmd').textContent;
+  try { await navigator.clipboard.writeText(t); e.target.textContent = 'დაკოპირდა ✓'; }
+  catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('cmd')); getSelection().removeAllRanges(); getSelection().addRange(r); e.target.textContent = 'მონიშნულია, დააჭირე Ctrl+C'; }
+  setTimeout(() => (e.target.textContent = 'დაკოპირება'), 2500);
+};
+</script>
+</body>
+</html>
