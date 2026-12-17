@@ -5,102 +5,407 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
-<title>drop · ტექსტი და ფაილები მოწყობილობებს შორის</title>
-<meta name="description" content="გაგზავნე ტექსტი, სურათი და ფაილი ტელეფონიდან კომპიუტერზე და პირიქით, ერთ Wi-Fi-ზე. ანგარიშის გარეშე.">
-<link rel="icon" href="web/icons/favicon.svg" type="image/svg+xml">
+<title>drop · ტექსტი და ფაილები ტელეფონსა და კომპიუტერს შორის</title>
+<meta name="description" content="გაგზავნე ტექსტი, სურათი და ფაილი ტელეფონიდან კომპიუტერზე და პირიქით QR კოდით. ანგარიშის გარეშე, უფასო, ღია კოდით. სამი ვერსია: ონლაინ, სერვერის გარეშე და კომპიუტერზე.">
+<meta property="og:title" content="drop · ტექსტი და ფაილები მოწყობილობებს შორის">
+<meta property="og:description" content="დაასკანირე QR და გააგზავნე. ანგარიშის გარეშე, უფასო, ღია კოდით.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://drop.avma.ge/img/app-desktop.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root { --bg:#f6f6f4; --surface:#fff; --line:#e7e7e3; --text:#121212; --muted:#6f6f6a; --primary:#121212; --on:#fff; color-scheme: light dark; }
-@media (prefers-color-scheme: dark) { :root { --bg:#0b0b0c; --surface:#141416; --line:#242427; --text:#f1f1ee; --muted:#8d8d93; --primary:#f1f1ee; --on:#0b0b0c; } }
-* { box-sizing:border-box; margin:0; }
-body { font:16px/1.6 system-ui,-apple-system,"Segoe UI","Noto Sans Georgian",sans-serif; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; }
-main { max-width:680px; margin:0 auto; padding:56px 20px 72px; }
-.brand { font-weight:650; font-size:20px; letter-spacing:-.02em; display:flex; align-items:center; gap:9px; }
-.brand i { width:9px; height:9px; border-radius:50%; background:#2fb344; }
-h1 { font-size:clamp(28px,6vw,40px); line-height:1.15; letter-spacing:-.03em; margin:36px 0 12px; font-weight:650; }
-.lead { color:var(--muted); font-size:18px; max-width:34em; }
-.card { background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:24px; margin-top:20px; }
-.tag { font-size:12px; font-weight:600; letter-spacing:.05em; color:var(--muted); text-transform:uppercase; }
-h2 { font-size:21px; letter-spacing:-.02em; margin:6px 0 8px; }
-p.sub { color:var(--muted); font-size:15px; }
-.btn { display:inline-flex; align-items:center; justify-content:center; height:48px; padding:0 24px; border-radius:99px; background:var(--primary); color:var(--on); font:inherit; font-weight:600; text-decoration:none; border:0; cursor:pointer; margin-top:18px; }
-.btn.ghost { background:none; color:var(--text); border:1px solid var(--line); height:36px; padding:0 14px; font-size:14px; margin:0; font-weight:500; }
-ol { padding-left:22px; margin-top:14px; color:var(--text); }
-li + li { margin-top:6px; }
-.cmd { display:flex; gap:10px; align-items:center; margin-top:14px; background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:10px 10px 10px 14px; }
-.cmd code { flex:1; font:13px/1.5 ui-monospace,Consolas,monospace; overflow-x:auto; white-space:nowrap; }
-details { margin-top:16px; color:var(--muted); font-size:14px; }
-details summary { cursor:pointer; color:var(--text); }
-details code { font:13px ui-monospace,Consolas,monospace; background:var(--bg); padding:1px 6px; border-radius:6px; }
-.pts { display:grid; gap:10px; margin-top:30px; color:var(--muted); font-size:15px; }
-.pts b { color:var(--text); font-weight:600; }
-footer { margin-top:40px; color:var(--muted); font-size:13px; }
-footer a { color:inherit; }
+:root{--bg:#f6f6f4;--surface:#fff;--line:#e5e5e0;--text:#121212;--muted:#6b6b66;--primary:#121212;--on:#fff;--ok:#2fb344;--soft:#efefeb;--shadow:0 1px 2px rgba(0,0,0,.04),0 12px 40px -12px rgba(0,0,0,.18);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0c;--surface:#141416;--line:#26262a;--text:#f1f1ee;--muted:#9a9aa1;--primary:#f1f1ee;--on:#0b0b0c;--soft:#1b1b1e;--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 40px -12px rgba(0,0,0,.7)}}
+*{box-sizing:border-box;margin:0}
+.grid>*,.dl>*,.versions>*,.priv>*,.feats>*,.steps>*{min-width:0}
+html,body{overflow-x:hidden}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{font:16px/1.65 system-ui,-apple-system,"Segoe UI","Noto Sans Georgian",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+section{padding:72px 0}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.2;font-weight:650}
+h2{font-size:clamp(26px,4.2vw,36px);margin-bottom:12px}
+h3{font-size:19px}
+.lead{color:var(--muted);font-size:18px;max-width:40em}
+.eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+.muted{color:var(--muted)}
+nav{position:sticky;top:0;z-index:20;backdrop-filter:saturate(1.4) blur(14px);background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid transparent}
+nav.scrolled{border-color:var(--line)}
+nav .wrap{display:flex;align-items:center;gap:26px;height:62px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:19px;letter-spacing:-.02em;text-decoration:none}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+nav .links{display:flex;gap:22px;margin-left:auto;font-size:14.5px}
+nav .links a{color:var(--muted);text-decoration:none}
+nav .links a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:99px;background:var(--primary);color:var(--on);font:inherit;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--primary);cursor:pointer;transition:transform .15s,opacity .15s}
+.btn:hover{transform:translateY(-1px);opacity:.92}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--muted)}
+.btn.sm{height:36px;padding:0 16px;font-size:14px}
+.btn.block{width:100%}
+nav .btn{margin-left:4px}
+.hero{padding:64px 0 36px}
+.hero .grid{display:grid;grid-template-columns:1.05fr 1fr;gap:42px;align-items:center}
+.hero h1{font-size:clamp(34px,5.6vw,54px);margin-bottom:18px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;color:var(--muted);font-size:14px}
+.hero .meta span::before{content:"✓";color:var(--ok);font-weight:700;margin-right:6px}
+.shots{position:relative;padding:0 0 28px}
+.frame{border-radius:14px;overflow:hidden;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.frame .bar{height:30px;background:var(--soft);display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--line)}
+.frame .bar i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.frame img{display:block;width:100%;height:auto}
+.phone{position:absolute;right:-6px;bottom:0;width:34%;border-radius:26px;border:6px solid #121212;background:#121212;overflow:hidden;box-shadow:var(--shadow)}
+.phone img{display:block;width:100%;height:auto;border-radius:20px}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+.feat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px}
+.feat .ic{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:19px;margin-bottom:14px}
+.feat p{color:var(--muted);font-size:15px;margin-top:6px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px;counter-reset:s}
+.step{position:relative;padding:22px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--primary);color:var(--on);font-weight:700;font-size:14px;margin-bottom:14px}
+.step p{color:var(--muted);font-size:15px;margin-top:6px}
+.versions{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px;align-items:stretch}
+.ver{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:26px}
+.ver.rec{border-color:var(--text);box-shadow:var(--shadow)}
+.badge{align-self:flex-start;font-size:12px;font-weight:650;padding:4px 11px;border-radius:99px;background:var(--soft);color:var(--muted);margin-bottom:14px}
+.ver.rec .badge{background:var(--primary);color:var(--on)}
+.ver h3{font-size:22px;margin-bottom:6px}
+.ver .tag{color:var(--muted);font-size:15px;margin-bottom:16px}
+.ver ul{list-style:none;padding:0;display:grid;gap:9px;font-size:14.5px;margin-bottom:22px}
+.ver li{padding-left:22px;position:relative}
+.ver li::before{content:"";position:absolute;left:2px;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.ver li.no::before{background:transparent;box-shadow:inset 0 0 0 2px var(--muted);opacity:.7}
+.ver .actions{margin-top:auto;display:grid;gap:10px}
+.note{font-size:13px;color:var(--muted);margin-top:4px}
+.tablewrap{overflow-x:auto;margin-top:30px;border:1px solid var(--line);border-radius:18px;background:var(--bg)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px}
+th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-weight:650;background:var(--soft)}
+td:first-child{color:var(--muted);width:20%}
+.y{color:var(--ok);font-weight:600}.n{color:var(--muted)}
+.dl{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:34px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:26px}
+.panel h3{margin-bottom:6px}
+.cmd{display:flex;gap:10px;align-items:center;margin:14px 0 6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 14px}
+.cmd code{flex:1;font:13px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;white-space:nowrap}
+.panel ol{padding-left:20px;margin-top:10px;color:var(--muted);font-size:15px;display:grid;gap:6px}
+.panel ol b{color:var(--text)}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+details.os{margin-top:14px;border-top:1px solid var(--line);padding-top:14px;font-size:15px}
+details.os summary{cursor:pointer;font-weight:600}
+code.i{font:13px ui-monospace,Consolas,monospace;background:var(--soft);padding:2px 7px;border-radius:6px}
+.priv{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px}
+.priv .feat{background:var(--bg)}
+.priv .feat h3{font-size:17px}
+.priv ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:14.5px;display:grid;gap:6px}
+.callout{margin-top:18px;padding:18px 20px;border-radius:16px;background:var(--soft);font-size:15px}
+.faq{margin-top:30px;border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden}
+.faq details{border-bottom:1px solid var(--line);padding:0 22px}
+.faq details:last-child{border-bottom:0}
+.faq summary{cursor:pointer;padding:18px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::after{content:"+";color:var(--muted);font-size:22px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq details p{color:var(--muted);padding:0 0 18px;font-size:15px}
+.final{text-align:center;padding:84px 0}
+.final .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between}
+footer a{text-decoration:none}footer a:hover{color:var(--text)}
+@media (max-width:900px){
+  .hero .grid,.dl{grid-template-columns:1fr}
+  .feats,.steps,.versions,.priv{grid-template-columns:1fr}
+  nav .links{display:none}nav .btn{margin-left:auto}
+  section{padding:54px 0}
+  .shots{max-width:560px}
+}
 </style>
 </head>
 <body>
-<main>
-  <div class="brand"><i></i>drop</div>
-  <h1>გადაიტანე ტექსტი და ფაილები ტელეფონსა და კომპიუტერს შორის</h1>
-  <p class="lead">ერთ Wi-Fi-ზე, ანგარიშის გარეშე. დაასკანირე QR და გააგზავნე. არაფერი იგზავნება ინტერნეტში.</p>
 
-  <section class="card" id="hosted" hidden>
-    <div class="tag">ბმულით, არაფრის დაყენების გარეშე</div>
-    <h2>გახსენი ონლაინ და დაიწყე</h2>
-    <p class="sub">გახსენი ბმული, დაასკანირე QR ტელეფონით და გააგზავნე. მუშაობს ნებისმიერ ქსელში. ფაილები დროებით სერვერზე გადის და ოთახთან ერთად იშლება.</p>
-    <a class="btn" id="hostedBtn" href="#">გახსენი ონლაინ</a>
-  </section>
-
-  <section class="card">
-    <div class="tag">სერვერის გარეშე, პირდაპირ მოწყობილობებს შორის</div>
-    <h2>გახსენი ბრაუზერში, არაფრის დაყენება არ არის საჭირო</h2>
-    <p class="sub">ორივე მოწყობილობა ერთ Wi-Fi-ზე უნდა იყოს. მუშაობს ტელეფონი–ტელეფონი, ტელეფონი–კომპიუტერი და კომპიუტერი–კომპიუტერი.</p>
-    <ol>
-      <li>გახსენი ეს საიტი <b>ორივე</b> მოწყობილობაზე და დააჭირე ღილაკს ქვემოთ.</li>
-      <li>პირველ მოწყობილობაზე დაიწყე ახალი კავშირი: გამოჩნდება QR.</li>
-      <li>მეორეთი დაასკანირე ის QR (ტელეფონის კამერით ან აპში „სკანირება“), შემდეგ მის QR-ს პირველით დაასკანირე.</li>
-      <li>მზადაა: დაწერე ტექსტი ან გადააგდე ფაილი.</li>
-    </ol>
-    <a class="btn" href="web/">გახსენი drop</a>
-  </section>
-
-  <section class="card">
-    <div class="tag">კომპიუტერზე, ერთი სკანირებით</div>
-    <h2>დააყენე კომპიუტერზე და ტელეფონით ერთხელ დაასკანირე</h2>
-    <p class="sub">ეს ვერსია მეტ შესაძლებლობას გაძლევს: რამდენიმე ოთახი, საცავი ფაილების ტიპებით, ავტომატური გადმოწერა საქაღალდეში.</p>
-    <p class="sub" style="margin-top:12px"><b>Windows, PowerShell-ით:</b> გახსენი PowerShell (დააჭირე Start, ჩაწერე PowerShell), ჩასვი ეს ერთი ხაზი და დააჭირე Enter:</p>
-    <div class="cmd">
-      <code id="cmd">irm https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1 | iex</code>
-      <button class="btn ghost" id="copy" type="button">დაკოპირება</button>
+<nav id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><i></i>drop</a>
+    <div class="links">
+      <a href="#about">რა არის</a>
+      <a href="#versions">ვერსიები</a>
+      <a href="#download">გადმოწერა</a>
+      <a href="#privacy">უსაფრთხოება</a>
+      <a href="#faq">კითხვები</a>
     </div>
-    <p class="sub" style="margin-top:10px">დააყენებს ყველაფერს, გახსნის ბრაუზერს და დაამატებს „drop“-ს Start მენიუსა და ეკრანზე, თავისი ხატულით. შემდეგ დროს უბრალოდ ორჯერ დააჭირე მას. ხატულაზე მარჯვენა ღილაკით შეგიძლია Start-ზე ან დავალებათა პანელზე მიამაგრო.</p>
-    <details>
-      <summary>Mac, Linux ან ხელით დაყენება</summary>
-      <p style="margin-top:8px">დააყენე <a href="https://nodejs.org">Node.js</a>, მერე ტერმინალში:</p>
-      <div class="cmd"><code>git clone https://github.com/amachitadze/dropchat.git &amp;&amp; cd dropchat &amp;&amp; npm install &amp;&amp; npm start</code></div>
-      <p style="margin-top:8px">გახსენი <code>http://localhost:3000</code>. პირველად Windows Firewall-ს ჰკითხავს, Node.js-ს მიეცი წვდომა <b>კერძო ქსელში</b>.</p>
-    </details>
-  </section>
-
-  <div class="pts">
-    <div><b>კონფიდენციალობა.</b> არც ანგარიში, არც ანალიტიკა, არც რეკლამა. ფაილები არც ერთ სერვერზე არ გადის: მოწყობილობები ერთმანეთს პირდაპირ უგზავნიან.</div>
-    <div><b>უსაფრთხოება.</b> კავშირი მხოლოდ ერთ ქსელშია. მოწყობილობები ერთმანეთს მხოლოდ QR-ით იცნობენ.</div>
-    <div><b>უფასო და ღია.</b> კოდი ღიაა (MIT), ნებისმიერს შეუძლია თავისთვის გაუშვას.</div>
+    <a class="btn sm" data-app href="https://dropchat-4s7u.onrender.com">გახსენი</a>
   </div>
+</nav>
 
-  <footer><a href="https://github.com/amachitadze/dropchat">კოდი GitHub-ზე</a> · MIT</footer>
-</main>
+<header class="hero" id="top">
+  <div class="wrap grid">
+    <div>
+      <div class="eyebrow">ტექსტი · ფაილები · სურათები</div>
+      <h1>გადაიტანე ყველაფერი ტელეფონსა და კომპიუტერს შორის, წამებში</h1>
+      <p class="lead">გახსენი drop ორივე მოწყობილობაზე, დაასკანირე QR და გააგზავნე. არც ანგარიში, არც კაბელი, არც დამატებითი აპლიკაცია.</p>
+      <div class="cta">
+        <a class="btn" data-app href="https://dropchat-4s7u.onrender.com">გახსენი ონლაინ</a>
+        <a class="btn ghost" href="#download">დააყენე კომპიუტერზე</a>
+      </div>
+      <div class="meta"><span>უფასოა</span><span>ანგარიშის გარეშე</span><span>ღია კოდი (MIT)</span><span>ტელეფონი, Mac, Windows, Linux</span></div>
+    </div>
+    <div class="shots">
+      <div class="frame">
+        <div class="bar"><i></i><i></i><i></i></div>
+        <img src="img/app-desktop.png" width="1280" height="800" alt="drop კომპიუტერზე: ჩატი მარცხნივ, ფაილების საცავი ტიპებით მარჯვნივ">
+      </div>
+      <div class="phone"><img src="img/app-phone-files.png" width="780" height="1600" alt="drop ტელეფონზე: საცავი ტიპებით" loading="lazy"></div>
+    </div>
+  </div>
+</header>
+
+<section id="about">
+  <div class="wrap">
+    <div class="eyebrow">რა არის drop</div>
+    <h2>ჩატი შენსავე მოწყობილობებს შორის</h2>
+    <p class="lead">drop ბრაუზერში იხსნება და მოწყობილობებს ერთმანეთთან აკავშირებს. გამოიყენე, როცა სურათი ტელეფონიდან კომპიუტერზე უნდა გადაიტანო, ფაილი სხვას გადასცე ან ბმული ერთი ეკრანიდან მეორეზე გადაიტანო.</p>
+    <div class="feats">
+      <div class="feat"><div class="ic">▣</div><h3>QR-ით დაკავშირება</h3><p>ტელეფონით ასკანირებ და უკვე ერთ ოთახში ხართ. კოდის ხელით აკრეფა არ გჭირდება.</p></div>
+      <div class="feat"><div class="ic">⇄</div><h3>ტექსტი, სურათი, ფაილი</h3><p>წერ, ჩააგდებ ფაილს ფანჯარაში ან ჩასვამ სურათს (Ctrl+V). დიდი ფაილებიც მიდის.</p></div>
+      <div class="feat"><div class="ic">▤</div><h3>საცავი ტიპებით</h3><p>ყველა მიღებული ფაილი ლაგდება: სურათები, აუდიო, დოკუმენტები, არქივები. სამი ხედი: ტიპებით, სია, ბადე.</p></div>
+      <div class="feat"><div class="ic">❏</div><h3>რამდენიმე ოთახი</h3><p>ერთდროულად შეგიძლია იყო რამდენიმე ერთმანეთისგან განცალკევებულ ოთახში, თითოეულს თავისი კოდით.</p></div>
+      <div class="feat"><div class="ic">⤓</div><h3>ავტომატური გადმოწერა</h3><p>ჩართე და მიღებული ფაილები თვითონ ჩაიწერება შენს არჩეულ საქაღალდეში (Chrome და Edge კომპიუტერზე).</p></div>
+      <div class="feat"><div class="ic">◉</div><h3>აპივით დაყენება და შეტყობინებები</h3><p>დააყენე ეკრანზე ცალკე ხატულით. ახალი ფაილის ხმა და შეტყობინება ჩართვა-გამორთვით.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow">როგორ მუშაობს</div>
+    <h2>სამი ნაბიჯი</h2>
+    <div class="steps">
+      <div class="step"><h3>გახსენი</h3><p>კომპიუტერზე გახსენი drop. გამოჩნდება QR კოდი და ოთახის კოდი.</p></div>
+      <div class="step"><h3>დაასკანირე</h3><p>ტელეფონის კამერით დაასკანირე QR. ტელეფონი ამავე ოთახში ჩაერთვება.</p></div>
+      <div class="step"><h3>გააგზავნე</h3><p>დაწერე ტექსტი ან ატვირთე ფაილი. მეორე მოწყობილობაზე ის მაშინვე გამოჩნდება.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="versions" style="background:var(--surface);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <div class="eyebrow">სამი ვერსია</div>
+    <h2>აირჩიე, რომელი გერგება შენს სიტუაციას</h2>
+    <p class="lead">სამივე ერთსა და იმავეს აკეთებს, ოღონდ სხვადასხვა გზით. განსხვავება ის არის, სად გადის შენი ფაილები და რა გჭირდება დასაწყებად.</p>
+
+    <div class="versions">
+      <article class="ver rec">
+        <span class="badge">ყველაზე სწრაფი დასაწყისი</span>
+        <h3>ონლაინ ვერსია</h3>
+        <p class="tag">გახსენი ბმული და დაიწყე. არაფრის დაყენება არ არის საჭირო.</p>
+        <ul>
+          <li>ერთი სკანირება, ყველა ფუნქცია: რამდენიმე ოთახი, საცავი, ავტო-გადმოწერა, შეტყობინებები</li>
+          <li>მუშაობს ნებისმიერ ქსელში, მაგალითად ტელეფონი მობილურ ინტერნეტზე და კომპიუტერი Wi-Fi-ზე</li>
+          <li>ფაილები დროებით ამ საიტის სერვერზე გადის და ოთახთან ერთად იშლება</li>
+          <li>ერთი ფაილი 500 MB-მდე</li>
+          <li class="no">უფასო სერვერი იძინებს: დიდი პაუზის შემდეგ პირველი გახსნა 50 წამამდე გრძელდება</li>
+        </ul>
+        <div class="actions">
+          <a class="btn block" data-app href="https://dropchat-4s7u.onrender.com">გახსენი ონლაინ</a>
+          <span class="note">გახსნისას ბრაუზერის მენიუდან შეგიძლია „აპად დაყენება“.</span>
+        </div>
+      </article>
+
+      <article class="ver">
+        <span class="badge">არაფერი ინახება</span>
+        <h3>სერვერის გარეშე</h3>
+        <p class="tag">მოწყობილობები ერთმანეთს პირდაპირ უკავშირდება, შუაში არავინ არის.</p>
+        <ul>
+          <li>ფაილები არც ერთ სერვერზე არ გადის, ისინი მხოლოდ შენს ორ მოწყობილობას შორისაა</li>
+          <li>არაფერი ინახება სერვერზე და დისკზე, გვერდის დახურვისას ყველაფერი იშლება</li>
+          <li>ორი სკანირება: A აჩვენებს QR-ს, B სკანირებს და თავის QR-ს აჩვენებს, A მასაც სკანირებს</li>
+          <li class="no">მხოლოდ ერთ Wi-Fi-ზე, ინტერნეტით შორეულ ადგილებს შორის არ მუშაობს</li>
+          <li class="no">მარტივი ფუნქციები: პარამეტრების გვერდი და რამდენიმე ოთახი ჯერ არ აქვს</li>
+        </ul>
+        <div class="actions">
+          <a class="btn ghost block" href="web/">გახსენი სერვერის გარეშე</a>
+          <span class="note">დაყენების გარეშეც მუშაობს, მაგრამ ბრაუზერიდან აპადაც დაგიყენდება.</span>
+        </div>
+      </article>
+
+      <article class="ver">
+        <span class="badge">სრული კონტროლი</span>
+        <h3>კომპიუტერზე (ლოკალური)</h3>
+        <p class="tag">drop შენს კომპიუტერზე მუშაობს და ფაილები შენი ქსელიდან არ გადის.</p>
+        <ul>
+          <li>ერთი სკანირება და ყველა ფუნქცია, ფაილის ზომა 2 GB-მდე</li>
+          <li>ინტერნეტი არ გჭირდება, საკმარისია Wi-Fi ან ტელეფონის ჰოტსპოტი</li>
+          <li>ფაილები მხოლოდ შენი კომპიუტერის დროებით საქაღალდეშია და ოთახთან ერთად იშლება</li>
+          <li>Windows-ზე ერთი ბრძანებით ყენდება, Start მენიუში ხატულით</li>
+          <li class="no">კომპიუტერი ჩართული უნდა იყოს, სანამ იყენებ</li>
+        </ul>
+        <div class="actions">
+          <a class="btn ghost block" href="#download">გადმოწერა და დაყენება</a>
+          <span class="note">ბრაუზერიდან სერვერს ვერ გაუშვებ, ამიტომ ერთხელ უნდა დააყენო.</span>
+        </div>
+      </article>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th></th><th>ონლაინ</th><th>სერვერის გარეშე</th><th>კომპიუტერზე</th></tr></thead>
+        <tbody>
+          <tr><td>დაყენება</td><td class="y">არ სჭირდება</td><td class="y">არ სჭირდება</td><td>ერთხელ, ერთი ბრძანებით</td></tr>
+          <tr><td>დაკავშირება</td><td>1 სკანირება</td><td>2 სკანირება</td><td>1 სკანირება</td></tr>
+          <tr><td>ქსელი</td><td class="y">ნებისმიერი</td><td class="n">მხოლოდ ერთი Wi-Fi</td><td class="n">ერთი Wi-Fi ან ჰოტსპოტი</td></tr>
+          <tr><td>სად გადის ფაილები</td><td>ინტერნეტ-სერვერზე (დროებით)</td><td class="y">პირდაპირ მოწყობილობებს შორის</td><td class="y">შენს კომპიუტერზე</td></tr>
+          <tr><td>ფაილის ზომა</td><td>500 MB-მდე</td><td>ბრაუზერის მეხსიერებით შემოსაზღვრული</td><td>2 GB-მდე</td></tr>
+          <tr><td>რამდენიმე ოთახი</td><td class="y">კი</td><td class="n">არა</td><td class="y">კი</td></tr>
+          <tr><td>საცავი ტიპებით, სამი ხედი</td><td class="y">კი</td><td>სესიის განმავლობაში</td><td class="y">კი</td></tr>
+          <tr><td>ავტო-გადმოწერა საქაღალდეში</td><td class="y">კი (Chrome/Edge კომპიუტერზე)</td><td class="n">არა</td><td class="y">კი (Chrome/Edge კომპიუტერზე)</td></tr>
+          <tr><td>აპად დაყენება ტელეფონზე</td><td class="y">კი</td><td class="y">კი</td><td>საჭიროა HTTPS (<code class="i">npm run cert</code>)</td></tr>
+          <tr><td>ფასი</td><td class="y">უფასო</td><td class="y">უფასო</td><td class="y">უფასო</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout"><b>რომელი ავირჩიო?</b> თუ პირველად ცდი ან სხვადასხვა ქსელში ხართ, დაიწყე ონლაინით. თუ ფაილები არ უნდა გავიდეს შენი ქსელიდან, გამოიყენე სერვერის გარეშე ვერსია ან კომპიუტერზე დაყენებული. თუ ხშირად გადაიტან დიდ ფაილებს, ლოკალური ყველაზე კარგია.</div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="eyebrow">გადმოწერა და დაყენება</div>
+    <h2>დააყენე drop შენს კომპიუტერზე</h2>
+    <p class="lead">ერთხელ დაყენების შემდეგ სამუშაოდ საკმარისია Start მენიუდან ან ეკრანის ხატულიდან გახსნა.</p>
+
+    <div class="dl">
+      <div class="panel">
+        <span class="badge" style="background:var(--primary);color:var(--on)">Windows · რეკომენდებული</span>
+        <h3 style="margin-top:6px">ერთი ბრძანება PowerShell-ში</h3>
+        <ol>
+          <li>დააჭირე <b>Start</b>-ს, ჩაწერე <b>PowerShell</b> და გახსენი.</li>
+          <li>დააკოპირე ქვემოთა ხაზი, ჩასვი და დააჭირე <b>Enter</b>.</li>
+          <li>დამყენებელი თვითონ დააყენებს Node.js-ს (თუ არ გაქვს), გადმოწერს drop-ს და გახსნის ბრაუზერს.</li>
+          <li>ეკრანზე და Start მენიუში გაჩნდება <b>drop</b> ხატულით. შემდეგ დროს მასზე ორჯერ დააჭირე.</li>
+        </ol>
+        <div class="cmd"><code id="c1">irm https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1 | iex</code><button class="btn ghost sm" data-copy="c1" type="button">დაკოპირება</button></div>
+        <p class="note">პირველად Windows Firewall-ი იკითხავს: Node.js-ს მიეცი წვდომა <b>კერძო ქსელში</b>, რომ ტელეფონი დაუკავშირდეს.</p>
+        <div class="btnrow">
+          <a class="btn ghost sm" href="https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1" download="install.ps1">install.ps1 გადმოწერა</a>
+          <a class="btn ghost sm" href="https://github.com/amachitadze/dropchat/archive/refs/heads/main.zip">ZIP გადმოწერა</a>
+          <a class="btn ghost sm" href="https://github.com/amachitadze/dropchat">კოდი GitHub-ზე</a>
+        </div>
+        <details class="os"><summary>როგორ გავაჩერო ან წავშალო?</summary>
+          <p class="muted" style="margin-top:8px">გაჩერება: დახურე drop-ის ფანჯარა (ის დავალებათა პანელში მინიმიზებულად არის). წაშლა: წაშალე საქაღალდე <code class="i">%LOCALAPPDATA%\drop</code> და ორი ხატულა (ეკრანზე და Start მენიუში).</p>
+        </details>
+      </div>
+
+      <div class="panel">
+        <span class="badge">Mac · Linux · ხელით</span>
+        <h3 style="margin-top:6px">ტერმინალიდან</h3>
+        <ol>
+          <li>დააყენე <a href="https://nodejs.org">Node.js</a> (LTS).</li>
+          <li>ტერმინალში გაუშვი:</li>
+        </ol>
+        <div class="cmd"><code id="c2">git clone https://github.com/amachitadze/dropchat.git &amp;&amp; cd dropchat &amp;&amp; npm install &amp;&amp; npm start</code><button class="btn ghost sm" data-copy="c2" type="button">დაკოპირება</button></div>
+        <ol start="3">
+          <li>გახსენი <code class="i">http://localhost:3000</code> და დაასკანირე QR ტელეფონით.</li>
+        </ol>
+        <details class="os"><summary>ტელეფონზე აპის დაყენება და შეტყობინებები (HTTPS)</summary>
+          <p class="muted" style="margin-top:8px">ბრაუზერი ამ ფუნქციებს მხოლოდ დაცულ მისამართზე რთავს. ლოკალურად ეს <code class="i">npm run cert</code> ბრძანებით ხდება (სჭირდება <a href="https://github.com/FiloSottile/mkcert">mkcert</a>). ონლაინ ვერსიაზე ეს უკვე ჩართულია.</p>
+        </details>
+        <details class="os"><summary>ტელეფონი როგორც სერვერი (Android)</summary>
+          <p class="muted" style="margin-top:8px">შესაძლებელია Termux-ით, მაგრამ ასე გაცილებით რთულია. უფრო მარტივია ონლაინ ან სერვერის გარეშე ვერსია.</p>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" style="background:var(--surface);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <div class="eyebrow">კონფიდენციალობა და უსაფრთხოება</div>
+    <h2>რა ხდება შენს მონაცემებთან</h2>
+    <p class="lead">არ გვჭირდება შენი სახელი, ელფოსტა ან ტელეფონის ნომერი. არც ანალიტიკა გვაქვს, არც რეკლამა და არც ქუქი-ფაილები.</p>
+    <div class="priv">
+      <div class="feat"><h3>ონლაინ ვერსია</h3>
+        <ul>
+          <li>ფაილები და ტექსტები გადის drop-ის სერვერზე და ინახება დროებით (ოთახი იშლება ბოლო მოწყობილობის გასვლიდან 10 წუთში).</li>
+          <li>კავშირი დაშიფრულია (HTTPS).</li>
+          <li>სერვერზე ადგილი შეზღუდულია და ერთი IP-დან შესვლები ლიმიტირებულია.</li>
+          <li>უფასო სერვერი გადატვირთვისას ყველაფერს წაშლის.</li>
+        </ul>
+      </div>
+      <div class="feat"><h3>სერვერის გარეშე</h3>
+        <ul>
+          <li>მონაცემები პირდაპირ მოწყობილობებს შორის მიდის (WebRTC, დაშიფრულია).</li>
+          <li>დაწყვილება QR-ით ხდება, ამიტომ უცხო ადამიანი ვერ მიუერთდება.</li>
+          <li>არ გამოიყენება STUN/TURN ან სხვა მესამე მხარის სერვერი.</li>
+          <li>გვერდის დახურვისას ყველაფერი იშლება.</li>
+        </ul>
+      </div>
+      <div class="feat"><h3>კომპიუტერზე</h3>
+        <ul>
+          <li>ფაილები არ გადის შენი ქსელიდან და ინახება მხოლოდ კომპიუტერის დროებით საქაღალდეში.</li>
+          <li>სერვერის გაშვებისას ყველაფერი იწმინდება. შენ ირჩევ, შეინახოს თუ არა ბრაუზერმა ასლი.</li>
+          <li>ჩვეულებრივ კავშირი დაუშიფრავია (http), HTTPS-ისთვის გამოიყენე <code class="i">npm run cert</code>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout"><b>ოთახის კოდი პაროლივით მუშაობს.</b> ვინც კოდს იცის, ოთახს ხედავს. ნუ გააზიარებ საჯაროდ, უცნობ ქსელში გამოიყენე ახალი კოდი და არ გახსნა უცნობისგან მიღებული ფაილი. აპი ახალი სესიის გახსნისას გკითხავს, წაშალოს თუ არა წინა მიმოწერა და ფაილები. დეტალური ტექსტი აპის პარამეტრებშიცაა.</div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="eyebrow">ხშირი კითხვები</div>
+    <h2>კითხვები და პასუხები</h2>
+    <div class="faq">
+      <details><summary>ანგარიში ან რეგისტრაცია საჭიროა?</summary><p>არა. ოთახი შეიქმნება თავისით, ხოლო შენი სახელი უბრალოდ მოწყობილობის სახელია, რომელსაც პარამეტრებში ცვლი.</p></details>
+      <details><summary>ინტერნეტი სჭირდება?</summary><p>ონლაინ ვერსიას კი. კომპიუტერზე დაყენებულს არა: საკმარისია საერთო Wi-Fi ან ტელეფონის ჰოტსპოტი. სერვერის გარეშე ვერსიას საიტის ჩასატვირთად ერთხელ სჭირდება ინტერნეტი, მერე კი მოწყობილობები ერთმანეთს პირდაპირ უკავშირდება.</p></details>
+      <details><summary>iPhone-ზე მუშაობს?</summary><p>კი, Safari-ში. აპად დასაყენებლად გაზიარება → „საწყის ეკრანზე დამატება“. კომპიუტერიდან სერვერად გაშვება iPhone-ზე შეუძლებელია, მაგრამ მასთან დაკავშირება შეგიძლია.</p></details>
+      <details><summary>ტელეფონი და კომპიუტერი სხვადასხვა ქსელშია. რა ვქნა?</summary><p>გამოიყენე ონლაინ ვერსია, რადგან ის ნებისმიერი ქსელიდან მუშაობს. ლოკალური და სერვერის გარეშე ვერსიები მხოლოდ ერთ ქსელშია.</p></details>
+      <details><summary>რა ხდება ჩემს ფაილებთან და რამდენ ხანს ინახება?</summary><p>ფაილი ინახება სანამ ოთახი ცოცხალია და იშლება ბოლო მოწყობილობის გასვლიდან 10 წუთში (ან წაშლი ხელით). შეგიძლია ჩართო „შენახვა ამ ბრაუზერში“ ან ავტო-გადმოწერა საქაღალდეში, მაშინ შენს მოწყობილობაზე დარჩება.</p></details>
+      <details><summary>რატომ იხსნება ონლაინ ვერსია ზოგჯერ ნელა?</summary><p>უფასო სერვერი უმოქმედობისას იძინებს და პირველ გახსნაზე 50 წამამდე ელოდება გაღვიძებას. შემდეგ ისევ სწრაფად მუშაობს.</p></details>
+      <details><summary>რატომ ითხოვს Windows Firewall წვდომას?</summary><p>ტელეფონს რომ კომპიუტერთან დაკავშირება შეეძლოს, Node.js-ს ქსელში შემომავალი კავშირის მიღება უნდა შეეძლოს. მიეცი წვდომა მხოლოდ „კერძო“ ქსელში.</p></details>
+      <details><summary>როგორ განვაახლო drop?</summary><p>ბრაუზერში ახალი ვერსია ავტომატურად იტვირთება. Windows-ზე კომპიუტერის ვერსიის განახლებისთვის ისევ გაუშვი დამყენებლის ბრძანება.</p></details>
+      <details><summary>ღია კოდია? შემიძლია საკუთარი გავუშვა?</summary><p>კი, კოდი MIT ლიცენზიითაა GitHub-ზე. შეგიძლია გამოიყენო, შეცვალო და საკუთარ სერვერზე გაუშვა (Docker და Render-ის კონფიგურაცია მზადაა).</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="final" style="padding-top:20px">
+  <div class="wrap">
+    <h2>მზად ხარ? სცადე ახლავე</h2>
+    <p class="lead" style="margin:0 auto">ონლაინ ვერსია ერთ წუთში იწყება.</p>
+    <div class="cta">
+      <a class="btn" data-app href="https://dropchat-4s7u.onrender.com">გახსენი ონლაინ</a>
+      <a class="btn ghost" href="#download">დააყენე კომპიუტერზე</a>
+      <a class="btn ghost" href="web/">სერვერის გარეშე</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>drop · MIT ლიცენზია</span>
+    <span><a href="https://github.com/amachitadze/dropchat">GitHub</a> · <a href="https://github.com/amachitadze/dropchat/blob/main/HOSTING.md">საკუთარ დომენზე გაშვება</a> · <a href="https://github.com/amachitadze/dropchat/blob/main/LICENSE">ლიცენზია</a></span>
+  </div>
+</footer>
+
 <script>
-// After you deploy the online version (see HOSTING.md), put its address here, e.g. 'https://drop.avma.ge'.
-// While it is empty, the "online" card stays hidden.
-const HOSTED_URL = 'https://drop.avma.ge';
-if (HOSTED_URL) { document.getElementById('hostedBtn').href = HOSTED_URL; document.getElementById('hosted').hidden = false; }
+// Address of the online version, in one place. The landing page itself will live at drop.avma.ge,
+// so the app has to be somewhere else (the Render address, or a subdomain such as app.drop.avma.ge).
+const APP_URL = 'https://dropchat-4s7u.onrender.com';
+document.querySelectorAll('a[data-app]').forEach((a) => (a.href = APP_URL));
 
-document.getElementById('copy').onclick = async (e) => {
-  const t = document.getElementById('cmd').textContent;
-  try { await navigator.clipboard.writeText(t); e.target.textContent = 'დაკოპირდა ✓'; }
-  catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('cmd')); getSelection().removeAllRanges(); getSelection().addRange(r); e.target.textContent = 'მონიშნულია, დააჭირე Ctrl+C'; }
-  setTimeout(() => (e.target.textContent = 'დაკოპირება'), 2500);
-};
+const nav = document.getElementById('nav');
+const onScroll = () => nav.classList.toggle('scrolled', scrollY > 8);
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+  const el = document.getElementById(b.dataset.copy), text = el.textContent;
+  try { await navigator.clipboard.writeText(text); b.textContent = 'დაკოპირდა ✓'; }
+  catch { const r = document.createRange(); r.selectNodeContents(el); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'მონიშნულია: Ctrl+C'; }
+  setTimeout(() => (b.textContent = 'დაკოპირება'), 2400);
+}));
 </script>
 </body>
 </html>
