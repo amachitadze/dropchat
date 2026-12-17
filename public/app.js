@@ -56,7 +56,10 @@ const saveRooms = () => localStorage.setItem('rooms', JSON.stringify([...rooms.k
   let codes = [];
   try { codes = JSON.parse(localStorage.getItem('rooms') || '[]').map(clean).filter((c) => c.length >= 4); } catch {}
   const old = clean(localStorage.getItem('room')), hash = clean(location.hash);
-  if (old.length >= 4 && !codes.includes(old)) codes.push(old);
+  // Every new session (a freshly opened tab or app window) starts on a brand-new code, so nobody drifts back into an old
+  // chat unasked. Only an invitation link (…#code) carries a code over, and then only that one.
+  if (!sessionStorage.getItem('alive')) { codes = []; if (hash.length >= 4) codes.push(hash); }
+  else if (old.length >= 4 && !codes.includes(old)) codes.push(old);
   if (hash.length >= 4 && !codes.includes(hash)) codes.push(hash);
   if (!codes.length) codes.push(rand(6));
   codes.forEach((c) => rooms.set(c, mk(c)));
@@ -636,9 +639,12 @@ const standalone = matchMedia('(display-mode: standalone)').matches || navigator
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const offer = $('#offer'), snoozed = () => Number(localStorage.getItem('offerSnooze') || 0) > Date.now();
 const snooze = () => { offer.hidden = true; localStorage.setItem('offerSnooze', Date.now() + 7 * 864e5); };
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; if (!standalone && !snoozed()) setTimeout(() => (offer.hidden = false), 2500); });
+// Installing a shortcut to a server that runs on this very computer (localhost / home network) makes no sense:
+// the shortcut would open an empty page whenever the server is not running.
+const isLocalHost = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\]|.*\.local$)/.test(location.hostname);
+if (!isLocalHost) addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; if (!standalone && !snoozed()) setTimeout(() => (offer.hidden = false), 2500); });
 addEventListener('appinstalled', () => { deferred = null; offer.hidden = true; toast('დაყენდა'); });
-if (isIOS && !standalone && !snoozed()) {
+if (isIOS && !standalone && !snoozed() && !isLocalHost) {
   $('#offerSub').textContent = 'Safari: გაზიარება → „საწყის ეკრანზე დამატება“';
   $('#offerYes').textContent = 'გასაგებია'; $('#offerNo').hidden = true;
   setTimeout(() => (offer.hidden = false), 4000);

@@ -30,12 +30,6 @@ try {
   # overwrite program files; anything else already in the folder (e.g. certs) is kept
   Get-ChildItem $src.FullName -Force | ForEach-Object { Copy-Item $_.FullName -Destination $dir -Recurse -Force }
 } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
-
-Step 'Installing libraries (about a minute)'
-Push-Location $dir
-# npm.cmd, not npm: on many PCs PowerShell blocks npm.ps1 (execution policy), npm.cmd always runs
-try { & npm.cmd install --omit=dev --no-audit --no-fund; if ($LASTEXITCODE -ne 0) { throw 'npm install failed' } } finally { Pop-Location }
-
 }
 
 if (-not $env:DROP_NOSHORTCUT) {
@@ -54,6 +48,15 @@ if (-not $env:DROP_NOSHORTCUT) {
       if (Test-Path $lnk) { Write-Host "  shortcut: $lnk" } else { Write-Host "  could not create: $lnk" -ForegroundColor Yellow }
     } catch { Write-Host "  could not create a shortcut in $place ($($_.Exception.Message))" -ForegroundColor Yellow }
   }
+}
+
+if (-not $env:DROP_SHORTCUT_ONLY) {
+Step 'Installing libraries (about a minute)'
+Push-Location $dir
+# npm.cmd, not npm: on many PCs PowerShell blocks npm.ps1 (execution policy), npm.cmd always runs
+try { & npm.cmd install --omit=dev --no-audit --no-fund; if ($LASTEXITCODE -ne 0) { throw 'npm install failed' } }
+catch { Write-Host "Libraries were not installed ($($_.Exception.Message)). They will be installed the first time you open drop." -ForegroundColor Yellow }
+finally { Pop-Location }
 }
 
 Write-Host "`nDone." -ForegroundColor Green
