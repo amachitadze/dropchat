@@ -10,12 +10,21 @@ const I = {
   copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>'),
   trash: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
   down: svg('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>'),
+  exit: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'),
+  cam: svg('<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'),
+  vid: svg('<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/>'),
+  file: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),
+  share: svg('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'),
+  x: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
   qr: svg('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3M20 14v.01M14 20h.01M17 20h3v-3"/>'),
   gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
 };
 $('#qrBtn').innerHTML = I.qr;
 $('#setBtn').innerHTML = I.gear;
 $('#attach').innerHTML = I.clip;
+$('#exitBtn').innerHTML = I.exit; $('#exIc').innerHTML = I.exit;
+$('#icFile').innerHTML = I.file; $('#icCam').innerHTML = I.cam; $('#icVid').innerHTML = I.vid;
+$('#qrX').innerHTML = I.x; $('#copyUrl').innerHTML = I.copy; $('#shareUrl').innerHTML = I.share;
 $('#send').innerHTML = I.send;
 
 /* ---------------- identity + room ---------------- */
@@ -94,7 +103,7 @@ const extOf = (it) => (it.name.includes('.') ? it.name.split('.').pop().slice(0,
 
 document.addEventListener('click', (e) => {
   const d = e.target.closest('[data-close]'); if (d) d.closest('dialog').close();
-  if (e.target instanceof HTMLDialogElement) e.target.close();
+  if (e.target instanceof HTMLDialogElement) { const r = e.target.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close(); } // only a click on the backdrop
 });
 
 /* ---------------- this-device store (IndexedDB) ---------------- */
@@ -330,7 +339,6 @@ function renderRooms() {
     b.onclick = () => activate(rm.code);
     box.append(b);
   }
-  $('#leaveRoom').hidden = false;
 }
 function renderPeers() {
   const box = $('#peers'); box.replaceChildren();
@@ -355,12 +363,14 @@ function addRoom(code) {
   if (!rooms.has(code)) { const rm = mk(code); rooms.set(code, rm); saveRooms(); connect(rm); }
   activate(code);
 }
-async function leaveRoom(code) {
+async function leaveRoom(code, { wipe = true, all = false } = {}) {
   const rm = rooms.get(code); if (!rm) return;
+  if (all && rm.ws?.readyState === 1) rm.items.filter((i) => !i.local).forEach((i) => rm.ws.send(JSON.stringify({ t: 'del', id: i.id })));
+  if (all) await new Promise((r) => setTimeout(r, 250)); // let the delete messages leave before the socket closes
   rm.gone = true; clearTimeout(rm.timer); try { rm.ws?.close(); } catch {}
   rooms.delete(code);
-  const mine = localItems.filter((i) => i.room === code);
-  localItems = localItems.filter((i) => i.room !== code);
+  const mine = wipe ? localItems.filter((i) => i.room === code) : [];
+  if (wipe) localItems = localItems.filter((i) => i.room !== code);
   for (const i of mine) { savedIds.delete(i.id); if (i.url) URL.revokeObjectURL(i.url); await idb('readwrite', (st) => st.delete(i.id)).catch(() => {}); }
   if (!rooms.size) { const n = rand(6), nr = mk(n); rooms.set(n, nr); connect(nr); }
   saveRooms();
@@ -483,8 +493,24 @@ function upload(file) {
 }
 const uploadAll = (files) => [...files].forEach(upload);
 
-$('#attach').onclick = () => $('#file').click();
+const aMenu = $('#aMenu');
+if (!matchMedia('(pointer: coarse)').matches) aMenu.querySelectorAll('.cam').forEach((b) => (b.hidden = true)); // phone camera app only makes sense on a phone
+const closeMenu = () => { aMenu.hidden = true; $('#attach').setAttribute('aria-expanded', 'false'); };
+$('#attach').setAttribute('aria-haspopup', 'menu');
+$('#attach').onclick = () => {
+  if (!aMenu.querySelector('.cam:not([hidden])')) return $('#file').click(); // desktop: straight to the file picker
+  const open = aMenu.hidden; aMenu.hidden = !open; $('#attach').setAttribute('aria-expanded', String(open));
+};
+aMenu.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (!b) return; closeMenu(); $('#' + b.dataset.pick).click(); });
+addEventListener('click', (e) => { if (!aMenu.hidden && !e.target.closest('#aMenu, #attach')) closeMenu(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
 $('#file').onchange = (e) => { uploadAll(e.target.files); e.target.value = ''; };
+const shot = (kind) => (e) => { // camera files all arrive as "image.jpg": give them a readable, unique name
+  uploadAll([...e.target.files].map((f) => new File([f], `${kind}-${stamp()}.${(f.name.split('.').pop() || (kind === 'foto' ? 'jpg' : 'mp4')).toLowerCase()}`, { type: f.type })));
+  e.target.value = '';
+};
+$('#photo').onchange = shot('foto'); $('#video').onchange = shot('video');
 addEventListener('paste', (e) => {
   const files = [...(e.clipboardData?.files || [])];
   if (files.length) { e.preventDefault(); uploadAll(files); }
@@ -510,8 +536,10 @@ async function drawQR() {
   const url = await shareUrl();
   const svgText = await (await fetch('/qr.svg?t=' + encodeURIComponent(url), { cache: 'no-store' })).text();
   $('#qrInline').innerHTML = svgText; $('#qrDlg').innerHTML = svgText;
-  $('#urlBtn').textContent = url.replace(/^https?:\/\//, ''); $('#urlBtn').onclick = () => copy(url);
-  $('#code').textContent = S.code;
+  $('#urlBtn').textContent = url.replace(/^https?:\/\//, ''); $('#urlBtn').onclick = $('#copyUrl').onclick = () => copy(url);
+  $('#code').replaceChildren(...[...S.code].map((ch) => el('b', null, ch)));
+  $('#codeBtn').onclick = () => copy(S.code);
+  if (navigator.share) { $('#shareUrl').hidden = false; $('#shareUrl').onclick = () => navigator.share({ title: 'drop', url }).catch(() => {}); }
 }
 $('#qrBtn').onclick = () => $('#dlg').showModal();
 $('#join').addEventListener('submit', (e) => {
@@ -521,7 +549,16 @@ $('#join').addEventListener('submit', (e) => {
   $('#joinInput').value = ''; $('#dlg').close(); addRoom(code);
 });
 $('#newRoom').onclick = () => { $('#dlg').close(); addRoom(rand(6)); };
-$('#leaveRoom').onclick = () => { if (confirm('ამ ოთახიდან გასვლა? ამ მოწყობილობაზე მისი ასლები წაიშლება.')) { $('#dlg').close(); leaveRoom(S.code); } };
+// close-session dialog
+$('#exitBtn').onclick = () => { $('#exCode').textContent = S.code; $('#exWipe').checked = true; $('#exAll').checked = false; $('#exitDlg').showModal(); };
+$('#exAll').onchange = (e) => { if (e.target.checked) $('#exWipe').checked = true; };
+$('#exWipe').onchange = (e) => { if (!e.target.checked) $('#exAll').checked = false; };
+$('#exOk').onclick = async () => {
+  const wipe = $('#exWipe').checked, all = $('#exAll').checked;
+  $('#exitDlg').close(); await leaveRoom(S.code, { wipe, all });
+  toast(all ? 'სესია დაიხურა, ყველაფერი წაიშალა' : wipe ? 'სესია დაიხურა, ასლები წაიშალა' : 'სესია დაიხურა');
+};
+
 
 /* ---------------- PWA: always run the freshest code ---------------- */
 if ('serviceWorker' in navigator) {

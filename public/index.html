@@ -22,6 +22,7 @@
   <div class="hbtns">
     <button class="icon" id="qrBtn" aria-label="QR კოდი" title="QR კოდი"></button>
     <a class="icon" id="setBtn" href="/settings.html" aria-label="პარამეტრები" title="პარამეტრები"></a>
+    <button class="icon" id="exitBtn" aria-label="სესიის დახურვა" title="სესიის დახურვა"></button>
   </div>
 </header>
 <div id="rooms" class="rooms" hidden></div>
@@ -47,7 +48,14 @@
       <button type="button" class="icon" id="attach" aria-label="ფაილი" title="ფაილი"></button>
       <textarea id="input" rows="1" placeholder="დაწერე ან ჩააგდე ფაილი…" enterkeyhint="send"></textarea>
       <button type="submit" class="send" id="send" aria-label="გაგზავნა" title="გაგზავნა"></button>
+      <div class="amenu" id="aMenu" role="menu" hidden>
+        <button type="button" role="menuitem" data-pick="file"><i id="icFile"></i><span>ფაილი</span></button>
+        <button type="button" role="menuitem" data-pick="photo" class="cam"><i id="icCam"></i><span>ფოტოს გადაღება</span></button>
+        <button type="button" role="menuitem" data-pick="video" class="cam"><i id="icVid"></i><span>ვიდეოს ჩაწერა</span></button>
+      </div>
       <input type="file" id="file" multiple hidden>
+      <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+      <input type="file" id="video" accept="video/*" capture="environment" hidden>
     </form>
   </section>
 
@@ -81,22 +89,44 @@
 <button class="permbar" id="permBar" type="button" hidden></button>
 <div class="toast" id="toast" role="status"></div>
 
-<dialog id="dlg">
-  <div class="qr" id="qrDlg"></div>
-  <button class="url" id="urlBtn" type="button"></button>
-  <div class="code-row">
-    <span class="muted">კოდი</span><b id="code"></b>
+<dialog id="dlg" class="qrdlg" aria-labelledby="qrTitle">
+  <button class="x" data-close type="button" aria-label="დახურვა" id="qrX"></button>
+  <p class="kicker">მოწყობილობის დამატება</p>
+  <h2 id="qrTitle">დაასკანირე ტელეფონით</h2>
+  <div class="qrcard">
+    <div class="qr" id="qrDlg"></div>
+    <i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>
   </div>
-  <form id="join" class="join">
-    <input id="joinInput" placeholder="სხვა ოთახის კოდი" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false">
-    <button type="submit">დამატება</button>
-  </form>
-  <div class="room-btns">
-    <button class="pill" id="newRoom" type="button">ახალი ოთახი</button>
-    <button class="pill danger" id="leaveRoom" type="button">ამ ოთახიდან გასვლა</button>
+  <div class="codebox">
+    <span class="muted">ოთახის კოდი</span>
+    <button class="chars" id="codeBtn" type="button" title="კოდის კოპირება" aria-label="კოდის კოპირება"><span id="code"></span></button>
   </div>
-  <p class="s-sub room-hint">ერთდროულად რამდენიმე ცალკე ოთახში შეგიძლია იყო. თითოეულს თავისი კოდი აქვს და სხვები ერთმანეთს ვერ ხედავენ.</p>
-  <button class="close" data-close type="button">დახურვა</button>
+  <div class="linkrow">
+    <button class="url" id="urlBtn" type="button" title="ბმულის კოპირება"></button>
+    <button class="icon" id="copyUrl" type="button" aria-label="ბმულის კოპირება" title="კოპირება"></button>
+    <button class="icon" id="shareUrl" type="button" aria-label="გაზიარება" title="გაზიარება" hidden></button>
+  </div>
+  <details class="more">
+    <summary>ოთახები</summary>
+    <form id="join" class="join">
+      <input id="joinInput" placeholder="სხვა ოთახის კოდი" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <button type="submit">დამატება</button>
+    </form>
+    <button class="pill wide" id="newRoom" type="button">ახალი ოთახი</button>
+    <p class="s-sub room-hint">ერთდროულად რამდენიმე ცალკე ოთახში შეგიძლია იყო. თითოეულს თავისი კოდი აქვს და სხვები ერთმანეთს ვერ ხედავენ.</p>
+  </details>
+</dialog>
+
+<dialog id="exitDlg" class="sheet exit" aria-labelledby="exTitle">
+  <div class="ex-ic" id="exIc"></div>
+  <h2 id="exTitle">დავხურო სესია?</h2>
+  <p class="s-sub ex-text">ოთახი <b id="exCode"></b> დაიხურება ამ მოწყობილობაზე. სხვა მოწყობილობებს ეს არ შეეხებათ.</p>
+  <div class="s-group">
+    <label class="s-row"><div><span class="s-title">ასლების წაშლა ამ მოწყობილობიდან</span><span class="s-sub">მიმოწერა და ფაილები, რაც ამ ოთახიდან გაქვს შენახული.</span></div><span class="switch"><input type="checkbox" id="exWipe" checked><i></i></span></label>
+    <label class="s-row"><div><span class="s-title">წაშლა ყველასთვის</span><span class="s-sub">ფაილები და ტექსტები სერვერიდანაც და სხვა მოწყობილობებიდანაც გაქრება.</span></div><span class="switch"><input type="checkbox" id="exAll"><i></i></span></label>
+  </div>
+  <button class="pill danger wide" id="exOk" type="button">დახურვა</button>
+  <button class="close" data-close type="button">გაუქმება</button>
 </dialog>
 
 
