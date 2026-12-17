@@ -57,3 +57,7 @@ Traffic is plain http/ws unless you use HTTPS (above). The room code works like 
 ## Not hosted on GitHub Pages
 
 The server is required. `p2p-version/` is an archived serverless WebRTC variant that can be served as static files, but it needs two-step QR pairing.
+
+## License
+
+[MIT](LICENSE)
