@@ -16,13 +16,18 @@ const I = {
   file: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),
   share: svg('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'),
   x: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+  menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  panel: svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/>'),
   qr: svg('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3M20 14v.01M14 20h.01M17 20h3v-3"/>'),
   gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
 };
-$('#qrBtn').innerHTML = I.qr;
+$('#icQr').innerHTML = I.qr; $('#chQr').innerHTML = I.qr;
 $('#setBtn').innerHTML = I.gear;
+$('#menuBtn').innerHTML = I.menu; $('#addRoomBtn').innerHTML = I.plus; $('#spClose').innerHTML = I.x;
+$('#storeToggle').insertAdjacentHTML('afterbegin', I.panel); $('#storeBack').innerHTML = I.x;
 $('#attach').innerHTML = I.clip;
-$('#exitBtn').innerHTML = I.exit; $('#exIc').innerHTML = I.exit;
+$('#icExit').innerHTML = I.exit; $('#exIc').innerHTML = I.exit;
 $('#icFile').innerHTML = I.file; $('#icCam').innerHTML = I.cam; $('#icVid').innerHTML = I.vid;
 $('#qrX').innerHTML = I.x; $('#copyUrl').innerHTML = I.copy; $('#shareUrl').innerHTML = I.share;
 $('#send').innerHTML = I.send;
@@ -256,12 +261,51 @@ $('#views').addEventListener('click', (e) => {
 });
 function setTab(t) {
   tab = t;
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   document.body.classList.toggle('in-store', t === 'store');
   renderStore();
   if (t === 'chat') scroller.scrollTop = scroller.scrollHeight;
 }
-$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+/* storage column: collapses on desktop, becomes its own screen on a phone */
+const storeOff = () => localStorage.getItem('storeOff') === '1';
+document.body.classList.toggle('store-off', storeOff());
+function toggleStore() {
+  if (wide.matches) {
+    const off = !document.body.classList.contains('store-off');
+    document.body.classList.toggle('store-off', off); localStorage.setItem('storeOff', off ? '1' : '0');
+    if (!off) renderStore();
+  } else setTab(tab === 'store' ? 'chat' : 'store');
+}
+$('#storeToggle').onclick = $('#storeBack').onclick = toggleStore;
+wide.addEventListener('change', () => { if (wide.matches) { document.body.classList.remove('in-store'); tab = 'chat'; } });
+
+/* settings: slides in from the right as a fourth column and disappears completely when closed */
+const sp = $('#settingsPanel'), spFrame = $('#spFrame');
+function openSettings(hash = '') {
+  if (!spFrame.getAttribute('src') || hash) spFrame.src = '/settings.html' + hash;
+  // on a mid-size screen the storage column steps aside while settings are open, so the chat keeps its room
+  if (wide.matches && innerWidth < 1700 && !document.body.classList.contains('store-off')) { document.body.classList.add('store-off'); storeAuto = true; }
+  sp.classList.add('open'); sp.setAttribute('aria-hidden', 'false'); document.body.classList.add('sp-open'); closeSide();
+}
+let storeAuto = false;
+function closeSettings() { if (storeAuto) { document.body.classList.remove('store-off'); storeAuto = false; renderStore(); } sp.classList.remove('open'); sp.setAttribute('aria-hidden', 'true'); document.body.classList.remove('sp-open'); }
+$('#setBtn').onclick = () => (sp.classList.contains('open') ? closeSettings() : openSettings());
+$('#meBtn').onclick = () => openSettings('#name');
+$('#spClose').onclick = closeSettings;
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && sp.classList.contains('open') && !document.querySelector('dialog[open]')) closeSettings(); });
+// the settings page runs in the frame and writes to the same localStorage: pick the changes up live
+addEventListener('storage', (e) => {
+  if (e.key === 'name') {
+    myName = localStorage.getItem('name') || deviceName(); paintMe();
+    rooms.forEach((rm) => { if (rm.me) rm.peers.set(rm.me, myName); if (rm.ws?.readyState === 1) rm.ws.send(JSON.stringify({ t: 'name', name: myName })); });
+    renderPeers();
+  } else if (e.key === 'sound') soundOn = pref('sound', '1');
+  else if (e.key === 'notify') notifyPref = pref('notify', '1');
+});
+
+/* phone: rooms drawer */
+const closeSide = () => document.body.classList.remove('side-open');
+$('#menuBtn').onclick = () => document.body.classList.toggle('side-open');
+$('#scrim').onclick = closeSide;
 $('#q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); renderStore(); });
 $('#upBtn').onclick = () => $('#file').click();
 
@@ -330,26 +374,50 @@ permBar.onclick = async () => {
   for (const it of waiting.splice(0)) await writeToDir(it);
 };
 
-/* ---------------- rooms bar + devices line ---------------- */
+/* ---------------- rooms list (left) with members under the open room ---------------- */
+const initial = (n) => ([...String(n || '?').trim()][0] || '?').toUpperCase();
+const hue = (s) => { let x = 0; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) % 360; return x; };
+const avatar = (n, cls = '') => { const a = el('span', 'av ' + cls); a.textContent = initial(n); a.style.setProperty('--h', hue(n)); return a; };
+function paintMe() {
+  $('#meName').textContent = myName; $('#meInitial').textContent = initial(myName);
+  $('#meBtn').style.setProperty('--h', hue(myName));
+}
 function renderRooms() {
-  const box = $('#rooms'); box.replaceChildren(); box.hidden = rooms.size < 2;
+  const box = $('#roomList'); box.replaceChildren();
+  const live = !!S.ws && S.ws.readyState === 1;
   for (const rm of rooms.values()) {
-    const b = el('button', 'chip room' + (rm === S ? ' on' : '')); b.type = 'button'; b.textContent = rm.code;
+    const on = rm === S, wrap = el('div', 'room-item' + (on ? ' on' : ''));
+    const b = el('button', 'room-btn'); b.type = 'button';
+    const hash = el('span', 'hash'); hash.textContent = '#';
+    const nm = el('span', 'rn'); nm.textContent = rm.code;
+    b.append(hash, nm);
     if (rm.unread) { const u = el('i', 'badge'); u.textContent = rm.unread; b.append(u); }
-    b.onclick = () => activate(rm.code);
-    box.append(b);
+    b.onclick = () => { activate(rm.code); closeSide(); };
+    wrap.append(b);
+    if (on) {
+      const ul = el('ul', 'members');
+      const who = [...rm.peers].map(([id, n]) => ({ id, n, me: id === rm.me }));
+      if (!who.some((p) => p.me)) who.unshift({ id: 'me', n: myName, me: true });
+      who.sort((x, y) => (y.me ? 1 : 0) - (x.me ? 1 : 0));
+      for (const p of who) {
+        const li = el('li', p.me ? 'me' : ''); li.append(avatar(p.n, 'sm'));
+        const t = el('span', 'mn'); t.textContent = p.me ? myName : p.n; li.append(t);
+        if (p.me) li.append(el('em', null, 'შენ'));
+        ul.append(li);
+      }
+      if (rm.peers.size <= 1) ul.append(el('li', 'wait', live ? 'ელოდება სხვა მოწყობილობებს' : 'კავშირი არ არის · ვცდილობთ თავიდან…'));
+      wrap.append(ul);
+    }
+    box.append(wrap);
   }
 }
 function renderPeers() {
-  const box = $('#peers'); box.replaceChildren();
-  const live = !!S.ws && S.ws.readyState === 1;
-  $('#dot').classList.toggle('on', live && S.peers.size > 1);
-  if (!live) { box.append(el('span', 'none', 'კავშირი არ არის · ვცდილობთ თავიდან…')); return; }
-  const mine = el('button', 'chip'); mine.type = 'button'; mine.textContent = myName; mine.title = 'სახელის შეცვლა';
-  mine.onclick = () => { location.href = '/settings.html#name'; };
-  box.append(mine);
-  for (const [id, n] of S.peers) if (id !== S.me) { const c = el('span', 'chip'); c.textContent = n; box.append(c); }
-  if (S.peers.size <= 1) box.append(el('span', 'none', 'ელოდება სხვა მოწყობილობებს'));
+  const live = !!S.ws && S.ws.readyState === 1, n = S.peers.size;
+  $('#dot').classList.toggle('on', live && n > 1);
+  $('#meSub').textContent = !live ? 'კავშირი არ არის' : n > 1 ? `ონლაინ · ${n} წევრი` : 'ონლაინ';
+  $('#chTitle').textContent = '# ' + S.code;
+  $('#chSub').textContent = !live ? 'კავშირი არ არის · ვცდილობთ თავიდან…' : n > 1 ? [...S.peers].filter(([id]) => id !== S.me).map(([, x]) => x).join(', ') : 'ელოდება სხვა მოწყობილობებს';
+  renderRooms();
 }
 function activate(code) {
   const rm = rooms.get(code); if (!rm) return;
@@ -542,7 +610,8 @@ async function drawQR() {
   $('#codeInline').replaceChildren(...[...S.code].map((ch) => el('b', null, ch)));
   if (navigator.share) { $('#shareUrl').hidden = false; $('#shareUrl').onclick = () => navigator.share({ title: 'drop', url }).catch(() => {}); }
 }
-$('#qrBtn').onclick = () => $('#dlg').showModal();
+$('#qrBtn').onclick = $('#chQr').onclick = () => { closeSide(); $('#dlg').showModal(); };
+$('#addRoomBtn').onclick = () => { closeSide(); const d = $('#dlg'); d.querySelector('.more').open = true; d.showModal(); $('#joinInput').focus(); };
 for (const [form, field] of [['#join', '#joinInput'], ['#join2', '#joinInput2']]) $(form).addEventListener('submit', (e) => {
   e.preventDefault();
   const code = clean($(field).value);
@@ -584,7 +653,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
 }
 
-setTab('chat');
+paintMe(); setTab('chat');
 drawQR();
 renderRooms();
 loadLocal().then(() => { setItems([]); rooms.forEach(connect); });

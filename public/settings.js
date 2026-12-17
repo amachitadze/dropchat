@@ -150,7 +150,7 @@ $('#wipeBtn').onclick = async () => {
   await clearItems(); await meta.del('dir');
   localStorage.clear(); sessionStorage.clear();
   try { (await caches.keys()).forEach((k) => caches.delete(k)); } catch {}
-  location.href = '/chat';
+  (window.top || window).location.href = '/chat';
 };
 
 /* ---------- misc ---------- */

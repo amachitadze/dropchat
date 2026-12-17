@@ -16,26 +16,31 @@
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/style.css?v=__VERSION__">
 </head>
-<body>
+<body class="app">
 
-<header>
-  <div class="brand"><i class="dot" id="dot"></i>drop</div>
-  <div class="hbtns">
-    <button class="icon" id="qrBtn" aria-label="QR კოდი" title="QR კოდი"></button>
-    <a class="icon" id="setBtn" href="/settings.html" aria-label="პარამეტრები" title="პარამეტრები"></a>
-    <button class="icon" id="exitBtn" aria-label="სესიის დახურვა" title="სესიის დახურვა"></button>
-  </div>
-</header>
-<div id="rooms" class="rooms" hidden></div>
-<div id="peers" class="peers"></div>
+<div id="shell">
+  <aside id="side" aria-label="ოთახები">
+    <div class="me">
+      <button class="avatar" id="meBtn" type="button" title="სახელის შეცვლა" aria-label="სახელის შეცვლა"><span id="meInitial"></span><i class="dot" id="dot"></i></button>
+      <div class="me-t"><b id="meName"></b><span id="meSub">კავშირი...</span></div>
+      <button class="icon" id="setBtn" type="button" aria-label="პარამეტრები" title="პარამეტრები"></button>
+    </div>
+    <div class="side-head"><span>ოთახები</span><button class="icon" id="addRoomBtn" type="button" aria-label="ახალი ოთახი ან შესვლა კოდით" title="ახალი ოთახი ან შესვლა კოდით"></button></div>
+    <nav id="roomList" class="room-list"></nav>
+    <div class="side-foot">
+      <button class="side-btn" id="qrBtn" type="button"><span class="ic" id="icQr"></span>QR და მოწვევა</button>
+      <button class="side-btn danger" id="exitBtn" type="button"><span class="ic" id="icExit"></span>სესიის დახურვა</button>
+    </div>
+  </aside>
+  <div id="scrim"></div>
 
-<nav class="tabs" id="tabs">
-  <button data-tab="chat" class="on">ჩატი</button>
-  <button data-tab="store">საცავი <i id="storeCount"></i></button>
-</nav>
-
-<div id="app">
   <section class="col" id="chatCol">
+    <div class="chat-head">
+      <button class="icon" id="menuBtn" type="button" aria-label="ოთახები" title="ოთახები"></button>
+      <div class="ch-t"><b id="chTitle"></b><span id="chSub"></span></div>
+      <button class="icon" id="chQr" type="button" aria-label="QR და მოწვევა" title="QR და მოწვევა"></button>
+      <button class="icon" id="storeToggle" type="button" aria-label="საცავი" title="საცავი"><span class="badge-i" id="storeCount"></span></button>
+    </div>
     <main id="scroll">
       <section id="pair" class="pair">
         <div class="qr" id="qrInline"></div>
@@ -52,7 +57,6 @@
       </section>
       <div id="feed" class="feed"></div>
     </main>
-
     <form id="composer" class="composer" autocomplete="off">
       <button type="button" class="icon" id="attach" aria-label="ფაილი" title="ფაილი"></button>
       <textarea id="input" rows="1" placeholder="დაწერე ან ჩააგდე ფაილი…" enterkeyhint="send"></textarea>
@@ -68,7 +72,8 @@
     </form>
   </section>
 
-  <section class="col" id="storeCol">
+  <section class="col" id="storeCol" aria-label="საცავი">
+    <div class="store-head"><button class="icon" id="storeBack" type="button" aria-label="დახურვა" title="დაკეცვა"></button><b>საცავი</b></div>
     <div id="storeScroll" class="store">
       <div class="store-bar">
         <input id="q" type="search" placeholder="საცავში ძებნა…" autocomplete="off">
@@ -82,7 +87,13 @@
       <div id="groups"></div>
       <p class="note">ფაილები დროებით ინახება კომპიუტერზე, სადაც სერვერი მუშაობს, და იშლება, როცა ყველა მოწყობილობა გავა და 10 წუთი გავა. ამ მოწყობილობაზე შესანახად ან საქაღალდეში ავტომატურად გადმოსაწერად იხილე <a href="/settings.html">პარამეტრები</a>.</p>
     </div>
+  
   </section>
+
+  <aside id="settingsPanel" aria-label="პარამეტრები" aria-hidden="true">
+    <div class="sp-head"><b>პარამეტრები</b><button class="icon" id="spClose" type="button" aria-label="დახურვა" title="დახურვა"></button></div>
+    <iframe id="spFrame" title="პარამეტრები"></iframe>
+  </aside>
 </div>
 
 <dialog id="wipeDlg" class="sheet">

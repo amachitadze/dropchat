@@ -198,7 +198,7 @@ async function handle(req, res) {
   if (ext === '.html') body = Buffer.from(body.toString().replaceAll('__VERSION__', version()));
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream', ...noStore,
-    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'SAMEORIGIN',
   });
   res.end(body);
 }
