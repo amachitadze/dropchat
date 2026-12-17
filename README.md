@@ -34,6 +34,12 @@ npm run cert
 
 needs [mkcert](https://github.com/FiloSottile/mkcert) (`winget install FiloSottile.mkcert`). It creates a certificate for your own LAN addresses; the server switches to HTTPS automatically when `certs/cert.pem` and `certs/key.pem` exist. The script prints how to trust the root certificate on a phone. Never commit `certs/` (it is git-ignored).
 
+## Web version (no install, no server)
+
+**https://amachitadze.github.io/dropchat/** — open it on two devices on the same Wi-Fi, scan the QR codes (one each way) and send. Devices connect directly (WebRTC), nothing is stored anywhere, and there is no third-party server: it works only between devices on the same network. Phone-to-phone works; install it from the browser menu to get an app icon.
+
+It is built from `p2p-version/` by `.github/workflows/pages.yml`. To publish your own copy: fork the repo, then **Settings → Pages → Source: GitHub Actions**.
+
 ## Features
 
 - Several independent rooms at once, each with its own code.
@@ -54,9 +60,9 @@ needs [mkcert](https://github.com/FiloSottile/mkcert) (`winget install FiloSotti
 
 Traffic is plain http/ws unless you use HTTPS (above). The room code works like a password: anyone on the network who knows it can read the room. Use it on networks you trust.
 
-## Not hosted on GitHub Pages
+## Two versions
 
-The server is required. `p2p-version/` is an archived serverless WebRTC variant that can be served as static files, but it needs two-step QR pairing.
+The server version (this page) needs one computer running Node, but pairs with a single scan and supports rooms and a storage view. The web version needs nothing installed, but pairing takes two scans and it has fewer features.
 
 ## License
 
