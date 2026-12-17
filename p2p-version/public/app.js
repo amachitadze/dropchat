@@ -19,7 +19,16 @@ Object.assign(I, {
   bell: svg('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
   bellOff: svg('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0M3 3l18 18"/>'),
 });
+Object.assign(I, {
+  exit: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'),
+  cam: svg('<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'),
+  vid: svg('<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/>'),
+  file: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),
+  x: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+});
 $('#qrBtn').innerHTML = I.qr;
+$('#exitBtn').innerHTML = I.exit; $('#exIc').innerHTML = I.exit; $('#qrX').innerHTML = I.x;
+$('#icFile').innerHTML = I.file; $('#icCam').innerHTML = I.cam; $('#icVid').innerHTML = I.vid;
 $('#attach').innerHTML = I.clip;
 $('#send').innerHTML = I.send;
 
@@ -83,7 +92,7 @@ const extOf = (it) => (it.name.includes('.') ? it.name.split('.').pop().slice(0,
 /* dialogs */
 document.addEventListener('click', (e) => {
   const d = e.target.closest('[data-close]'); if (d) d.closest('dialog').close();
-  if (e.target instanceof HTMLDialogElement) { if (e.target.id === 'scanDlg') stopScan(); e.target.close(); }
+  if (e.target instanceof HTMLDialogElement) { const r = e.target.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { if (e.target.id === 'scanDlg') stopScan(); e.target.close(); } }
 });
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => { if (d.id === 'scanDlg') stopScan(); }));
 
@@ -396,7 +405,8 @@ function pairBody() {
   const scan = el('button', 'pill solid'); scan.type = 'button'; scan.textContent = 'სკანირება'; scan.onclick = () => startScan();
   const paste = el('button', 'pill'); paste.type = 'button'; paste.textContent = 'კოდის ჩასმა'; paste.onclick = () => { $('#pasteInput').value = ''; $('#pasteDlg').showModal(); };
   row.append(scan, paste);
-  box.append(qr, h, steps, row);
+  const card = el('div', 'qrcard', '<i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>'); card.prepend(qr);
+  box.append(card, h, steps, row);
   return box;
 }
 function renderPair() {
@@ -506,8 +516,39 @@ async function sendFile(file) {
 const sendAll = (files) => [...files].forEach(sendFile);
 function removeItem(it) { delItem(it.id); broadcast({ t: 'del', id: it.id }); }
 
-$('#attach').onclick = () => $('#file').click();
+const aMenu = $('#aMenu');
+if (!matchMedia('(pointer: coarse)').matches) aMenu.querySelectorAll('.cam').forEach((b) => (b.hidden = true)); // phone camera app only makes sense on a phone
+const closeMenu = () => { aMenu.hidden = true; $('#attach').setAttribute('aria-expanded', 'false'); };
+$('#attach').setAttribute('aria-haspopup', 'menu');
+$('#attach').onclick = () => {
+  if (!aMenu.querySelector('.cam:not([hidden])')) return $('#file').click();
+  const o = aMenu.hidden; aMenu.hidden = !o; $('#attach').setAttribute('aria-expanded', String(o));
+};
+aMenu.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (!b) return; closeMenu(); $('#' + b.dataset.pick).click(); });
+addEventListener('click', (e) => { if (!aMenu.hidden && !e.target.closest('#aMenu, #attach')) closeMenu(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
 $('#file').onchange = (e) => { sendAll(e.target.files); e.target.value = ''; };
+const shot = (kind) => (e) => {
+  sendAll([...e.target.files].map((f) => new File([f], `${kind}-${stamp()}.${(f.name.split('.').pop() || (kind === 'foto' ? 'jpg' : 'mp4')).toLowerCase()}`, { type: f.type })));
+  e.target.value = '';
+};
+$('#photo').onchange = shot('foto'); $('#video').onchange = shot('video');
+
+/* close session: drop every link, optionally erase copies here and on the other devices */
+$('#exitBtn').onclick = () => { $('#exWipe').checked = true; $('#exAll').checked = false; $('#exitDlg').showModal(); };
+$('#exAll').onchange = (e) => { if (e.target.checked) $('#exWipe').checked = true; };
+$('#exWipe').onchange = (e) => { if (!e.target.checked) $('#exAll').checked = false; };
+$('#exOk').onclick = async () => {
+  const wipe = $('#exWipe').checked, all = $('#exAll').checked;
+  $('#exitDlg').close();
+  if (all) { items.forEach((it) => broadcast({ t: 'del', id: it.id })); await new Promise((r) => setTimeout(r, 300)); }
+  for (const dc of links()) try { dc.close(); } catch {}
+  guests.clear(); up = null; mode = 'hub'; peersMap.clear(); peersMap.set(did, myName); pendingOffer = null;
+  if (wipe) [...items].forEach((it) => delItem(it.id));
+  newOffer(); renderAll();
+  toast(all ? 'სესია დაიხურა, ყველაფერი წაიშალა' : wipe ? 'სესია დაიხურა, ასლები წაიშალა' : 'სესია დაიხურა');
+};
 addEventListener('paste', (e) => {
   const files = [...(e.clipboardData?.files || [])];
   if (files.length) { e.preventDefault(); sendAll(files); }

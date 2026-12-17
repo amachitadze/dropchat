@@ -23,6 +23,7 @@
     <button class="icon" id="bellBtn" aria-label="შეტყობინებები"></button>
     <button class="icon" id="soundBtn" aria-label="ხმა"></button>
     <button class="icon" id="qrBtn" aria-label="მოწყობილობის დამატება" title="მოწყობილობის დამატება"></button>
+    <button class="icon" id="exitBtn" aria-label="სესიის დახურვა" title="სესიის დახურვა"></button>
   </div>
 </header>
 <div id="peers" class="peers"></div>
@@ -45,7 +46,14 @@
       <button type="button" class="icon" id="attach" aria-label="ფაილი" title="ფაილი"></button>
       <textarea id="input" rows="1" placeholder="დაწერე ან ჩააგდე ფაილი…" enterkeyhint="send"></textarea>
       <button type="submit" class="send" id="send" aria-label="გაგზავნა" title="გაგზავნა"></button>
+      <div class="amenu" id="aMenu" role="menu" hidden>
+        <button type="button" role="menuitem" data-pick="file"><i id="icFile"></i><span>ფაილი</span></button>
+        <button type="button" role="menuitem" data-pick="photo" class="cam"><i id="icCam"></i><span>ფოტოს გადაღება</span></button>
+        <button type="button" role="menuitem" data-pick="video" class="cam"><i id="icVid"></i><span>ვიდეოს ჩაწერა</span></button>
+      </div>
       <input type="file" id="file" multiple hidden>
+      <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+      <input type="file" id="video" accept="video/*" capture="environment" hidden>
     </form>
   </section>
 
@@ -71,9 +79,21 @@
 </div>
 
 <!-- add a device -->
-<dialog id="dlg">
+<dialog id="dlg" class="qrdlg">
+  <button class="x" data-close type="button" aria-label="დახურვა" id="qrX"></button>
   <div id="pairDlg"></div>
-  <button class="close" data-close type="button">დახურვა</button>
+</dialog>
+
+<dialog id="exitDlg" class="sheet exit" aria-labelledby="exTitle">
+  <div class="ex-ic" id="exIc"></div>
+  <h2 id="exTitle">დავხურო სესია?</h2>
+  <p class="s-sub ex-text">ყველა კავშირი გაწყდება და ახალი დაწყვილება დაგჭირდება.</p>
+  <div class="s-group">
+    <label class="s-row"><div><span class="s-title">ასლების წაშლა ამ მოწყობილობიდან</span><span class="s-sub">მიმოწერა და ფაილები, რაც ამ სესიაში გაქვს.</span></div><span class="switch"><input type="checkbox" id="exWipe" checked><i></i></span></label>
+    <label class="s-row"><div><span class="s-title">წაშლა ყველასთვის</span><span class="s-sub">დაკავშირებულ მოწყობილობებზეც გაქრება.</span></div><span class="switch"><input type="checkbox" id="exAll"><i></i></span></label>
+  </div>
+  <button class="pill danger wide" id="exOk" type="button">დახურვა</button>
+  <button class="close" data-close type="button">გაუქმება</button>
 </dialog>
 
 <!-- guest: show answer for the host to scan -->

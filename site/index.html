@@ -121,6 +121,106 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
   section{padding:54px 0}
   .shots{max-width:560px}
 }
+
+/* ---- creative layer ---- */
+:root{--grad:linear-gradient(120deg,#2fb344,#13b6a4 55%,#3b82f6);--r-md:14px;--r-lg:20px;--r-xl:28px}
+body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-index:-1;pointer-events:none;background:radial-gradient(40% 50% at 18% 30%,rgba(47,179,68,.16),transparent 70%),radial-gradient(38% 50% at 80% 20%,rgba(59,130,246,.14),transparent 70%),radial-gradient(30% 40% at 55% 60%,rgba(19,182,164,.10),transparent 70%)}
+.hero h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .grid{grid-template-columns:1fr 1.12fr}
+.marquee{overflow:hidden;border-block:1px solid var(--line);background:color-mix(in srgb,var(--surface) 70%,transparent);padding:14px 0;margin:30px 0 0;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.marquee .track{display:flex;gap:38px;width:max-content;animation:mq 38s linear infinite;font:600 15px ui-monospace,Consolas,monospace;letter-spacing:.08em;color:var(--muted)}
+@keyframes mq{to{transform:translateX(-50%)}}
+.feats{grid-template-columns:repeat(6,1fr)}
+.feat{grid-column:span 2;transition:transform .25s,border-color .25s,box-shadow .25s}
+.feat:hover{transform:translateY(-3px);border-color:var(--muted);box-shadow:var(--shadow)}
+.feats .feat:nth-child(1),.feats .feat:nth-child(4){grid-column:span 3}
+.feats .feat:nth-child(1){background:linear-gradient(140deg,color-mix(in srgb,var(--ok) 14%,var(--surface)),var(--surface) 60%)}
+.feats .feat:nth-child(4){background:linear-gradient(140deg,color-mix(in srgb,#3b82f6 13%,var(--surface)),var(--surface) 60%)}
+.gallery{display:grid;grid-template-columns:1fr 250px;gap:26px;align-items:end;margin-top:30px}
+.pframe{border:8px solid #121212;border-radius:34px;overflow:hidden;background:#121212;box-shadow:var(--shadow)}
+.pframe img{display:block;width:100%;height:auto;border-radius:26px}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.reveal.in{opacity:1;transform:none}
+
+/* live demo */
+.stage{position:relative;padding:0 0 34px 0;min-height:360px}
+.win{border-radius:16px;overflow:hidden;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.wbar{height:30px;background:var(--soft);display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--line)}
+.wbar i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.wbar span{margin:0 auto;font-size:11px;color:var(--muted);background:var(--bg);padding:2px 22px;border-radius:99px}
+.wbody{background:var(--bg);font-size:11.5px}
+.whead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
+.whead b,.phead b{display:flex;align-items:center;gap:6px;font-size:13px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--line);display:inline-block;transition:background .3s}
+.stage:not([data-s="0"]) .dot{background:var(--ok)}
+.chips{display:flex;gap:5px}.chips em{font-style:normal;font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.chips .pk{opacity:0;transform:scale(.8);transition:.3s}
+.stage:not([data-s="0"]) .chips .pk{opacity:1;transform:none}
+.wmain{display:grid;grid-template-columns:1.25fr 1fr;border-top:1px solid var(--line);height:250px}
+.wchat{position:relative;padding:10px 12px;display:flex;flex-direction:column;min-height:0}
+.wstore{border-left:1px solid var(--line);padding:10px 12px}
+.wstore h4{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:8px}
+.wstore h4 em{font-style:normal;margin-left:4px}
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sgrid .ph1{aspect-ratio:1;border-radius:9px;animation:popin .5s var(--ease,ease) both}
+.pairbox{position:absolute;inset:0 0 44px;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;color:var(--muted);transition:opacity .4s,transform .4s}
+.stage:not([data-s="0"]) .pairbox{opacity:0;transform:scale(.94);pointer-events:none}
+.fqr{width:92px;height:92px;background:#fff;padding:7px;border-radius:12px;border:1px solid var(--line);display:grid;grid-template-columns:repeat(13,1fr);gap:0}
+.fqr b{background:#111}.fqr b.o{background:transparent}
+.fqr.sm{position:absolute;right:14%;bottom:12%;width:84px;height:84px;transform:rotate(-4deg)}
+.wfeed{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;overflow:hidden;min-height:0}
+.msg{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:6px 9px;animation:popin .4s ease both;max-width:92%}
+.msg small{display:block;font-size:9.5px;color:var(--muted);margin-bottom:1px}
+.msg .img{height:84px;width:130px;border-radius:8px;margin-top:3px}
+.img,.ph1{background:radial-gradient(circle at 70% 28%,#ffe9a8 0 9%,transparent 10%),linear-gradient(180deg,#f7a072 0%,#e86a92 45%,#5b4b8a 100%);position:relative}
+.img::after,.ph1::after{content:"";position:absolute;inset:auto 0 0 0;height:42%;background:linear-gradient(160deg,#2c3e6b,#1b2447);clip-path:polygon(0 55%,22% 20%,40% 50%,62% 10%,100% 60%,100% 100%,0 100%)}
+.ph1{overflow:hidden}
+@keyframes popin{from{opacity:0;transform:translateY(8px) scale(.96)}}
+.wcomp{height:30px;margin-top:8px;border:1px solid var(--line);border-radius:99px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 12px;color:var(--muted);font-size:10.5px}
+.wcomp s{width:22px;height:22px;border-radius:50%;background:var(--off,#ccc);display:block}
+.ph{position:absolute;right:-8px;bottom:0;width:162px;aspect-ratio:9/18.4;border:6px solid #121212;border-radius:28px;background:#121212;box-shadow:var(--shadow);overflow:hidden;z-index:2;animation:bob 6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.pnotch{position:absolute;top:5px;left:50%;width:44px;height:11px;margin-left:-22px;background:#121212;border-radius:99px;z-index:5}
+.pscr{position:absolute;inset:0;border-radius:21px;overflow:hidden;background:var(--bg);color:var(--text);font-size:10px}
+.p-scan,.p-chat,.p-cam{position:absolute;inset:0;transition:opacity .35s}
+.p-scan{background:#0c0f12;color:#cfd6dc;display:grid;place-items:center;align-content:center;gap:8px}
+.vf{position:relative;width:128px;height:150px;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,#1a2127,#0c0f12)}
+.vf .cn{position:absolute;width:16px;height:16px;border:2px solid var(--ok)}
+.vf .tl{top:6px;left:6px;border-right:0;border-bottom:0}.vf .tr{top:6px;right:6px;border-left:0;border-bottom:0}.vf .bl{bottom:6px;left:6px;border-right:0;border-top:0}.vf .br{bottom:6px;right:6px;border-left:0;border-top:0}
+.scanline{position:absolute;left:8px;right:8px;height:2px;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:scan 1.4s ease-in-out infinite alternate}
+@keyframes scan{from{top:12%}to{top:86%}}
+.p-chat{opacity:0;padding:20px 8px 8px;display:flex;flex-direction:column;background:var(--bg)}
+.phead{padding:0 4px 6px}
+.pfeed{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;overflow:hidden}
+.pfeed .msg{align-self:flex-end;font-size:9.5px;padding:5px 8px}
+.pfeed .msg .img{width:90px;height:58px}
+.pbar{height:3px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--primary);animation:fill .9s linear forwards}
+@keyframes fill{to{width:100%}}
+.pcomp{display:flex;align-items:center;gap:5px;margin-top:6px;border:1px solid var(--line);border-radius:99px;background:var(--surface);padding:3px 4px 3px 7px;min-height:24px}
+.pcomp b{width:14px;height:14px;border-radius:50%;background:var(--line);flex:none}
+.pcomp span{flex:1;white-space:nowrap;overflow:hidden;font-size:9.5px}
+.pcomp s{width:17px;height:17px;border-radius:50%;background:var(--primary);flex:none}
+.amenu-d{position:absolute;left:8px;bottom:36px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;display:grid;gap:1px;box-shadow:var(--shadow);opacity:0;transform:translateY(6px) scale(.96);transition:.25s}
+.amenu-d span{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:8px;font-size:9.5px;white-space:nowrap}
+.amenu-d i{width:12px;height:12px;border-radius:4px;background:var(--line)}
+.amenu-d .hl{background:var(--bg)}.amenu-d .hl i{background:var(--primary)}
+.stage[data-s="3"] .amenu-d{opacity:1;transform:none}
+.p-cam{opacity:0;pointer-events:none;background:#000}
+.p-cam .photo{position:absolute;inset:0;background:radial-gradient(circle at 70% 26%,#ffe9a8 0 8%,transparent 9%),linear-gradient(180deg,#f7a072,#e86a92 48%,#5b4b8a);transform:scale(1.08);transition:transform 1.2s}
+.p-cam .photo::after{content:"";position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(160deg,#2c3e6b,#1b2447);clip-path:polygon(0 55%,22% 20%,40% 50%,62% 10%,100% 60%,100% 100%,0 100%)}
+.stage[data-s="4"] .p-cam .photo{transform:scale(1)}
+.shutter{position:absolute;bottom:12px;left:50%;margin-left:-17px;width:34px;height:34px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center}
+.shutter i{width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .12s}
+.stage[data-s="4"][data-shot="1"] .shutter i{transform:scale(.8)}
+.flash{position:absolute;inset:0;background:#fff;opacity:0}
+.stage[data-shot="1"] .flash{animation:flash .45s ease-out}
+@keyframes flash{0%{opacity:.9}100%{opacity:0}}
+.stage[data-s="0"] .p-scan{opacity:1}.stage:not([data-s="0"]) .p-scan{opacity:0;pointer-events:none}
+.stage:not([data-s="0"]) .p-chat{opacity:1}
+.stage[data-s="4"] .p-cam{opacity:1}
+@media (max-width:900px){.hero .grid{grid-template-columns:1fr}.stage{max-width:560px;min-height:340px}.feats{grid-template-columns:1fr}.feat,.feats .feat:nth-child(n){grid-column:auto}.gallery{grid-template-columns:1fr}.pframe{max-width:240px;margin:auto}}
+@media (max-width:520px){.wmain{grid-template-columns:1fr;height:240px}.wstore{display:none}.ph{width:128px;right:-4px}}
+@media (prefers-reduced-motion:reduce){.marquee .track,.ph,.scanline,.reveal{animation:none!important;transition:none!important;opacity:1!important;transform:none!important}}
 </style>
 </head>
 <body>
@@ -143,7 +243,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
   <div class="wrap grid">
     <div>
       <div class="eyebrow">ტექსტი · ფაილები · სურათები</div>
-      <h1>გადაიტანე ყველაფერი ტელეფონსა და კომპიუტერს შორის, წამებში</h1>
+      <h1>გადაიტანე ყველაფერი ტელეფონსა და კომპიუტერს შორის, <em>წამებში</em></h1>
       <p class="lead">გახსენი drop ორივე მოწყობილობაზე, დაასკანირე QR და გააგზავნე. არც ანგარიში, არც კაბელი, არც დამატებითი აპლიკაცია.</p>
       <div class="cta">
         <a class="btn" data-app href="/chat">გახსენი ონლაინ</a>
@@ -151,15 +251,39 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
       </div>
       <div class="meta"><span>უფასოა</span><span>ანგარიშის გარეშე</span><span>ღია კოდი (MIT)</span><span>ტელეფონი, Mac, Windows, Linux</span></div>
     </div>
-    <div class="shots">
-      <div class="frame">
-        <div class="bar"><i></i><i></i><i></i></div>
-        <img src="img/app-desktop.png" width="1280" height="800" alt="drop კომპიუტერზე: ჩატი მარცხნივ, ფაილების საცავი ტიპებით მარჯვნივ">
+    <div class="stage" id="stage" data-s="0" aria-label="drop-ის ანიმირებული დემო: ტელეფონი სკანირებს QR-ს და აგზავნის ტექსტს და ფოტოს კომპიუტერზე" role="img">
+      <div class="win">
+        <div class="wbar"><i></i><i></i><i></i><span>drop.avma.ge/chat</span></div>
+        <div class="wbody">
+          <div class="whead"><b><u class="dot"></u>drop</b><span class="chips"><em>Mac · Chrome</em><em class="pk">Pixel 8</em></span></div>
+          <div class="wmain">
+            <div class="wchat">
+              <div class="pairbox"><div class="fqr" id="fqr"></div><p>დაასკანირე ტელეფონით</p></div>
+              <div class="wfeed" id="wfeed"></div>
+              <div class="wcomp"><span>დაწერე ან ჩააგდე ფაილი…</span><s></s></div>
+            </div>
+            <div class="wstore"><h4>საცავი <em id="cnt">0</em></h4><div class="sgrid" id="sgrid"></div></div>
+          </div>
+        </div>
       </div>
-      <div class="phone"><img src="img/app-phone-files.png" width="780" height="1600" alt="drop ტელეფონზე: საცავი ტიპებით" loading="lazy"></div>
+      <div class="ph">
+        <div class="pnotch"></div>
+        <div class="pscr">
+          <div class="p-scan"><div class="vf"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="scanline"></div><div class="fqr sm" id="fqr2"></div></div><p>დაასკანირე QR</p></div>
+          <div class="p-chat">
+            <div class="phead"><b><u class="dot"></u>drop</b></div>
+            <div class="pfeed" id="pfeed"></div>
+            <div class="amenu-d"><span><i></i>ფაილი</span><span class="hl"><i></i>ფოტო</span><span><i></i>ვიდეო</span></div>
+            <div class="pcomp"><b></b><span id="ptype"></span><s></s></div>
+          </div>
+          <div class="p-cam"><div class="photo"></div><div class="shutter"><i></i></div><div class="flash"></div></div>
+        </div>
+      </div>
     </div>
   </div>
 </header>
+
+<div class="marquee" aria-hidden="true"><div class="track"><span>PDF</span><span>JPG</span><span>ZIP</span><span>MP3</span><span>DOCX</span><span>PNG</span><span>MP4</span><span>XLSX</span><span>TXT</span><span>HEIC</span><span>PPTX</span><span>7Z</span><span>PDF</span><span>JPG</span><span>ZIP</span><span>MP3</span><span>DOCX</span><span>PNG</span><span>MP4</span><span>XLSX</span><span>TXT</span><span>HEIC</span><span>PPTX</span><span>7Z</span></div></div>
 
 <section id="about">
   <div class="wrap">
@@ -185,6 +309,18 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
       <div class="step"><h3>გახსენი</h3><p>კომპიუტერზე გახსენი drop. გამოჩნდება QR კოდი და ოთახის კოდი.</p></div>
       <div class="step"><h3>დაასკანირე</h3><p>ტელეფონის კამერით დაასკანირე QR. ტელეფონი ამავე ოთახში ჩაერთვება.</p></div>
       <div class="step"><h3>გააგზავნე</h3><p>დაწერე ტექსტი ან ატვირთე ფაილი. მეორე მოწყობილობაზე ის მაშინვე გამოჩნდება.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="look" style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow">ნამდვილი აპი</div>
+    <h2>ასე გამოიყურება</h2>
+    <p class="lead">ეკრანის სურათები drop-ის ონლაინ ვერსიიდანაა: მარცხნივ კომპიუტერი, მარჯვნივ ტელეფონი.</p>
+    <div class="gallery">
+      <div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="img/app-desktop.png" width="1280" height="800" alt="drop კომპიუტერზე" loading="lazy"></div>
+      <div class="pframe"><img src="img/app-phone-files.png" width="780" height="1600" alt="drop ტელეფონზე" loading="lazy"></div>
     </div>
   </div>
 </section>
@@ -402,6 +538,44 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
 // The online version lives at /chat on the same server (drop.avma.ge/chat). The copy of this page on GitHub Pages links to it by full address.
 const APP_URL = location.hostname.endsWith('github.io') ? 'https://drop.avma.ge/chat' : '/chat';
 document.querySelectorAll('a[data-app]').forEach((a) => (a.href = APP_URL));
+
+/* live demo: phone scans, sends a text and a photo, the desktop receives them */
+(() => {
+  const st = document.getElementById('stage'); if (!st) return;
+  const $ = (id) => document.getElementById(id), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const qr = (el) => { let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; el.innerHTML = '';
+    for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) { const finder = (x < 4 && y < 4) || (x > 8 && y < 4) || (x < 4 && y > 8);
+      const ring = finder && ((x % 9 === 0 || y % 9 === 0 || x % 9 === 3 || y % 9 === 3) ? true : (x % 9 === 1 || x % 9 === 2) && (y % 9 === 1 || y % 9 === 2));
+      const b = document.createElement('b'); if (!(finder ? ring : rnd() > .5)) b.className = 'o'; el.append(b); } };
+  qr($('fqr')); qr($('fqr2'));
+  const msg = (who, html) => { const d = document.createElement('div'); d.className = 'msg'; d.innerHTML = (who ? '<small>' + who + '</small>' : '') + html; return d; };
+  const state = (s) => (st.dataset.s = s);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let alive = true; new IntersectionObserver((es) => (alive = es[0].isIntersecting)).observe(st);
+  async function wait(ms) { await sleep(ms); while (!alive) await sleep(300); }
+  async function loop() {
+    for (;;) {
+      $('wfeed').replaceChildren(); $('pfeed').replaceChildren(); $('sgrid').replaceChildren(); $('cnt').textContent = '0'; $('ptype').textContent = ''; delete st.dataset.shot; state(0);
+      await wait(2000); state(1);
+      await wait(1100); state(2);
+      const text = 'გამარჯობა! 👋';
+      for (let i = 1; i <= text.length; i++) { $('ptype').textContent = text.slice(0, i); await wait(70); }
+      await wait(500); $('ptype').textContent = '';
+      $('pfeed').append(msg('', text)); $('wfeed').append(msg('Pixel 8', text));
+      await wait(1200); state(3);
+      await wait(1500); state(4); await wait(1100); st.dataset.shot = '1'; await wait(500);
+      state(5); delete st.dataset.shot;
+      const pm = msg('', '<div class="img"></div><div class="pbar"><i></i></div>'); $('pfeed').append(pm);
+      await wait(1000); pm.querySelector('.pbar').remove();
+      $('wfeed').append(msg('Pixel 8', '<div class="img"></div>')); const t = document.createElement('div'); t.className = 'ph1'; $('sgrid').append(t); $('cnt').textContent = '1';
+      await wait(4200);
+    }
+  }
+  if (reduce) { state(5); $('wfeed').append(msg('Pixel 8', 'გამარჯობა! 👋'), msg('Pixel 8', '<div class="img"></div>')); const t = document.createElement('div'); t.className = 'ph1'; $('sgrid').append(t); $('cnt').textContent = '1'; } else loop();
+})();
+document.querySelectorAll('section .feat, .step, .ver, .panel, .gallery > *').forEach((el) => el.classList.add('reveal'));
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
 
 const nav = document.getElementById('nav');
 const onScroll = () => nav.classList.toggle('scrolled', scrollY > 8);
