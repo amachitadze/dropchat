@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="v" content="__VERSION__">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="drop">
+<title>drop</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css?v=__VERSION__">
+</head>
+<body>
+
+<header>
+  <div class="brand"><i class="dot" id="dot"></i>drop</div>
+  <div class="hbtns">
+    <button class="icon" id="qrBtn" aria-label="QR კოდი" title="QR კოდი"></button>
+    <a class="icon" id="setBtn" href="/settings.html" aria-label="პარამეტრები" title="პარამეტრები"></a>
+  </div>
+</header>
+<div id="rooms" class="rooms" hidden></div>
+<div id="peers" class="peers"></div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="chat" class="on">ჩატი</button>
+  <button data-tab="store">საცავი <i id="storeCount"></i></button>
+</nav>
+
+<div id="app">
+  <section class="col" id="chatCol">
+    <main id="scroll">
+      <section id="pair" class="pair">
+        <div class="qr" id="qrInline"></div>
+        <h1>დაასკანირე ტელეფონით</h1>
+        <p>ან გახსენი იგივე ბმული სხვა მოწყობილობაზე,<br>იმავე Wi-Fi-ზე.</p>
+      </section>
+      <div id="feed" class="feed"></div>
+    </main>
+
+    <form id="composer" class="composer" autocomplete="off">
+      <button type="button" class="icon" id="attach" aria-label="ფაილი" title="ფაილი"></button>
+      <textarea id="input" rows="1" placeholder="დაწერე ან ჩააგდე ფაილი…" enterkeyhint="send"></textarea>
+      <button type="submit" class="send" id="send" aria-label="გაგზავნა" title="გაგზავნა"></button>
+      <input type="file" id="file" multiple hidden>
+    </form>
+  </section>
+
+  <section class="col" id="storeCol">
+    <div id="storeScroll" class="store">
+      <div class="store-bar">
+        <input id="q" type="search" placeholder="საცავში ძებნა…" autocomplete="off">
+        <button class="pill solid" id="upBtn" type="button">ატვირთვა</button>
+      </div>
+      <div class="seg" id="views" role="tablist" aria-label="ხედი">
+        <button data-view="groups">ტიპებით</button>
+        <button data-view="list">სია</button>
+        <button data-view="grid">ბადე</button>
+      </div>
+      <div id="groups"></div>
+      <p class="note">ფაილები დროებით ინახება კომპიუტერზე, სადაც სერვერი მუშაობს, და იშლება, როცა ყველა მოწყობილობა გავა და 10 წუთი გავა. ამ მოწყობილობაზე შესანახად ან საქაღალდეში ავტომატურად გადმოსაწერად იხილე <a href="/settings.html">პარამეტრები</a>.</p>
+    </div>
+  </section>
+</div>
+
+<dialog id="wipeDlg" class="sheet">
+  <h2>ახალი სესია</h2>
+  <p class="s-sub wipe-text">წინა სესიიდან ჯერ კიდევ არის <b id="wipeCount"></b> ჩანაწერი (მიმოწერა და ფაილები). გავასუფთავოთ?</p>
+  <button class="pill danger wide" id="wipeAll" type="button">ყველაფრის წაშლა ყველასთვის</button>
+  <button class="pill wide" id="wipeMine" type="button">ახლიდან დაწყება მხოლოდ ჩემთვის</button>
+  <button class="close" data-close type="button">დატოვება</button>
+  <p class="s-sub wipe-text">„მხოლოდ ჩემთვის“ ძველ ოთახებს ტოვებს და ახალ კოდს გაძლევს. სხვა მოწყობილობებს მათი ასლი რჩება.</p>
+</dialog>
+
+<div class="drop" id="drop"><span>ჩააგდე ფაილები</span></div>
+<button class="permbar" id="permBar" type="button" hidden></button>
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="dlg">
+  <div class="qr" id="qrDlg"></div>
+  <button class="url" id="urlBtn" type="button"></button>
+  <div class="code-row">
+    <span class="muted">კოდი</span><b id="code"></b>
+  </div>
+  <form id="join" class="join">
+    <input id="joinInput" placeholder="სხვა ოთახის კოდი" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <button type="submit">დამატება</button>
+  </form>
+  <div class="room-btns">
+    <button class="pill" id="newRoom" type="button">ახალი ოთახი</button>
+    <button class="pill danger" id="leaveRoom" type="button">ამ ოთახიდან გასვლა</button>
+  </div>
+  <p class="s-sub room-hint">ერთდროულად რამდენიმე ცალკე ოთახში შეგიძლია იყო. თითოეულს თავისი კოდი აქვს და სხვები ერთმანეთს ვერ ხედავენ.</p>
+  <button class="close" data-close type="button">დახურვა</button>
+</dialog>
+
+
+<script src="/app.js?v=__VERSION__" type="module"></script>
+</body>
+</html>

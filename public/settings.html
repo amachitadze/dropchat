@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<title>პარამეტრები · drop</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css?v=__VERSION__">
+</head>
+<body class="page">
+
+<header class="page-head">
+  <a class="back" href="/" aria-label="უკან">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    <span>drop</span>
+  </a>
+  <h1>პარამეტრები</h1>
+</header>
+
+<main class="page-body">
+
+  <h2 class="sec">მოწყობილობა</h2>
+  <div class="s-group" id="name">
+    <label class="s-row stack-row" for="nameInput">
+      <span class="s-title">ამ მოწყობილობის სახელი</span>
+      <input id="nameInput" maxlength="40" autocomplete="off" spellcheck="false">
+      <span class="s-sub">ამ სახელით გიცნობენ სხვა მოწყობილობები</span>
+    </label>
+  </div>
+
+  <h2 class="sec">შეტყობინებები</h2>
+  <div class="s-group">
+    <div class="s-row">
+      <div><span class="s-title">ხმა</span><span class="s-sub">ახალი შეტყობინებისას</span></div>
+      <label class="switch"><input type="checkbox" id="soundSw"><i></i></label>
+    </div>
+    <div class="s-row">
+      <div><span class="s-title">სისტემური შეტყობინებები</span><span class="s-sub" id="notifySub"></span></div>
+      <label class="switch"><input type="checkbox" id="notifySw"><i></i></label>
+    </div>
+  </div>
+
+  <h2 class="sec">შენახვა</h2>
+  <div class="s-group">
+    <div class="s-row">
+      <div><span class="s-title">შენახვა ამ ბრაუზერში</span><span class="s-sub">ჩართულია → მიღებული ტექსტი და ფაილები ბრაუზერში დარჩება დახურვის შემდეგაც. გამორთულია → შემდეგ გახსნაზე ყველაფერი გასუფთავდება</span></div>
+      <label class="switch"><input type="checkbox" id="keepSw"><i></i></label>
+    </div>
+    <div class="s-row">
+      <div><span class="s-title">ახალი სესიისას გაწმენდის კითხვა</span><span class="s-sub">drop-ის თავიდან გახსნისას, თუ წინა სესიიდან მიმოწერა ან ფაილები დარჩა, მკითხავს გავასუფთაო თუ არა. ბრაუზერს დახურვის მომენტში საკუთარი შეკითხვის ჩვენება არ შეუძლია, ამიტომ ვკითხულობთ შემდეგ გახსნაზე</span></div>
+      <label class="switch"><input type="checkbox" id="askSw"><i></i></label>
+    </div>
+    <div class="s-row">
+      <div><span class="s-title">ლოკალური მეხსიერება</span><span class="s-sub" id="usage"></span></div>
+      <button class="pill" id="clearBtn" type="button">გასუფთავება</button>
+    </div>
+  </div>
+
+  <div class="s-group" id="folder">
+    <div class="s-row">
+      <div><span class="s-title">ავტომატური გადმოწერა</span><span class="s-sub" id="autoSub"></span></div>
+      <label class="switch"><input type="checkbox" id="autoSw"><i></i></label>
+    </div>
+    <div class="s-row" id="dirRow">
+      <div><span class="s-title">საქაღალდე</span><span class="s-sub" id="dirSub"></span></div>
+      <div class="btns">
+        <button class="pill solid" id="dirPick" type="button">არჩევა</button>
+        <button class="pill" id="dirOff" type="button" hidden>მოხსნა</button>
+      </div>
+    </div>
+    <div class="s-row stack-row" id="dirFiles" hidden>
+      <span class="s-title">საქაღალდის შიგთავსი</span>
+      <div id="dirList" class="dir-list"></div>
+    </div>
+  </div>
+
+  <h2 class="sec">აპი</h2>
+  <div class="s-group">
+    <div class="s-row">
+      <div><span class="s-title">აპის დაყენება</span><span class="s-sub" id="instSub"></span></div>
+      <button class="pill solid" id="instBtn" type="button" hidden>დაყენება</button>
+    </div>
+  </div>
+
+  <h2 class="sec">როგორ მუშაობს</h2>
+  <article class="doc">
+    <p>drop-ის სერვერი ერთ კომპიუტერზე მუშაობს და ერთსა და იმავე ქსელში (Wi-Fi) მყოფ მოწყობილობებს აკავშირებს. ყველა, ვინც ერთსა და იმავე <b>ოთახის კოდს</b> გახსნის (მისამართის ბოლოს, მაგ. <code>#ab12cd</code>), ერთმანეთის ტექსტებსა და ფაილებს ხედავს.</p>
+    <p>ტექსტი და ფაილი სერვერზე გადის და სხვა მოწყობილობებს მაშინვე ჩაუვარდებათ. ინტერნეტი არ სჭირდება. გარე სერვისს არაფერი იგზავნება, QR კოდიც ადგილზე იხატება.</p>
+  </article>
+
+  <h2 class="sec">კონფიდენციალობა</h2>
+  <article class="doc">
+    <ul>
+      <li><b>არც ანგარიში, არც ანალიტიკა, არც რეკლამა.</b> ქუქი-ფაილებს საერთოდ არ ვიყენებთ.</li>
+      <li><b>ბრაუზერში ინახება:</b> შენი სახელი, პარამეტრები და ოთახების კოდები (localStorage); ჩანართის მოწყობილობის ნომერი, რომელიც ჩანართის დახურვისას იკარგება (sessionStorage); და, მხოლოდ თუ „შენახვა“ ჩართე, მიღებულის ასლები (IndexedDB). საქაღალდის არჩევისას ბრაუზერი მის მითითებას იმახსოვრებს. აპი მხოლოდ ამ საქაღალდეში წერს და მის სიას გიჩვენებს.</li>
+      <li><b>სერვერზე:</b> ტექსტები მეხსიერებაშია (ბოლო 300 თითო ოთახში), ფაილები კი კომპიუტერის დროებით საქაღალდეში. ტექსტი დისკზე არ იწერება. ოთახი თავისი ფაილებით იშლება, როცა ბოლო მოწყობილობა გავა და 10 წუთი გავა. სერვერის ყოველ გაშვებაზე ყველაფერი იწმინდება.</li>
+      <li><b>წაშლა:</b> ნებისმიერ ჩანაწერს წაშლა ყველა მოწყობილობაზე შლის. ქვემოთ არის ღილაკი, რომელიც ამ ბრაუზერში drop-ის ყველა მონაცემს ერთად შლის.</li>
+    </ul>
+  </article>
+
+  <h2 class="sec">უსაფრთხოება</h2>
+  <article class="doc">
+    <ul>
+      <li><b>ოთახის კოდი პაროლივით მუშაობს.</b> ვინც ქსელშია და კოდი იცის, ყველაფერს ხედავს. ნუ გააგზავნი საჯაროდ. უცნობ ქსელში (კაფე, სასტუმრო) მეტი სიფრთხილეა საჭირო: სხვა მოწყობილობებიც ხედავენ სერვერს, ამიტომ ახალი კოდი აიღე ან საკუთარი ქსელი გამოიყენე.</li>
+      <li><b>კავშირი ჩვეულებრივ დაუშიფრავია</b> (http). ამავე ქსელში ტრაფიკის მნახველს შეუძლია დაინახოს. მეტი დაცვისთვის სერვერზე HTTPS სერტიფიკატი ჩართე (<code>certs/cert.pem</code> და <code>certs/key.pem</code>). ეს სჭირდება ტელეფონზე აპის დაყენებასა და შეტყობინებებსაც.</li>
+      <li><b>ფაილები იზოლირებულად იხსნება</b> (sandbox), ამიტომ გახსნილი ფაილი ვერც სკრიპტს გაუშვებს, ვერც აპის მონაცემებს წაიკითხავს. ჩამოწერილ ფაილზე ეს აღარ ვრცელდება: უცნობისგან მიღებულ ფაილს ნუ გახსნი.</li>
+      <li><b>ავტომატური გადმოწერა</b> ფაილს შენს მოწყობილობაზე თავისით აგდებს. ჩართე მხოლოდ მაშინ, როცა ოთახში მხოლოდ შენი ან სანდო მოწყობილობებია.</li>
+      <li>ფაილის ზომის ზღვარია 2 GB. ინტერნეტიდან სერვერთან წვდომა არ არის, თუ როუტერზე პორტი სპეციალურად არ გაგიხსნია.</li>
+    </ul>
+  </article>
+
+  <h2 class="sec">ინსტრუქცია</h2>
+  <article class="doc">
+    <ol>
+      <li><b>დაკავშირება:</b> გახსენი drop კომპიუტერზე, შეეხე QR ხატულას და ტელეფონით დაასკანირე. ან უბრალოდ ტელეფონის ბრაუზერში ჩაწერე ბმული.</li>
+      <li><b>გაგზავნა:</b> დაწერე ტექსტი, გამოიყენე სამაგრი, ჩააგდე ფაილი ფანჯარაში ან ჩასვი სურათი (Ctrl+V).</li>
+      <li><b>საცავი:</b> ყველა გადმოგზავნილი ფაილი ტიპებად ლაგდება. შეგიძლია შეცვალო ხედი: ტიპებით, სია, ბადე.</li>
+      <li><b>ავტომატური გადმოწერა:</b> ჩართე და აირჩიე საქაღალდე. Chrome-სა და Edge-ში კომპიუტერზე ფაილები პირდაპირ იმ საქაღალდეში ჩაიწერება. სხვა ბრაუზერებსა და ტელეფონზე ფაილი ბრაუზერის „ჩამოტვირთვებში“ ჩავარდება. ბრაუზერმა შეიძლება ერთხელ ჰკითხოს, ნებას რთავ თუ არა რამდენიმე ფაილის გადმოწერას.</li>
+      <li><b>საქაღალდის გახსნა:</b> ვებ-აპს ოპერაციული სისტემის ფანჯარის გახსნა არ შეუძლია, ამიტომ საქაღალდის შიგთავსი აქვე, პარამეტრებში ჩანს და ფაილს აქედან გახსნი.</li>
+      <li><b>რამდენიმე ოთახი ერთდროულად:</b> QR ფანჯარაში დაამატე სხვა კოდი ან შექმენი „ახალი ოთახი“. ოთახები ზემოთ ჩანს და მათ შორის გადართვა ერთი შეხებით ხდება. ისინი ერთმანეთისგან სრულად განცალკევებულია, ახალი ჩანაწერი სხვა ოთახში რიცხვიანი ნიშნით გამოჩნდება. ტელეფონზე მეორე კოდის დასკანირებაც იგივეს აკეთებს: ოთახი უბრალოდ ემატება.</li>
+      <li><b>სესიის გაწმენდა:</b> ახალი სესიის გახსნისას აპი გკითხავს, წაშალოს თუ არა წინა მიმოწერა და ფაილები: ყველასთვის, თუ მხოლოდ შენთვის (ახალი კოდით დაწყება).</li>
+    </ol>
+  </article>
+
+  <div class="danger-zone">
+    <button class="pill danger" id="wipeBtn" type="button">ამ ბრაუზერში drop-ის ყველა მონაცემის წაშლა</button>
+    <p class="s-sub">შლის სახელს, პარამეტრებს, ოთახის კოდს, ბრაუზერში შენახულ ასლებსა და საქაღალდის მითითებას. საქაღალდეში უკვე ჩაწერილ ფაილებს არ შეეხება.</p>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="/settings.js" type="module"></script>
+</body>
+</html>

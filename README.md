@@ -1,0 +1,59 @@
+# drop
+
+Minimal browser-based transfer of text, files and images between devices on one network. Open the page, scan the QR code, send. No accounts, no cloud, nothing leaves your network.
+
+drop is self-hosted: **each person runs it on their own computer** (Windows, macOS or Linux). Other devices (phones, other PCs) on the same Wi-Fi just open the page in a browser.
+
+## Run it on your computer
+
+1. Install [Node.js](https://nodejs.org) 18 or newer (the LTS version is fine).
+2. Get the code and start it:
+
+```
+git clone https://github.com/amachitadze/dropchat.git
+cd dropchat
+npm install
+npm start
+```
+
+3. Open `http://localhost:3000` on that computer. The console also prints the LAN address; the QR code in the app points to it. Scan it with a phone on the same Wi-Fi.
+
+No git? Use **Code → Download ZIP** on GitHub, unzip, then run `npm install` and `npm start` in that folder.
+
+**Windows firewall:** the first start asks whether Node.js may accept connections. Allow it on *private* networks, otherwise phones cannot reach it.
+
+**Other port:** `PORT=4000 npm start` (macOS/Linux) or `$env:PORT=4000; npm start` (PowerShell).
+
+## Phone install, notifications, offline shell (HTTPS)
+
+Browsers enable these only on secure addresses. On `http://192.168.x.x` they are off; sending and receiving works anyway.
+
+```
+npm run cert
+```
+
+needs [mkcert](https://github.com/FiloSottile/mkcert) (`winget install FiloSottile.mkcert`). It creates a certificate for your own LAN addresses; the server switches to HTTPS automatically when `certs/cert.pem` and `certs/key.pem` exist. The script prints how to trust the root certificate on a phone. Never commit `certs/` (it is git-ignored).
+
+## Features
+
+- Several independent rooms at once, each with its own code.
+- Files live only in the host computer's temp folder; a room is wiped 10 minutes after its last device leaves, and everything is cleared when the server starts.
+- Optional: keep copies in the browser, auto-save received files to a folder (Chrome/Edge), sound and system notifications.
+- A settings page explains privacy and security.
+
+## Configuration (environment variables)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | 3000 | listening port |
+| `MAX_MB` | 2048 | largest single file |
+| `TTL_MIN` | 0 | expire items after N minutes (0 = keep for the session) |
+| `EMPTY_MIN` | 10 | wipe a room N minutes after the last device leaves |
+
+## Security notes
+
+Traffic is plain http/ws unless you use HTTPS (above). The room code works like a password: anyone on the network who knows it can read the room. Use it on networks you trust.
+
+## Not hosted on GitHub Pages
+
+The server is required. `p2p-version/` is an archived serverless WebRTC variant that can be served as static files, but it needs two-step QR pairing.

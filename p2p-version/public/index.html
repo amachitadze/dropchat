@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="drop">
+<title>drop</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="brand"><i class="dot" id="dot"></i>drop</div>
+  <div class="hbtns">
+    <button class="pill solid" id="install" hidden>დაყენება</button>
+    <button class="icon" id="bellBtn" aria-label="შეტყობინებები"></button>
+    <button class="icon" id="soundBtn" aria-label="ხმა"></button>
+    <button class="icon" id="qrBtn" aria-label="მოწყობილობის დამატება" title="მოწყობილობის დამატება"></button>
+  </div>
+</header>
+<div id="peers" class="peers"></div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="chat" class="on">ჩატი</button>
+  <button data-tab="store">საცავი <i id="storeCount"></i></button>
+</nav>
+
+<div id="app">
+  <section class="col" id="chatCol">
+    <main id="scroll">
+      <div id="chat" class="chat">
+        <section id="pair" class="pair"></section>
+        <div id="feed" class="feed"></div>
+      </div>
+    </main>
+
+    <form id="composer" class="composer" autocomplete="off">
+      <button type="button" class="icon" id="attach" aria-label="ფაილი" title="ფაილი"></button>
+      <textarea id="input" rows="1" placeholder="დაწერე ან ჩააგდე ფაილი…" enterkeyhint="send"></textarea>
+      <button type="submit" class="send" id="send" aria-label="გაგზავნა" title="გაგზავნა"></button>
+      <input type="file" id="file" multiple hidden>
+    </form>
+  </section>
+
+  <section class="col" id="storeCol">
+    <div id="storeScroll" class="store">
+      <div class="store-bar">
+        <input id="q" type="search" placeholder="საცავში ძებნა…" autocomplete="off">
+        <button class="pill solid" id="upBtn" type="button">ატვირთვა</button>
+      </div>
+      <p class="note">საცავი მხოლოდ ამ სესიისთვისაა. გვერდის დახურვისას ყველაფერი იშლება.</p>
+      <div id="groups"></div>
+    </div>
+  </section>
+</div>
+
+<div class="drop" id="drop"><span>ჩააგდე ფაილები</span></div>
+<div class="toast" id="toast" role="status"></div>
+
+<div class="offer" id="offer" hidden>
+  <div><b>დააყენე drop</b><span>გაიხსნება ცალკე აპად, ბრაუზერის გარეშე</span></div>
+  <button class="pill" id="offerNo" type="button">მოგვიანებით</button>
+  <button class="pill solid" id="offerYes" type="button">დაყენება</button>
+</div>
+
+<!-- add a device -->
+<dialog id="dlg">
+  <div id="pairDlg"></div>
+  <button class="close" data-close type="button">დახურვა</button>
+</dialog>
+
+<!-- guest: show answer for the host to scan -->
+<dialog id="ansDlg">
+  <h2>ახლა კომპიუტერზე</h2>
+  <p class="sub">დააჭირე „სკანირებას“ და მიუშვირე კამერა ამ კოდს</p>
+  <div class="qr big" id="ansQr"></div>
+  <button class="pill" id="ansCopy" type="button">კოდის კოპირება</button>
+  <button class="close" data-close type="button">გაუქმება</button>
+</dialog>
+
+<dialog id="pasteDlg">
+  <h2>კოდის ჩასმა</h2>
+  <form id="pasteForm" class="stack-form">
+    <textarea id="pasteInput" rows="4" placeholder="ჩასვი კოდი ან ბმული…" spellcheck="false"></textarea>
+    <button class="pill solid" type="submit">დაკავშირება</button>
+  </form>
+  <button class="close" data-close type="button">გაუქმება</button>
+</dialog>
+
+<dialog id="scanDlg">
+  <div class="cam"><video id="cam" playsinline muted></video><i></i></div>
+  <p class="sub" id="scanHint">მიუშვირე კამერა QR კოდს</p>
+  <button class="close" data-close type="button">გაუქმება</button>
+</dialog>
+
+<dialog id="nameDlg">
+  <h2>ამ მოწყობილობის სახელი</h2>
+  <form id="nameForm" class="join stack">
+    <input id="nameInput" maxlength="40" autocomplete="off" spellcheck="false">
+    <button type="submit">შენახვა</button>
+  </form>
+  <button class="close" data-close type="button">გაუქმება</button>
+</dialog>
+
+<dialog id="instDlg">
+  <h2>დაყენება</h2>
+  <div class="help"><p><b>Safari</b>-ში დააჭირე გაზიარების ღილაკს (კვადრატი ისრით), შემდეგ <b>„საწყის ეკრანზე დამატება“</b>.</p><p class="muted">iOS ბრაუზერები პირდაპირი ინსტალაციის ღილაკს არ იძლევიან.</p></div>
+  <button class="close" data-close type="button">გასაგებია</button>
+</dialog>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jsqr.js"></script>
+<script src="app.js" type="module"></script>
+</body>
+</html>

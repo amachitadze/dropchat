@@ -1,0 +1,534 @@
+import { fmtSize, idb, getDir, dirPermission, saveToDir } from '/common.js';
+
+const $ = (s) => document.querySelector(s);
+const VERSION = $('meta[name=v]').content;
+
+const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I = {
+  clip: svg('<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>'),
+  send: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'),
+  copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>'),
+  trash: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
+  down: svg('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>'),
+  qr: svg('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3M20 14v.01M14 20h.01M17 20h3v-3"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+};
+$('#qrBtn').innerHTML = I.qr;
+$('#setBtn').innerHTML = I.gear;
+$('#attach').innerHTML = I.clip;
+$('#send').innerHTML = I.send;
+
+/* ---------------- identity + room ---------------- */
+function deviceName() {
+  const u = navigator.userAgent;
+  const os = /iPhone|iPad/.test(u) ? 'iOS' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : '';
+  const br = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser';
+  return [os, br].filter(Boolean).join(' · ');
+}
+const rand = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+const clean = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+
+// per-tab id, so two tabs of one browser still count as two devices
+let did = sessionStorage.getItem('did');
+if (!did) { did = rand(10); sessionStorage.setItem('did', did); }
+let myName = localStorage.getItem('name') || deviceName();
+
+// Several independent rooms at once: each has its own code, socket, devices and items. S = the one on screen.
+const rooms = new Map();
+let S;
+const mk = (code) => ({ code, ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
+const saveRooms = () => localStorage.setItem('rooms', JSON.stringify([...rooms.keys()]));
+{
+  let codes = [];
+  try { codes = JSON.parse(localStorage.getItem('rooms') || '[]').map(clean).filter((c) => c.length >= 4); } catch {}
+  const old = clean(localStorage.getItem('room')), hash = clean(location.hash);
+  if (old.length >= 4 && !codes.includes(old)) codes.push(old);
+  if (hash.length >= 4 && !codes.includes(hash)) codes.push(hash);
+  if (!codes.length) codes.push(rand(6));
+  codes.forEach((c) => rooms.set(c, mk(c)));
+  S = rooms.get(hash.length >= 4 ? hash : rooms.has(old) ? old : codes[0]);
+  saveRooms(); localStorage.setItem('room', S.code); history.replaceState(null, '', '#' + S.code);
+}
+let pending = 0;
+let tab = 'chat';
+let stick = true;
+const wide = matchMedia('(min-width: 900px)'); // desktop: chat and storage side by side
+const chatVisible = () => wide.matches || tab === 'chat';
+
+/* ---------------- helpers ---------------- */
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const fmtTime = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const fmtDay = (t) => { const d = new Date(t); return d.toDateString() === new Date().toDateString() ? fmtTime(t) : d.toLocaleDateString([], { day: 'numeric', month: 'short' }); };
+const who = (it) => (it.did === did ? 'შენ' : it.by || 'მოწყობილობა');
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2000);
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const t = el('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
+  }
+  toast('დაკოპირდა');
+}
+function linkify(text) {
+  const frag = document.createDocumentFragment();
+  text.split(/(https?:\/\/[^\s<>"]+)/g).forEach((part, i) => {
+    if (i % 2) { const a = el('a'); a.href = part; a.textContent = part; a.target = '_blank'; a.rel = 'noopener noreferrer'; frag.append(a); }
+    else frag.append(part);
+  });
+  return frag;
+}
+const actBtn = (icon, label, fn) => { const b = el('button', 'icon', icon); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.onclick = fn; return b; };
+const remove = (it) => {
+  if (it.local) return delItem(it.id);
+  if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ t: 'del', id: it.id })); else toast('კავშირი არ არის');
+};
+const fileSrc = (it) => (it.local ? it.url : `/f/${it.id}`);
+const dlSrc = (it) => (it.local ? it.url : `/f/${it.id}?dl=1`);
+const download = (it) => { const a = el('a'); a.href = dlSrc(it); a.download = it.name; a.click(); };
+const isImg = (it) => /^image\/(png|jpe?g|gif|webp|avif)/.test(it.type);
+const extOf = (it) => (it.name.includes('.') ? it.name.split('.').pop().slice(0, 4) : 'file');
+
+document.addEventListener('click', (e) => {
+  const d = e.target.closest('[data-close]'); if (d) d.closest('dialog').close();
+  if (e.target instanceof HTMLDialogElement) e.target.close();
+});
+
+/* ---------------- this-device store (IndexedDB) ---------------- */
+// Off (default): the local copy is wiped the next time the app opens, so it behaves like a session.
+// On: received texts and files are also kept in this browser and survive closing it.
+let keep = localStorage.getItem('keep') === '1';
+let localItems = [];
+const savedIds = new Set();
+async function loadLocal() {
+  try {
+    if (!keep) { await idb('readwrite', (s) => s.clear()); return; }
+    const all = await idb('readonly', (s) => s.getAll());
+    all.forEach((r) => savedIds.add(r.id));
+    localItems = all.map((r) => {
+      const it = { ...r, local: true }; if (r.blob) it.url = URL.createObjectURL(r.blob); delete it.blob; return it;
+    });
+  } catch { /* storage unavailable (private mode): behave as session-only */ }
+}
+async function persist(it, code = S.code) {
+  if (!keep || it.local || savedIds.has(it.id)) return;
+  savedIds.add(it.id);
+  try {
+    const rec = { ...it, room: code }; delete rec.url; delete rec.local;
+    if (it.kind === 'file') { const r = await fetch('/f/' + it.id); if (!r.ok) throw new Error('gone'); rec.blob = await r.blob(); }
+    await idb('readwrite', (s) => s.put(rec));
+  } catch { savedIds.delete(it.id); }
+}
+/* ---------------- chat feed ---------------- */
+const feed = $('#feed'), scroller = $('#scroll'), pair = $('#pair');
+function syncEmpty() { pair.hidden = S.items.length > 0 || pending > 0; }
+const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 140;
+
+function card(it) {
+  const c = el('article', 'card'); c.id = 'i' + it.id;
+  const meta = el('div', 'meta'); meta.append(el('span'));
+  meta.firstChild.textContent = `${who(it)} · ${fmtTime(it.at)}`;
+  const acts = el('div', 'acts');
+  acts.append(it.kind === 'text' ? actBtn(I.copy, 'კოპირება', () => copy(it.text)) : actBtn(I.down, 'გადმოწერა', () => download(it)));
+  acts.append(actBtn(I.trash, 'წაშლა', () => remove(it)));
+  meta.append(acts); c.append(meta);
+
+  if (it.kind === 'text') {
+    const p = el('div', 'txt'); p.append(linkify(it.text)); c.append(p);
+  } else {
+    if (isImg(it)) {
+      const a = el('a'); a.href = fileSrc(it); a.target = '_blank';
+      const img = el('img', 'thumb'); img.src = fileSrc(it); img.loading = 'lazy'; img.alt = it.name;
+      img.onload = () => { if (stick && chatVisible()) scroller.scrollTop = scroller.scrollHeight; };
+      a.append(img); c.append(a);
+    }
+    const f = el('div', 'file'); f.append(el('div', 'ico')); f.firstChild.textContent = extOf(it);
+    const nm = el('div', 'nm', '<b></b><span></span>');
+    nm.firstChild.textContent = it.name; nm.lastChild.textContent = fmtSize(it.size);
+    f.append(nm); c.append(f);
+  }
+  return c;
+}
+function addItem(it, live = true) {
+  if (S.items.some((x) => x.id === it.id)) return;
+  stick = nearBottom() || it.did === did;
+  S.items.push(it);
+  const c = card(it); if (!live) c.style.animation = 'none';
+  feed.append(c); syncEmpty(); onItemsChanged();
+  if (stick && chatVisible()) requestAnimationFrame(() => (scroller.scrollTop = scroller.scrollHeight));
+  if (live && it.did !== did) incomingAlert(it);
+  persist(it, S.code); autoSave(it);
+}
+function setItems(list) {
+  const ids = new Set(list.map((i) => i.id));
+  const all = [...list, ...localItems.filter((i) => i.room === S.code && !ids.has(i.id))].sort((a, b) => a.at - b.at);
+  S.items = []; feed.replaceChildren();
+  all.forEach((it) => { S.items.push(it); const c = card(it); c.style.animation = 'none'; feed.append(c); });
+  syncEmpty(); onItemsChanged();
+  if (chatVisible()) scroller.scrollTop = scroller.scrollHeight;
+  list.forEach((x) => { persist(x, S.code); autoSave(x); });
+}
+function delItem(id) {
+  const gone = S.items.find((x) => x.id === id);
+  if (gone?.local && gone.url) URL.revokeObjectURL(gone.url);
+  localItems = localItems.filter((x) => x.id !== id); savedIds.delete(id);
+  idb('readwrite', (s) => s.delete(id)).catch(() => {});
+  S.items = S.items.filter((x) => x.id !== id);
+  document.getElementById('i' + id)?.remove(); syncEmpty(); onItemsChanged();
+}
+function onItemsChanged() {
+  $('#storeCount').textContent = S.items.filter((x) => x.kind === 'file').length || '';
+  renderStore();
+}
+
+/* ---------------- storage: three views ---------------- */
+const CATS = [['image', 'სურათები'], ['video', 'ვიდეო'], ['audio', 'აუდიო'], ['doc', 'დოკუმენტები'], ['archive', 'არქივები'], ['other', 'სხვა']];
+function category(it) {
+  const t = it.type || '', e = (it.name.split('.').pop() || '').toLowerCase();
+  if (t.startsWith('image/')) return 'image';
+  if (t.startsWith('video/')) return 'video';
+  if (t.startsWith('audio/')) return 'audio';
+  if (/^(pdf|docx?|xlsx?|pptx?|txt|md|csv|rtf|odt|ods|odp|epub|json)$/.test(e) || t === 'application/pdf' || t.startsWith('text/')) return 'doc';
+  if (/^(zip|rar|7z|tar|gz|tgz|bz2|xz)$/.test(e)) return 'archive';
+  return 'other';
+}
+let query = '';
+let view = ['groups', 'list', 'grid'].includes(localStorage.getItem('view')) ? localStorage.getItem('view') : 'groups';
+
+function tile(it) {
+  const t = el('a', 'tile' + (isImg(it) ? '' : ' doc')); t.href = fileSrc(it); t.target = '_blank'; t.title = `${it.name} · ${who(it)}`;
+  if (isImg(it)) { const img = el('img'); img.src = fileSrc(it); img.loading = 'lazy'; img.alt = it.name; t.append(img); }
+  else { const i = el('div', 'ico'); i.textContent = extOf(it); const b = el('b'); b.textContent = it.name; t.append(i, b); }
+  const a = el('div', 'tact');
+  a.append(actBtn(I.down, 'გადმოწერა', (e) => { e.preventDefault(); e.stopPropagation(); download(it); }));
+  a.append(actBtn(I.trash, 'წაშლა', (e) => { e.preventDefault(); e.stopPropagation(); remove(it); }));
+  t.append(a); return t;
+}
+function row(it) {
+  const r = el('div', 'row'); const ico = el('div', 'ico');
+  if (isImg(it)) { const img = el('img'); img.src = fileSrc(it); img.loading = 'lazy'; img.alt = ''; ico.append(img); } else ico.textContent = extOf(it);
+  r.append(ico);
+  const nm = el('div', 'nm', '<a></a><span></span>');
+  nm.firstChild.textContent = it.name; nm.firstChild.href = fileSrc(it); nm.firstChild.target = '_blank';
+  nm.lastChild.textContent = `${fmtSize(it.size)} · ${who(it)} · ${fmtDay(it.at)}`;
+  const a = el('div', 'acts');
+  a.append(actBtn(I.down, 'გადმოწერა', () => download(it)), actBtn(I.trash, 'წაშლა', () => remove(it)));
+  r.append(nm, a); return r;
+}
+function renderStore() {
+  document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
+  const out = $('#groups'); out.replaceChildren();
+  const files = S.items.filter((x) => x.kind === 'file' && x.name.toLowerCase().includes(query)).sort((a, b) => b.at - a.at);
+  if (!files.length) {
+    out.append(el('div', 'store-empty', query ? 'ვერაფერი მოიძებნა' : 'საცავი ცარიელია.<br>აქ გამოჩნდება ყველა გადმოგზავნილი ფაილი.'));
+    return;
+  }
+  if (view === 'list') {
+    const rows = el('div', 'rows'); files.forEach((it) => rows.append(row(it))); out.append(rows);
+  } else if (view === 'grid') {
+    const grid = el('div', 'grid'); files.forEach((it) => grid.append(tile(it))); out.append(grid);
+  } else {
+    for (const [key, label] of CATS) {
+      const list = files.filter((f) => category(f) === key);
+      if (!list.length) continue;
+      const g = el('section', 'grp'); const h = el('h2'); h.textContent = label; h.append(el('span')); h.lastChild.textContent = list.length; g.append(h);
+      if (key === 'image') { const grid = el('div', 'grid'); list.forEach((it) => grid.append(tile(it))); g.append(grid); }
+      else { const rows = el('div', 'rows'); list.forEach((it) => rows.append(row(it))); g.append(rows); }
+      out.append(g);
+    }
+  }
+}
+$('#views').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  view = b.dataset.view; localStorage.setItem('view', view); renderStore();
+});
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+  document.body.classList.toggle('in-store', t === 'store');
+  renderStore();
+  if (t === 'chat') scroller.scrollTop = scroller.scrollHeight;
+}
+$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+$('#q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); renderStore(); });
+$('#upBtn').onclick = () => $('#file').click();
+
+/* ---------------- sound + notifications ---------------- */
+let ac = null;
+const unlock = () => { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); };
+['pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, unlock, { passive: true }));
+const pref = (k, d) => (localStorage.getItem(k) ?? d) === '1';
+let soundOn = pref('sound', '1');
+let notifyPref = pref('notify', '1'); // user's wish; the browser permission is separate
+const canNotify = 'Notification' in window;
+const notifyOn = () => canNotify && Notification.permission === 'granted' && notifyPref;
+
+function tone(freqs, vol = 0.16) {
+  if (!soundOn || !ac || ac.state !== 'running') return;
+  const t = ac.currentTime;
+  freqs.forEach((f, i) => {
+    const o = ac.createOscillator(), g = ac.createGain(), at = t + i * 0.12;
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.4);
+    o.connect(g).connect(ac.destination); o.start(at); o.stop(at + 0.45);
+  });
+}
+let unread = 0;
+const baseTitle = document.title;
+const clearUnread = () => { unread = 0; document.title = baseTitle; };
+addEventListener('focus', clearUnread);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) clearUnread(); });
+function incomingAlert(it, rm = S) {
+  tone([880, 1318.5]);
+  if (document.hasFocus() && !document.hidden) return;
+  document.title = `(${++unread}) ${baseTitle}`;
+  if (!notifyOn()) return;
+  const opts = { body: it.kind === 'text' ? it.text.slice(0, 140) : '📎 ' + it.name, tag: 'drop', renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png' };
+  const title = (it.by || 'drop') + (rooms.size > 1 ? ' · ' + rm.code : '');
+  navigator.serviceWorker?.ready.then((r) => r.showNotification(title, opts)).catch(() => { try { new Notification(title, opts); } catch {} });
+}
+
+/* ---------------- auto-save: chosen folder, or the browser's Downloads ---------------- */
+// Settings page decides: 'auto' on/off and the folder. Only files from OTHER devices that arrived
+// after auto-save was switched on are saved, once each.
+const autoOn = () => localStorage.getItem('auto') === '1';
+const autoSince = () => Number(localStorage.getItem('autoSince') || 0);
+const savedAuto = new Set(JSON.parse(localStorage.getItem('autoSaved') || '[]'));
+const markSaved = (id) => { savedAuto.add(id); localStorage.setItem('autoSaved', JSON.stringify([...savedAuto].slice(-400))); };
+let dirH = null; const waiting = [];
+const dirReady = getDir().then((h) => (dirH = h || null)).catch(() => {});
+const permBar = $('#permBar');
+
+async function writeToDir(it) {
+  try { toast('შენახულია: ' + await saveToDir(dirH, it)); }
+  catch { savedAuto.delete(it.id); toast('ვერ შეინახა: ' + it.name); }
+}
+async function autoSave(it) {
+  if (!autoOn() || it.kind !== 'file' || it.local || it.did === did || savedAuto.has(it.id) || it.at < autoSince()) return;
+  markSaved(it.id);
+  await dirReady;
+  if (!dirH) { const a = el('a'); a.href = dlSrc(it); a.download = it.name; a.click(); return; }
+  if (await dirPermission(dirH) === 'granted') return writeToDir(it);
+  waiting.push(it); // the browser wants one tap before it lets us write again
+  permBar.textContent = `საქაღალდეში შესანახად დააჭირე (${waiting.length})`; permBar.hidden = false;
+}
+permBar.onclick = async () => {
+  if (await dirPermission(dirH, true) !== 'granted') return toast('წვდომა არ დადასტურდა');
+  permBar.hidden = true;
+  for (const it of waiting.splice(0)) await writeToDir(it);
+};
+
+/* ---------------- rooms bar + devices line ---------------- */
+function renderRooms() {
+  const box = $('#rooms'); box.replaceChildren(); box.hidden = rooms.size < 2;
+  for (const rm of rooms.values()) {
+    const b = el('button', 'chip room' + (rm === S ? ' on' : '')); b.type = 'button'; b.textContent = rm.code;
+    if (rm.unread) { const u = el('i', 'badge'); u.textContent = rm.unread; b.append(u); }
+    b.onclick = () => activate(rm.code);
+    box.append(b);
+  }
+  $('#leaveRoom').hidden = false;
+}
+function renderPeers() {
+  const box = $('#peers'); box.replaceChildren();
+  const live = !!S.ws && S.ws.readyState === 1;
+  $('#dot').classList.toggle('on', live && S.peers.size > 1);
+  if (!live) { box.append(el('span', 'none', 'კავშირი არ არის · ვცდილობთ თავიდან…')); return; }
+  const mine = el('button', 'chip'); mine.type = 'button'; mine.textContent = myName; mine.title = 'სახელის შეცვლა';
+  mine.onclick = () => { location.href = '/settings.html#name'; };
+  box.append(mine);
+  for (const [id, n] of S.peers) if (id !== S.me) { const c = el('span', 'chip'); c.textContent = n; box.append(c); }
+  if (S.peers.size <= 1) box.append(el('span', 'none', 'ელოდება სხვა მოწყობილობებს'));
+}
+function activate(code) {
+  const rm = rooms.get(code); if (!rm) return;
+  S = rm; rm.unread = 0;
+  localStorage.setItem('room', code); history.replaceState(null, '', '#' + code);
+  stick = true; setItems(S.items.filter((i) => !i.local));
+  renderRooms(); renderPeers(); drawQR(); clearUnread();
+}
+function addRoom(code) {
+  code = clean(code); if (code.length < 4) return toast('კოდი მოკლეა');
+  if (!rooms.has(code)) { const rm = mk(code); rooms.set(code, rm); saveRooms(); connect(rm); }
+  activate(code);
+}
+async function leaveRoom(code) {
+  const rm = rooms.get(code); if (!rm) return;
+  rm.gone = true; clearTimeout(rm.timer); try { rm.ws?.close(); } catch {}
+  rooms.delete(code);
+  const mine = localItems.filter((i) => i.room === code);
+  localItems = localItems.filter((i) => i.room !== code);
+  for (const i of mine) { savedIds.delete(i.id); if (i.url) URL.revokeObjectURL(i.url); await idb('readwrite', (st) => st.delete(i.id)).catch(() => {}); }
+  if (!rooms.size) { const n = rand(6), nr = mk(n); rooms.set(n, nr); connect(nr); }
+  saveRooms();
+  if (S === rm) activate(rooms.keys().next().value); else renderRooms();
+}
+
+/* ---------------- websocket (one per room) ---------------- */
+function connect(rm) {
+  clearTimeout(rm.timer);
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const w = (rm.ws = new WebSocket(`${proto}://${location.host}/ws`));
+  w.onopen = () => { rm.retry = 0; w.send(JSON.stringify({ t: 'join', room: rm.code, did, name: myName })); };
+  w.onmessage = (e) => {
+    const m = JSON.parse(e.data), live = rm === S;
+    if (m.t === 'hello') {
+      if (m.version !== VERSION) return reloadForUpdate();
+      rm.me = m.you; rm.peers = new Map(m.peers.map((p) => [p.id, p.name]));
+      if (live) { setItems(m.items); renderPeers(); } else rm.items = m.items;
+      m.items.forEach((x) => { if (!live) { persist(x, rm.code); autoSave(x); } });
+      askOnce();
+    } else if (m.t === 'peer+') { rm.peers.set(m.peer.id, m.peer.name); if (live) renderPeers(); tone([660, 990], 0.08); }
+    else if (m.t === 'peer~') { rm.peers.set(m.id, m.name); if (live) renderPeers(); }
+    else if (m.t === 'peer-') { rm.peers.delete(m.id); if (live) renderPeers(); }
+    else if (m.t === 'item') {
+      if (live) return addItem(m.item);
+      if (rm.items.some((x) => x.id === m.item.id)) return;
+      rm.items.push(m.item); persist(m.item, rm.code); autoSave(m.item);
+      if (m.item.did !== did) { rm.unread++; renderRooms(); incomingAlert(m.item, rm); }
+    }
+    else if (m.t === 'del') { if (live) delItem(m.id); else rm.items = rm.items.filter((x) => x.id !== m.id); }
+  };
+  w.onclose = () => {
+    if (rm.gone || rm.ws !== w) return;
+    if (rm === S) renderPeers();
+    rm.timer = setTimeout(() => connect(rm), Math.min(4000, 400 * 2 ** rm.retry++));
+  };
+  w.onerror = () => w.close();
+  if (rm === S) renderPeers();
+}
+const reviveAll = () => rooms.forEach((rm) => { if (!rm.ws || rm.ws.readyState > 1) { rm.retry = 0; connect(rm); } });
+function reloadForUpdate() {
+  const last = Number(sessionStorage.getItem('upd') || 0);
+  if (Date.now() - last < 15000) return;
+  sessionStorage.setItem('upd', Date.now());
+  location.reload();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  navigator.serviceWorker?.getRegistration().then((r) => r?.update());
+  reviveAll();
+});
+addEventListener('online', reviveAll);
+addEventListener('hashchange', () => { const c = clean(location.hash); if (c.length >= 4 && c !== S.code) addRoom(c); });
+
+/* ---------------- new session: offer to clean up ---------------- */
+// A browser can't show its own question while a tab is closing, so we ask when the next session opens.
+const freshSession = !sessionStorage.getItem('alive');
+sessionStorage.setItem('alive', '1');
+const returning = localStorage.getItem('seen') === '1';
+localStorage.setItem('seen', '1');
+let asked = false;
+function askOnce() {
+  if (asked) return; asked = true;
+  if (!freshSession || !returning || localStorage.getItem('askClear') === '0') return;
+  setTimeout(() => {
+    const ids = new Set([...rooms.values()].flatMap((r) => r.items.map((i) => i.id)).concat(localItems.map((i) => i.id)));
+    if (!ids.size) return;
+    $('#wipeCount').textContent = ids.size;
+    $('#wipeDlg').showModal();
+  }, 700);
+}
+async function wipeEverywhere() { // delete for all devices in my rooms, plus my local copies
+  for (const rm of rooms.values()) if (rm.ws?.readyState === 1) rm.items.filter((i) => !i.local).forEach((i) => rm.ws.send(JSON.stringify({ t: 'del', id: i.id })));
+  await idb('readwrite', (st) => st.clear()).catch(() => {});
+  localItems.forEach((i) => i.url && URL.revokeObjectURL(i.url)); localItems = []; savedIds.clear();
+  setItems(S.items.filter((i) => !i.local));
+}
+async function startOver() { // leave every old room, start on a fresh code; other devices keep their copy
+  await idb('readwrite', (st) => st.clear()).catch(() => {});
+  const n = rand(6), nr = mk(n); rooms.set(n, nr); connect(nr);
+  for (const code of [...rooms.keys()]) if (code !== n) await leaveRoom(code);
+  localItems = []; savedIds.clear(); activate(n);
+}
+$('#wipeAll').onclick = async () => { $('#wipeDlg').close(); await wipeEverywhere(); toast('ყველაფერი წაიშალა'); };
+$('#wipeMine').onclick = async () => { $('#wipeDlg').close(); await startOver(); toast('ახალი სესია'); };
+
+/* ---------------- sending ---------------- */
+const input = $('#input'), send = $('#send');
+const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 160) + 'px'; send.disabled = !input.value.trim(); };
+input.addEventListener('input', grow); grow();
+const touch = matchMedia('(pointer: coarse)').matches;
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !touch && !e.isComposing) { e.preventDefault(); $('#composer').requestSubmit(); }
+});
+$('#composer').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  if (!S.ws || S.ws.readyState !== 1) return toast('კავშირი არ არის · ტექსტი შენახულია');
+  S.ws.send(JSON.stringify({ t: 'text', text }));
+  input.value = ''; grow(); if (!touch) input.focus();
+});
+
+function upload(file) {
+  if (!S.ws || S.ws.readyState !== 1) return toast('კავშირი არ არის');
+  const c = el('article', 'card', '<div class="file"><div class="ico">↑</div><div class="nm"><b></b><span>იგზავნება…</span></div></div><div class="bar"><i></i></div>');
+  c.querySelector('b').textContent = file.name || 'image';
+  feed.append(c); pending++; syncEmpty();
+  if (chatVisible()) scroller.scrollTop = scroller.scrollHeight;
+  const q = new URLSearchParams({ room: S.code, from: S.me, name: file.name || 'image.png', type: file.type || 'application/octet-stream' });
+  const x = new XMLHttpRequest();
+  x.open('POST', '/upload?' + q);
+  x.upload.onprogress = (e) => {
+    if (!e.lengthComputable) return;
+    c.querySelector('i').style.width = (e.loaded / e.total) * 100 + '%';
+    c.querySelector('span').textContent = `${fmtSize(e.loaded)} / ${fmtSize(e.total)}`;
+  };
+  x.onloadend = () => { c.remove(); pending--; syncEmpty(); if (x.status !== 200) toast(x.status === 413 ? 'ფაილი ძალიან დიდია' : 'ვერ გაიგზავნა'); };
+  x.send(file);
+}
+const uploadAll = (files) => [...files].forEach(upload);
+
+$('#attach').onclick = () => $('#file').click();
+$('#file').onchange = (e) => { uploadAll(e.target.files); e.target.value = ''; };
+addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])];
+  if (files.length) { e.preventDefault(); uploadAll(files); }
+});
+let depth = 0; const drop = $('#drop');
+addEventListener('dragenter', (e) => { if (e.dataTransfer?.types.includes('Files')) { depth++; drop.classList.add('on'); } });
+addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; drop.classList.remove('on'); } });
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', (e) => { e.preventDefault(); depth = 0; drop.classList.remove('on'); if (e.dataTransfer?.files.length) uploadAll(e.dataTransfer.files); });
+
+/* ---------------- QR / pairing ---------------- */
+async function shareUrl() {
+  let base = location.origin;
+  if (/^(localhost|127\.|\[::1\])/.test(location.hostname)) {
+    try {
+      const info = await (await fetch('/api/info', { cache: 'no-store' })).json();
+      if (info.addresses[0]) base = `${location.protocol}//${info.addresses[0]}:${location.port || info.port}`;
+    } catch {}
+  }
+  return `${base}/#${S.code}`;
+}
+async function drawQR() {
+  const url = await shareUrl();
+  const svgText = await (await fetch('/qr.svg?t=' + encodeURIComponent(url), { cache: 'no-store' })).text();
+  $('#qrInline').innerHTML = svgText; $('#qrDlg').innerHTML = svgText;
+  $('#urlBtn').textContent = url.replace(/^https?:\/\//, ''); $('#urlBtn').onclick = () => copy(url);
+  $('#code').textContent = S.code;
+}
+$('#qrBtn').onclick = () => $('#dlg').showModal();
+$('#join').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const code = clean($('#joinInput').value);
+  if (code.length < 4) return toast('კოდი მოკლეა');
+  $('#joinInput').value = ''; $('#dlg').close(); addRoom(code);
+});
+$('#newRoom').onclick = () => { $('#dlg').close(); addRoom(rand(6)); };
+$('#leaveRoom').onclick = () => { if (confirm('ამ ოთახიდან გასვლა? ამ მოწყობილობაზე მისი ასლები წაიშლება.')) { $('#dlg').close(); leaveRoom(S.code); } };
+
+/* ---------------- PWA: always run the freshest code ---------------- */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+}
+
+setTab('chat');
+drawQR();
+renderRooms();
+loadLocal().then(() => { setItems([]); rooms.forEach(connect); });
