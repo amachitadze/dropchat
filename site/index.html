@@ -67,7 +67,14 @@ nav .btn{margin-left:4px}
 .step{position:relative;padding:22px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
 .step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--primary);color:var(--on);font-weight:700;font-size:14px;margin-bottom:14px}
 .step p{color:var(--muted);font-size:15px;margin-top:6px}
-.versions{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px;align-items:stretch}
+.versions{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:18px;margin-top:34px;align-items:stretch}
+.ver.rec{grid-row:span 2}
+.ver.alt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 28px;align-items:center}
+.ver.alt .vh{display:flex;flex-direction:column;height:100%}
+.ver.alt ul{margin:0;padding-top:4px}
+.sz{display:flex;align-items:baseline;gap:10px;margin:0 0 18px;padding:10px 14px;border-radius:14px;background:var(--soft);font-size:13.5px;line-height:1.45}
+.sz b{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);flex:none}
+.ver.rec .sz{background:var(--surface)}
 .ver{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:26px}
 .ver.rec{border-color:var(--text);box-shadow:var(--shadow)}
 .badge{align-self:flex-start;font-size:12px;font-weight:650;padding:4px 11px;border-radius:99px;background:var(--soft);color:var(--muted);margin-bottom:14px}
@@ -118,6 +125,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
 @media (max-width:900px){
   .hero .grid,.dl{grid-template-columns:1fr}
   .feats,.steps,.versions,.priv{grid-template-columns:1fr}
+  .ver.rec{grid-row:auto}.ver.alt{display:flex;flex-direction:column}.ver.alt ul{margin-bottom:22px}
   nav .links{display:none}nav .btn{margin-left:auto}
   section{padding:54px 0}
   .shots{max-width:560px}
@@ -340,12 +348,12 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
         <span class="badge">ყველაზე სწრაფი დასაწყისი</span>
         <h3>ონლაინ ვერსია</h3>
         <p class="tag">გახსენი ბმული და დაიწყე. არაფრის დაყენება არ არის საჭირო.</p>
+        <div class="sz"><b>ზომა</b><span>ერთი ფაილი 500 MB-მდე</span></div>
         <ul>
-          <li>ერთი სკანირება, ყველა ფუნქცია: რამდენიმე ოთახი, საცავი, ავტო-გადმოწერა, შეტყობინებები</li>
-          <li>მუშაობს ნებისმიერ ქსელში, მაგალითად ტელეფონი მობილურ ინტერნეტზე და კომპიუტერი Wi-Fi-ზე</li>
-          <li>ფაილები დროებით ამ საიტის სერვერზე გადის და ოთახთან ერთად იშლება</li>
-          <li>ერთი ფაილი 500 MB-მდე</li>
-          <li class="no">უფასო სერვერი იძინებს: დიდი პაუზის შემდეგ პირველი გახსნა 50 წამამდე გრძელდება</li>
+          <li>ერთი სკანირება, ყველა ფუნქცია: ოთახები, საცავი, ავტო-გადმოწერა</li>
+          <li>მუშაობს ნებისმიერ ქსელში, მობილურ ინტერნეტზეც</li>
+          <li>ფაილები დროებით სერვერზე გადის და ოთახთან ერთად იშლება</li>
+          <li class="no">პაუზის შემდეგ პირველი გახსნა 50 წამამდე გრძელდება</li>
         </ul>
         <div class="actions">
           <a class="btn block" data-app href="/chat">გახსენი ონლაინ</a>
@@ -353,38 +361,42 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
         </div>
       </article>
 
-      <article class="ver">
-        <span class="badge">არაფერი ინახება</span>
-        <h3>სერვერის გარეშე</h3>
-        <p class="tag">მოწყობილობები ერთმანეთს პირდაპირ უკავშირდება, შუაში არავინ არის.</p>
-        <ul>
-          <li>ფაილები არც ერთ სერვერზე არ გადის, ისინი მხოლოდ შენს ორ მოწყობილობას შორისაა</li>
-          <li>არაფერი ინახება სერვერზე და დისკზე, გვერდის დახურვისას ყველაფერი იშლება</li>
-          <li>ორი სკანირება: A აჩვენებს QR-ს, B სკანირებს და თავის QR-ს აჩვენებს, A მასაც სკანირებს</li>
-          <li class="no">მხოლოდ ერთ Wi-Fi-ზე, ინტერნეტით შორეულ ადგილებს შორის არ მუშაობს</li>
-          <li class="no">მარტივი ფუნქციები: პარამეტრების გვერდი და რამდენიმე ოთახი ჯერ არ აქვს</li>
-        </ul>
-        <div class="actions">
-          <a class="btn ghost block" href="https://drop.avma.ge/chatweb/">გახსენი სერვერის გარეშე</a>
-          <span class="note">დაყენების გარეშეც მუშაობს, მაგრამ ბრაუზერიდან აპადაც დაგიყენდება.</span>
+      <article class="ver alt">
+        <div class="vh">
+          <span class="badge">არაფერი ინახება</span>
+          <h3>სერვერის გარეშე</h3>
+          <p class="tag">მოწყობილობები პირდაპირ უკავშირდება ერთმანეთს.</p>
+          <div class="sz"><b>ზომა</b><span>ბრაუზერის მეხსიერებით შემოიფარგლება, რამდენიმე ასეულ MB-მდე კარგად</span></div>
+          <div class="actions">
+            <a class="btn ghost block" href="https://drop.avma.ge/chatweb/">გახსენი სერვერის გარეშე</a>
+            
+          </div>
         </div>
+        <ul>
+          <li>ფაილები პირდაპირ ორ მოწყობილობას შორის გადის და არსად ინახება</li>
+          <li>დაკავშირებას ორი სკანირება სჭირდება</li>
+          <li class="no">მხოლოდ ერთ Wi-Fi-ზე მუშაობს</li>
+          <li class="no">პარამეტრები და რამდენიმე ოთახი ჯერ არ აქვს</li>
+        </ul>
       </article>
 
-      <article class="ver">
-        <span class="badge">სრული კონტროლი</span>
-        <h3>კომპიუტერზე (ლოკალური)</h3>
-        <p class="tag">drop შენს კომპიუტერზე მუშაობს და ფაილები შენი ქსელიდან არ გადის.</p>
-        <ul>
-          <li>ერთი სკანირება და ყველა ფუნქცია, ფაილის ზომა 2 GB-მდე</li>
-          <li>ინტერნეტი არ გჭირდება, საკმარისია Wi-Fi ან ტელეფონის ჰოტსპოტი</li>
-          <li>ფაილები მხოლოდ შენი კომპიუტერის დროებით საქაღალდეშია და ოთახთან ერთად იშლება</li>
-          <li>Windows-ზე ერთი ბრძანებით ყენდება, Start მენიუში ხატულით</li>
-          <li class="no">კომპიუტერი ჩართული უნდა იყოს, სანამ იყენებ</li>
-        </ul>
-        <div class="actions">
-          <a class="btn ghost block" href="#download">გადმოწერა და დაყენება</a>
-          <span class="note">ბრაუზერიდან სერვერს ვერ გაუშვებ, ამიტომ ერთხელ უნდა დააყენო.</span>
+      <article class="ver alt">
+        <div class="vh">
+          <span class="badge">სრული კონტროლი</span>
+          <h3>კომპიუტერზე (ლოკალური)</h3>
+          <p class="tag">drop შენს კომპიუტერზე მუშაობს, ფაილები ქსელიდან არ გადის.</p>
+          <div class="sz"><b>ზომა</b><span>ერთი ფაილი 2 GB-მდე</span></div>
+          <div class="actions">
+            <a class="btn ghost block" href="#download">გადმოწერა და დაყენება</a>
+            
+          </div>
         </div>
+        <ul>
+          <li>ერთი სკანირება და ყველა ფუნქცია</li>
+          <li>ინტერნეტი არ გჭირდება, საკმარისია Wi-Fi ან ჰოტსპოტი</li>
+          <li>ფაილები მხოლოდ შენს კომპიუტერშია და ოთახთან ერთად იშლება</li>
+          <li class="no">კომპიუტერი ჩართული უნდა იყოს</li>
+        </ul>
       </article>
     </div>
 
@@ -396,7 +408,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
           <tr><td>დაკავშირება</td><td>1 სკანირება</td><td>2 სკანირება</td><td>1 სკანირება</td></tr>
           <tr><td>ქსელი</td><td class="y">ნებისმიერი</td><td class="n">მხოლოდ ერთი Wi-Fi</td><td class="n">ერთი Wi-Fi ან ჰოტსპოტი</td></tr>
           <tr><td>სად გადის ფაილები</td><td>ინტერნეტ-სერვერზე (დროებით)</td><td class="y">პირდაპირ მოწყობილობებს შორის</td><td class="y">შენს კომპიუტერზე</td></tr>
-          <tr><td>ფაილის ზომა</td><td>500 MB-მდე</td><td>ბრაუზერის მეხსიერებით შემოსაზღვრული</td><td>2 GB-მდე</td></tr>
+          <tr><td>ფაილის ზომა</td><td>500 MB-მდე</td><td>ბრაუზერის მეხსიერებით, რამდენიმე ასეულ MB-მდე კარგად</td><td>2 GB-მდე</td></tr>
           <tr><td>რამდენიმე ოთახი</td><td class="y">კი</td><td class="n">არა</td><td class="y">კი</td></tr>
           <tr><td>საცავი ტიპებით, სამი ხედი</td><td class="y">კი</td><td>სესიის განმავლობაში</td><td class="y">კი</td></tr>
           <tr><td>ავტო-გადმოწერა საქაღალდეში</td><td class="y">კი (Chrome/Edge კომპიუტერზე)</td><td class="n">არა</td><td class="y">კი (Chrome/Edge კომპიუტერზე)</td></tr>

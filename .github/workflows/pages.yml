@@ -1,4 +1,4 @@
-# Publishes the landing page (site/) at the root and the serverless version (p2p-version/public) under /web/.
+# Publishes the landing page (site/) at the root; /web/ only forwards to drop.avma.ge/chatweb (served by the Render app).
 name: Deploy web version
 on:
   push:
@@ -24,7 +24,14 @@ jobs:
       - run: |
           mkdir _site
           cp -r site/. _site/
-          cp -r p2p-version/public _site/web
+          # the serverless version now lives at drop.avma.ge/chatweb; the old address just forwards there
+          mkdir _site/web
+          cat > _site/web/index.html <<'EOF'
+          <!doctype html><meta charset="utf-8"><title>drop</title>
+          <meta http-equiv="refresh" content="0;url=https://drop.avma.ge/chatweb/">
+          <script>location.replace('https://drop.avma.ge/chatweb/' + location.search + location.hash)</script>
+          <a href="https://drop.avma.ge/chatweb/">drop.avma.ge/chatweb</a>
+          EOF
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
