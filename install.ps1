@@ -33,7 +33,8 @@ try {
 
 Step 'Installing libraries (about a minute)'
 Push-Location $dir
-try { npm install --omit=dev --no-audit --no-fund } finally { Pop-Location }
+# npm.cmd, not npm: on many PCs PowerShell blocks npm.ps1 (execution policy), npm.cmd always runs
+try { & npm.cmd install --omit=dev --no-audit --no-fund; if ($LASTEXITCODE -ne 0) { throw 'npm install failed' } } finally { Pop-Location }
 
 }
 
