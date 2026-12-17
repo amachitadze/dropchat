@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="drop">
-<title>drop</title>
+<title>drop · სერვერის გარეშე</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -111,8 +111,9 @@
 <!-- guest: show answer for the host to scan -->
 <dialog id="ansDlg">
   <h2>ახლა კომპიუტერზე</h2>
-  <p class="sub">დააჭირე „სკანირებას“ და მიუშვირე კამერა ამ კოდს</p>
+  <p class="sub">პირველ მოწყობილობაზე დააჭირე „სკანირებას“ და მიუშვირე კამერა ამ კოდს, ან დააკოპირე კოდი და იქ ჩასვი</p>
   <div class="qr big" id="ansQr"></div>
+  <textarea id="ansCode" class="ansCode" readonly rows="3" spellcheck="false" aria-label="პასუხის კოდი" onfocus="this.select()"></textarea>
   <button class="pill" id="ansCopy" type="button">კოდის კოპირება</button>
   <button class="close" data-close type="button">გაუქმება</button>
 </dialog>

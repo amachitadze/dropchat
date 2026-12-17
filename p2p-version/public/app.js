@@ -360,7 +360,11 @@ function attach(dc, role, g) {
 }
 
 /* ---------------- WebRTC pairing ---------------- */
-const newPC = () => new RTCPeerConnection({ iceServers: [] }); // LAN only: no STUN, no TURN, no third party
+const newPC = () => {
+  const pc = new RTCPeerConnection({ iceServers: [] }); // LAN only: no STUN, no TURN, no third party
+  pc.addEventListener('iceconnectionstatechange', () => { if (pc.iceConnectionState === 'failed') toast('ვერ დაუკავშირდა: ორივე მოწყობილობა ერთ Wi-Fi-ზე უნდა იყოს (სტუმრების ქსელი და „AP isolation“ ხელს უშლის)'); });
+  return pc;
+};
 function gathered(pc) {
   return new Promise((res) => {
     if (pc.iceGatheringState === 'complete') return res();
@@ -418,7 +422,8 @@ async function joinOffer(code) {
     await gathered(pc);
     const answer = 'drop1:' + (await pack(pc.localDescription.sdp));
     $('#ansQr').innerHTML = qrSvg(answer);
-    $('#ansCopy').onclick = () => copy(answer);
+    $('#ansCopy').onclick = () => copy(answer).then(() => toast('კოპირებულია'));
+    $('#ansCode').value = answer;
     $('#dlg').close(); $('#pasteDlg').close(); $('#scanDlg').close();
     $('#ansDlg').showModal();
     setTimeout(() => { if (!up && guestPc === pc) { toast('ვერ დაუკავშირდა · სცადე თავიდან'); $('#ansDlg').close(); if (!pendingOffer) newOffer(); } }, 90_000);
@@ -439,13 +444,22 @@ function pairBody() {
   const qr = el('div', 'qr big' + (pendingOffer?.url ? '' : ' wait'));
   if (pendingOffer?.url) qr.innerHTML = qrSvg(pendingOffer.url); else qr.textContent = 'მზადდება…';
   const h = el('h1'); h.textContent = 'დაამატე მოწყობილობა';
-  const steps = el('ol', 'steps', '<li>ტელეფონით დაასკანირე ეს კოდი</li><li>ტელეფონზე გამოჩნდება პასუხის კოდი</li><li>აქ დააჭირე „სკანირებას“ და მიუშვირე</li>');
+  const steps = el('ol', 'steps', '<li>ტელეფონით დაასკანირე ეს QR, ან დააკოპირე კოდი და გაუგზავნე მეორე მოწყობილობას</li><li>იქ გამოჩნდება პასუხის კოდი: დაასკანირე ან ჩასვი ქვემოთ</li>');
   const row = el('div', 'btnrow');
   const scan = el('button', 'pill solid'); scan.type = 'button'; scan.textContent = 'სკანირება'; scan.onclick = () => startScan();
   const paste = el('button', 'pill'); paste.type = 'button'; paste.textContent = 'კოდის ჩასმა'; paste.onclick = () => { $('#pasteInput').value = ''; $('#pasteDlg').showModal(); };
   row.append(scan, paste);
+  const code = el('div', 'codebox2');
+  code.append(el('label', null, 'შენი კოდი (გაუგზავნე მეორე მოწყობილობას)'));
+  const ta = el('textarea'); ta.readOnly = true; ta.rows = 3; ta.spellcheck = false; ta.value = pendingOffer?.url || 'მზადდება…'; ta.onfocus = () => ta.select();
+  const cp = el('button', 'pill'); cp.type = 'button'; cp.textContent = 'კოდის კოპირება'; cp.disabled = !pendingOffer?.url; cp.onclick = () => copy(pendingOffer.url).then(() => toast('კოპირებულია'));
+  code.append(ta, cp);
+  const form = el('form', 'codein'); form.autocomplete = 'off';
+  const inp = el('input'); inp.placeholder = 'ჩასვი მეორე მოწყობილობის კოდი'; inp.spellcheck = false; inp.setAttribute('aria-label', 'მეორე მოწყობილობის კოდი');
+  const go = el('button', 'pill solid'); go.type = 'submit'; go.textContent = 'დაკავშირება';
+  form.append(inp, go); form.onsubmit = (e) => { e.preventDefault(); if (inp.value.trim()) handleCode(inp.value); };
   const card = el('div', 'qrcard', '<i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>'); card.prepend(qr);
-  box.append(card, h, steps, row);
+  box.append(card, h, steps, row, code, form);
   return box;
 }
 function renderPair() {
