@@ -13,6 +13,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/style.css?v=__VERSION__">
 </head>
 <body>
@@ -40,6 +41,14 @@
         <div class="qr" id="qrInline"></div>
         <h1>დაასკანირე ტელეფონით</h1>
         <p>ან გახსენი იგივე ბმული სხვა მოწყობილობაზე,<br>იმავე Wi-Fi-ზე.</p>
+        <div class="manual">
+          <span class="muted">ან ჩაწერე ეს კოდი მეორე მოწყობილობაზე</span>
+          <button class="chars" id="codeInlineBtn" type="button" title="კოდის კოპირება" aria-label="კოდის კოპირება"><span id="codeInline"></span></button>
+          <form id="join2" class="join">
+            <input id="joinInput2" placeholder="კოდი გაქვს? შეიყვანე აქ" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="ოთახის კოდი">
+            <button type="submit">შესვლა</button>
+          </form>
+        </div>
       </section>
       <div id="feed" class="feed"></div>
     </main>
@@ -89,6 +98,12 @@
 <button class="permbar" id="permBar" type="button" hidden></button>
 <div class="toast" id="toast" role="status"></div>
 
+<div class="offer" id="offer" hidden>
+  <div><b>დააყენე drop</b><span id="offerSub">გაიხსნება ცალკე აპად, ბრაუზერის გარეშე</span></div>
+  <button class="pill" id="offerNo" type="button">მოგვიანებით</button>
+  <button class="pill solid" id="offerYes" type="button">დაყენება</button>
+</div>
+
 <dialog id="dlg" class="qrdlg" aria-labelledby="qrTitle">
   <button class="x" data-close type="button" aria-label="დახურვა" id="qrX"></button>
   <p class="kicker">მოწყობილობის დამატება</p>
@@ -107,7 +122,7 @@
     <button class="icon" id="shareUrl" type="button" aria-label="გაზიარება" title="გაზიარება" hidden></button>
   </div>
   <details class="more">
-    <summary>ოთახები</summary>
+    <summary>კოდის შეყვანა და ოთახები</summary>
     <form id="join" class="join">
       <input id="joinInput" placeholder="სხვა ოთახის კოდი" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false">
       <button type="submit">დამატება</button>

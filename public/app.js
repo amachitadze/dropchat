@@ -538,15 +538,16 @@ async function drawQR() {
   $('#qrInline').innerHTML = svgText; $('#qrDlg').innerHTML = svgText;
   $('#urlBtn').textContent = url.replace(/^https?:\/\//, ''); $('#urlBtn').onclick = $('#copyUrl').onclick = () => copy(url);
   $('#code').replaceChildren(...[...S.code].map((ch) => el('b', null, ch)));
-  $('#codeBtn').onclick = () => copy(S.code);
+  $('#codeBtn').onclick = $('#codeInlineBtn').onclick = () => copy(S.code);
+  $('#codeInline').replaceChildren(...[...S.code].map((ch) => el('b', null, ch)));
   if (navigator.share) { $('#shareUrl').hidden = false; $('#shareUrl').onclick = () => navigator.share({ title: 'drop', url }).catch(() => {}); }
 }
 $('#qrBtn').onclick = () => $('#dlg').showModal();
-$('#join').addEventListener('submit', (e) => {
+for (const [form, field] of [['#join', '#joinInput'], ['#join2', '#joinInput2']]) $(form).addEventListener('submit', (e) => {
   e.preventDefault();
-  const code = clean($('#joinInput').value);
+  const code = clean($(field).value);
   if (code.length < 4) return toast('კოდი მოკლეა');
-  $('#joinInput').value = ''; $('#dlg').close(); addRoom(code);
+  $(field).value = ''; if ($('#dlg').open) $('#dlg').close(); addRoom(code);
 });
 $('#newRoom').onclick = () => { $('#dlg').close(); addRoom(rand(6)); };
 // close-session dialog
@@ -559,6 +560,24 @@ $('#exOk').onclick = async () => {
   toast(all ? 'სესია დაიხურა, ყველაფერი წაიშალა' : wipe ? 'სესია დაიხურა, ასლები წაიშალა' : 'სესია დაიხურა');
 };
 
+
+/* ---------------- install offer (native prompt; Safari gets instructions) ---------------- */
+let deferred = null;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const offer = $('#offer'), snoozed = () => Number(localStorage.getItem('offerSnooze') || 0) > Date.now();
+const snooze = () => { offer.hidden = true; localStorage.setItem('offerSnooze', Date.now() + 7 * 864e5); };
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; if (!standalone && !snoozed()) setTimeout(() => (offer.hidden = false), 2500); });
+addEventListener('appinstalled', () => { deferred = null; offer.hidden = true; toast('დაყენდა'); });
+if (isIOS && !standalone && !snoozed()) {
+  $('#offerSub').textContent = 'Safari: გაზიარება → „საწყის ეკრანზე დამატება“';
+  $('#offerYes').textContent = 'გასაგებია'; $('#offerNo').hidden = true;
+  setTimeout(() => (offer.hidden = false), 4000);
+}
+$('#offerYes').onclick = async () => {
+  if (deferred) { const p = deferred; deferred = null; offer.hidden = true; p.prompt(); await p.userChoice; } else snooze();
+};
+$('#offerNo').onclick = snooze;
 
 /* ---------------- PWA: always run the freshest code ---------------- */
 if ('serviceWorker' in navigator) {

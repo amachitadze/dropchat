@@ -3,6 +3,7 @@
   "short_name": "drop",
   "description": "ტექსტის, სურათებისა და ფაილების გადაცემა ერთ ქსელში",
   "lang": "ka",
+  "id": "/chat",
   "start_url": "/chat",
   "scope": "/",
   "display": "standalone",

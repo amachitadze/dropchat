@@ -12,6 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://drop.avma.ge/img/app-desktop.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#f6f6f4;--surface:#fff;--line:#e5e5e0;--text:#121212;--muted:#6b6b66;--primary:#121212;--on:#fff;--ok:#2fb344;--soft:#efefeb;--shadow:0 1px 2px rgba(0,0,0,.04),0 12px 40px -12px rgba(0,0,0,.18);color-scheme:light dark}
@@ -20,7 +21,7 @@
 .grid>*,.dl>*,.versions>*,.priv>*,.feats>*,.steps>*{min-width:0}
 html,body{overflow-x:hidden}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
-body{font:16px/1.65 system-ui,-apple-system,"Segoe UI","Noto Sans Georgian",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+body{font:16px/1.65 'Google Sans', 'Noto Sans Georgian', system-ui, -apple-system, 'Segoe UI', sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
 section{padding:72px 0}
@@ -130,10 +131,9 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
 .marquee{overflow:hidden;border-block:1px solid var(--line);background:color-mix(in srgb,var(--surface) 70%,transparent);padding:14px 0;margin:30px 0 0;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
 .marquee .track{display:flex;gap:38px;width:max-content;animation:mq 38s linear infinite;font:600 15px ui-monospace,Consolas,monospace;letter-spacing:.08em;color:var(--muted)}
 @keyframes mq{to{transform:translateX(-50%)}}
-.feats{grid-template-columns:repeat(6,1fr)}
-.feat{grid-column:span 2;transition:transform .25s,border-color .25s,box-shadow .25s}
+.feats{grid-template-columns:repeat(3,1fr)}
+.feat{transition:transform .25s,border-color .25s,box-shadow .25s}
 .feat:hover{transform:translateY(-3px);border-color:var(--muted);box-shadow:var(--shadow)}
-.feats .feat:nth-child(1),.feats .feat:nth-child(4){grid-column:span 3}
 .feats .feat:nth-child(1){background:linear-gradient(140deg,color-mix(in srgb,var(--ok) 14%,var(--surface)),var(--surface) 60%)}
 .feats .feat:nth-child(4){background:linear-gradient(140deg,color-mix(in srgb,#3b82f6 13%,var(--surface)),var(--surface) 60%)}
 .gallery{display:grid;grid-template-columns:1fr 250px;gap:26px;align-items:end;margin-top:30px}
@@ -218,9 +218,12 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
 .stage[data-s="0"] .p-scan{opacity:1}.stage:not([data-s="0"]) .p-scan{opacity:0;pointer-events:none}
 .stage:not([data-s="0"]) .p-chat{opacity:1}
 .stage[data-s="4"] .p-cam{opacity:1}
-@media (max-width:900px){.hero .grid{grid-template-columns:1fr}.stage{max-width:560px;min-height:340px}.feats{grid-template-columns:1fr}.feat,.feats .feat:nth-child(n){grid-column:auto}.gallery{grid-template-columns:1fr}.pframe{max-width:240px;margin:auto}}
+@media (max-width:900px){.hero .grid{grid-template-columns:1fr}.stage{max-width:560px;min-height:340px}.feats{grid-template-columns:1fr}.gallery{grid-template-columns:1fr}.pframe{max-width:240px;margin:auto}}
 @media (max-width:520px){.wmain{grid-template-columns:1fr;height:240px}.wstore{display:none}.ph{width:128px;right:-4px}}
 @media (prefers-reduced-motion:reduce){.marquee .track,.ph,.scanline,.reveal{animation:none!important;transition:none!important;opacity:1!important;transform:none!important}}
+.author{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center;padding:30px;border-radius:var(--r-xl,28px);border:1px solid var(--line);background:linear-gradient(140deg,color-mix(in srgb,var(--ok) 10%,var(--surface)),var(--surface) 55%)}
+.author .av{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--grad,var(--primary));color:#fff;font-size:38px;font-weight:700}
+@media (max-width:700px){.author{grid-template-columns:1fr;padding:22px}}
 </style>
 </head>
 <body>
@@ -234,6 +237,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
       <a href="#download">გადმოწერა</a>
       <a href="#privacy">უსაფრთხოება</a>
       <a href="#faq">კითხვები</a>
+      <a href="https://github.com/amachitadze/dropchat" rel="noopener">GitHub</a>
     </div>
     <a class="btn sm" data-app href="/chat">გახსენი</a>
   </div>
@@ -515,6 +519,25 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
   </div>
 </section>
 
+<section id="author" style="padding-top:20px">
+  <div class="wrap">
+    <div class="author">
+      <div class="av" aria-hidden="true">A</div>
+      <div>
+        <div class="eyebrow">ავტორი</div>
+        <h2 style="margin-bottom:8px">შექმნილია amachitadze-ს მიერ</h2>
+        <p class="lead" style="font-size:16px">drop ღია პროექტია (MIT ლიცენზია). კოდი GitHub-ზეა, ამიტომ შეგიძლია წაიკითხო, შეცვალო ან საკუთარ სერვერზე გაუშვა. შენიშვნა, იდეა ან ხარვეზი გაქვს? GitHub-ზე დაწერე.</p>
+        <div class="btnrow">
+          <a class="btn ghost sm" href="https://avma.ge" rel="noopener">avma.ge</a>
+          <a class="btn ghost sm" href="https://github.com/amachitadze" rel="noopener">GitHub პროფილი</a>
+          <a class="btn sm" href="https://github.com/amachitadze/dropchat" rel="noopener">დააკვირდი კოდს</a>
+          <a class="btn ghost sm" href="https://github.com/amachitadze/dropchat/issues" rel="noopener">შეატყობინე ხარვეზი</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="final" style="padding-top:20px">
   <div class="wrap">
     <h2>მზად ხარ? სცადე ახლავე</h2>
@@ -529,7 +552,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
 
 <footer>
   <div class="wrap">
-    <span>drop · MIT ლიცენზია</span>
+    <span>drop · MIT ლიცენზია · შექმნილია <a href="https://github.com/amachitadze" rel="noopener">amachitadze</a>-ს მიერ · <a href="https://avma.ge" rel="noopener">avma.ge</a></span>
     <span><a href="https://github.com/amachitadze/dropchat">GitHub</a> · <a href="https://github.com/amachitadze/dropchat/blob/main/HOSTING.md">საკუთარ დომენზე გაშვება</a> · <a href="https://github.com/amachitadze/dropchat/blob/main/LICENSE">ლიცენზია</a></span>
   </div>
 </footer>
