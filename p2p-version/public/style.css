@@ -321,3 +321,6 @@ dialog.exit label.s-row { cursor: pointer; }
 .qrcard { width: min(272px, 70vw); }
 .qrdlg .pair h1 { font-size: 19px; }
 dialog .qrcard { margin-bottom: 4px; }
+
+/* text fields sit inside their own pill/field: no extra ring around the bare input */
+input:focus-visible, textarea:focus-visible { outline: 0; }

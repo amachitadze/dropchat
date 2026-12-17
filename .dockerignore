@@ -3,6 +3,7 @@ certs
 .git
 .github
 .claude
-p2p-version
+!p2p-version/public
+p2p-version/*
 scripts
 *.md

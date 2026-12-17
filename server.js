@@ -13,6 +13,7 @@ import QRCode from 'qrcode';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const SITE = path.join(ROOT, 'site'); // optional landing page: when present it is served at '/' and the app moves to '/chat'
+const WEB = path.join(ROOT, 'web'); // serverless (P2P) version, served at /chatweb
 const HAS_SITE = fs.existsSync(path.join(SITE, 'index.html'));
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_FILE = (Number(process.env.MAX_MB) || 2048) * 1024 * 1024;
@@ -186,6 +187,16 @@ async function handle(req, res) {
 
   /* static */
   if (p === '/chat/') { res.writeHead(301, { Location: '/chat' + url.search }); return res.end(); }
+  if (p === '/chatweb') { res.writeHead(301, { Location: '/chatweb/' + url.search }); return res.end(); }
+  if (p.startsWith('/chatweb/') && fs.existsSync(WEB)) {
+    let f = path.normalize(path.join(WEB, p.slice(8) === '/' ? '/index.html' : p.slice(8)));
+    if (f.startsWith(WEB) && fs.existsSync(f) && fs.statSync(f).isFile()) {
+      const x = path.extname(f);
+      res.writeHead(200, { 'Content-Type': MIME[x] || 'application/octet-stream', ...noStore, 'X-Content-Type-Options': 'nosniff' });
+      return fs.createReadStream(f).pipe(res);
+    }
+    res.writeHead(404); return res.end('not found');
+  }
   const home = HAS_SITE ? SITE : PUBLIC;
   let rel = p === '/chat' ? '/index.html' : p === '/' ? '/index.html' : p;
   let root = p === '/chat' ? PUBLIC : (p === '/' ? home : PUBLIC);
