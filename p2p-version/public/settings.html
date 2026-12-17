@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<title>პარამეტრები · drop</title>
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script>if (self !== top) document.documentElement.classList.add("embed");</script>
+</head>
+<body class="page">
+
+<header class="page-head">
+  <a class="back" href="./" aria-label="უკან">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    <span>drop</span>
+  </a>
+  <h1>პარამეტრები</h1>
+</header>
+
+<main class="page-body">
+
+  <h2 class="sec">მოწყობილობა</h2>
+  <div class="s-group" id="name">
+    <label class="s-row stack-row" for="nameInput">
+      <span class="s-title">ამ მოწყობილობის სახელი</span>
+      <input id="nameInput" maxlength="40" autocomplete="off" spellcheck="false">
+      <span class="s-sub">ამ სახელით გიცნობენ სხვა მოწყობილობები</span>
+    </label>
+  </div>
+
+  <h2 class="sec">შეტყობინებები</h2>
+  <div class="s-group">
+    <div class="s-row">
+      <div><span class="s-title">ხმა</span><span class="s-sub">ახალი შეტყობინებისას</span></div>
+      <label class="switch"><input type="checkbox" id="soundSw"><i></i></label>
+    </div>
+    <div class="s-row">
+      <div><span class="s-title">სისტემური შეტყობინებები</span><span class="s-sub" id="notifySub"></span></div>
+      <label class="switch"><input type="checkbox" id="notifySw"><i></i></label>
+    </div>
+  </div>
+
+  <h2 class="sec">შენახვა</h2>
+  <article class="doc"><p>ამ ვერსიაში არაფერი ინახება: არც სერვერზე და არც ბრაუზერში. ტექსტი და ფაილები მხოლოდ გვერდის მეხსიერებაშია და გვერდის დახურვისას იშლება. მხოლოდ შენი სახელი და ეს პარამეტრები რჩება ბრაუზერში.</p></article>
+
+  <h2 class="sec">როგორ მუშაობს</h2>
+  <article class="doc">
+    <p>ორი მოწყობილობა ერთმანეთს პირდაპირ უკავშირდება (WebRTC), ერთსა და იმავე Wi-Fi ქსელში. ისინი კოდს QR-ით ცვლიან და მერე მონაცემები პირდაპირ მათ შორის გადის. შუაში სერვერი არ არის.</p>
+  </article>
+
+  <h2 class="sec">ინსტრუქცია</h2>
+  <article class="doc">
+    <ol>
+      <li><b>დაკავშირება (ორი სკანირება):</b> მოწყობილობა A აჩვენებს QR-ს, B სკანირებს და თავის QR-ს აჩვენებს, A მასაც სკანირებს. ამის შემდეგ ისინი დაკავშირებულია.</li>
+      <li><b>გაგზავნა:</b> დაწერე ტექსტი, გამოიყენე სამაგრი, ჩააგდე ფაილი ფანჯარაში ან გადაიღე ფოტო.</li>
+      <li><b>საცავი:</b> ყველა გადმოგზავნილი ფაილი ტიპებად ლაგდება. სვეტის დაკეცვა შეგიძლია ჩატის თავში არსებული ღილაკით.</li>
+      <li><b>სესიის დახურვა:</b> მარცხენა პანელის ბოლო ღილაკი წყვეტს კავშირს და შლის ასლებს.</li>
+    </ol>
+  </article>
+
+  <h2 class="sec">ავტორი და კოდი</h2>
+  <article class="doc">
+    <p>drop შექმნილია <b>amachitadze</b>-ს მიერ. ღია კოდია (MIT ლიცენზია).</p>
+    <div class="about-links">
+      <a class="pill" href="https://github.com/amachitadze/dropchat" target="_blank" rel="noopener">GitHub</a>
+      <a class="pill" href="https://avma.ge" target="_blank" rel="noopener">avma.ge</a>
+      <a class="pill" href="https://github.com/amachitadze/dropchat/issues" target="_blank" rel="noopener">ხარვეზის შეტყობინება</a>
+    </div>
+  </article>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="settings.js" type="module"></script>
+</body>
+</html>

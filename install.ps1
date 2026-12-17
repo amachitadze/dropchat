@@ -1,5 +1,6 @@
 # drop installer for Windows. Run in PowerShell:
 #   irm https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1 | iex
+# DROP_SHORTCUT_ONLY=1 only (re)creates the Start menu and desktop shortcuts for an existing install.
 # It installs Node.js (if missing), downloads drop to %LOCALAPPDATA%\drop, adds a desktop shortcut and starts it.
 # Everything stays on this computer. Optional env vars: DROP_DIR, DROP_NOSTART=1, DROP_NOSHORTCUT=1.
 $ErrorActionPreference = 'Stop'
@@ -8,6 +9,7 @@ $zipUrl = 'https://github.com/amachitadze/dropchat/archive/refs/heads/main.zip'
 
 function Step($t) { Write-Host "`n==> $t" -ForegroundColor Cyan }
 
+if (-not $env:DROP_SHORTCUT_ONLY) {
 Step 'Checking Node.js'
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
   if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw 'Node.js is missing and winget is not available. Install Node.js LTS from https://nodejs.org and run this again.' }
@@ -33,16 +35,23 @@ Step 'Installing libraries (about a minute)'
 Push-Location $dir
 try { npm install --omit=dev --no-audit --no-fund } finally { Pop-Location }
 
+}
+
 if (-not $env:DROP_NOSHORTCUT) {
   Step 'Adding drop to the Start menu and the desktop'
   $icon = Join-Path $dir 'public\icons\drop.ico'
   $shell = New-Object -ComObject WScript.Shell
-  $places = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))
+  if (-not (Test-Path $icon)) { Write-Host "Icon file not found: $icon" -ForegroundColor Yellow }
+  $places = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'), $dir)
   foreach ($place in $places) {
-    $s = $shell.CreateShortcut((Join-Path $place 'drop.lnk'))
-    $s.TargetPath = Join-Path $dir 'start.bat'; $s.WorkingDirectory = $dir; $s.Description = 'drop: send text and files between your devices'
-    $s.IconLocation = "$icon,0"; $s.WindowStyle = 7  # 7 = starts minimized; closing that window stops drop
-    $s.Save()
+    try {
+      $lnk = Join-Path $place 'drop.lnk'
+      $s = $shell.CreateShortcut($lnk)
+      $s.TargetPath = Join-Path $dir 'start.bat'; $s.WorkingDirectory = $dir; $s.Description = 'drop: send text and files between your devices'
+      $s.IconLocation = "$icon,0"; $s.WindowStyle = 7  # 7 = starts minimized; closing that window stops drop
+      $s.Save()
+      if (Test-Path $lnk) { Write-Host "  shortcut: $lnk" } else { Write-Host "  could not create: $lnk" -ForegroundColor Yellow }
+    } catch { Write-Host "  could not create a shortcut in $place ($($_.Exception.Message))" -ForegroundColor Yellow }
   }
 }
 

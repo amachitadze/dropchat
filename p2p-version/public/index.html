@@ -15,34 +15,38 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="app">
 
-<header>
-  <div class="brand"><i class="dot" id="dot"></i>drop</div>
-  <div class="hbtns">
-    <button class="pill solid" id="install" hidden>დაყენება</button>
-    <button class="icon" id="bellBtn" aria-label="შეტყობინებები"></button>
-    <button class="icon" id="soundBtn" aria-label="ხმა"></button>
-    <button class="icon" id="qrBtn" aria-label="მოწყობილობის დამატება" title="მოწყობილობის დამატება"></button>
-    <button class="icon" id="exitBtn" aria-label="სესიის დახურვა" title="სესიის დახურვა"></button>
-  </div>
-</header>
-<div id="peers" class="peers"></div>
+<div id="shell">
+  <aside id="side" aria-label="სესია">
+    <div class="me">
+      <button class="avatar" id="meBtn" type="button" title="სახელის შეცვლა" aria-label="სახელის შეცვლა"><span id="meInitial"></span><i class="dot" id="dot"></i></button>
+      <div class="me-t"><b id="meName"></b><span id="meSub">ელოდება მოწყობილობებს</span></div>
+      <button class="icon" id="setBtn" type="button" aria-label="პარამეტრები" title="პარამეტრები"></button>
+    </div>
+    <div class="side-head"><span>ოთახი</span><button class="icon" id="addRoomBtn" type="button" aria-label="მოწყობილობის დამატება" title="მოწყობილობის დამატება"></button></div>
+    <nav id="roomList" class="room-list"></nav>
+    <div class="side-foot">
+      <button class="side-btn" id="install" type="button" hidden><span class="ic" id="icInst"></span>აპის დაყენება</button>
+      <button class="side-btn" id="qrBtn" type="button"><span class="ic" id="icQr"></span>მოწყობილობის დამატება</button>
+      <button class="side-btn danger" id="exitBtn" type="button"><span class="ic" id="icExit"></span>სესიის დახურვა</button>
+    </div>
+  </aside>
+  <div id="scrim"></div>
 
-<nav class="tabs" id="tabs">
-  <button data-tab="chat" class="on">ჩატი</button>
-  <button data-tab="store">საცავი <i id="storeCount"></i></button>
-</nav>
-
-<div id="app">
   <section class="col" id="chatCol">
+    <div class="chat-head">
+      <button class="icon" id="menuBtn" type="button" aria-label="მენიუ" title="მენიუ"></button>
+      <div class="ch-t"><b id="chTitle"></b><span id="chSub"></span></div>
+      <button class="icon" id="chQr" type="button" aria-label="მოწყობილობის დამატება" title="მოწყობილობის დამატება"></button>
+      <button class="icon" id="storeToggle" type="button" aria-label="საცავი" title="საცავი"><span class="badge-i" id="storeCount"></span></button>
+    </div>
     <main id="scroll">
       <div id="chat" class="chat">
         <section id="pair" class="pair"></section>
         <div id="feed" class="feed"></div>
       </div>
     </main>
-
     <form id="composer" class="composer" autocomplete="off">
       <button type="button" class="icon" id="attach" aria-label="ფაილი" title="ფაილი"></button>
       <textarea id="input" rows="1" placeholder="დაწერე ან ჩააგდე ფაილი…" enterkeyhint="send"></textarea>
@@ -58,7 +62,8 @@
     </form>
   </section>
 
-  <section class="col" id="storeCol">
+  <section class="col" id="storeCol" aria-label="საცავი">
+    <div class="store-head"><button class="icon" id="storeBack" type="button" aria-label="დახურვა" title="დაკეცვა"></button><b>საცავი</b></div>
     <div id="storeScroll" class="store">
       <div class="store-bar">
         <input id="q" type="search" placeholder="საცავში ძებნა…" autocomplete="off">
@@ -67,7 +72,13 @@
       <p class="note">საცავი მხოლოდ ამ სესიისთვისაა. გვერდის დახურვისას ყველაფერი იშლება.</p>
       <div id="groups"></div>
     </div>
+  
   </section>
+
+  <aside id="settingsPanel" aria-label="პარამეტრები" aria-hidden="true">
+    <div class="sp-head"><b>პარამეტრები</b><button class="icon" id="spClose" type="button" aria-label="დახურვა" title="დახურვა"></button></div>
+    <iframe id="spFrame" title="პარამეტრები"></iframe>
+  </aside>
 </div>
 
 <div class="drop" id="drop"><span>ჩააგდე ფაილები</span></div>
@@ -118,15 +129,6 @@
 <dialog id="scanDlg">
   <div class="cam"><video id="cam" playsinline muted></video><i></i></div>
   <p class="sub" id="scanHint">მიუშვირე კამერა QR კოდს</p>
-  <button class="close" data-close type="button">გაუქმება</button>
-</dialog>
-
-<dialog id="nameDlg">
-  <h2>ამ მოწყობილობის სახელი</h2>
-  <form id="nameForm" class="join stack">
-    <input id="nameInput" maxlength="40" autocomplete="off" spellcheck="false">
-    <button type="submit">შენახვა</button>
-  </form>
   <button class="close" data-close type="button">გაუქმება</button>
 </dialog>
 

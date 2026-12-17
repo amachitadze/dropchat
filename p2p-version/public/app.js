@@ -20,16 +20,22 @@ Object.assign(I, {
   bellOff: svg('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0M3 3l18 18"/>'),
 });
 Object.assign(I, {
+  menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  panel: svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
   exit: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'),
   cam: svg('<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'),
   vid: svg('<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/>'),
   file: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),
   x: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
 });
-$('#qrBtn').innerHTML = I.qr;
-$('#exitBtn').innerHTML = I.exit; $('#exIc').innerHTML = I.exit; $('#qrX').innerHTML = I.x;
+$('#icQr').innerHTML = I.qr; $('#chQr').innerHTML = I.qr;
+$('#icExit').innerHTML = I.exit; $('#exIc').innerHTML = I.exit; $('#qrX').innerHTML = I.x;
 $('#icFile').innerHTML = I.file; $('#icCam').innerHTML = I.cam; $('#icVid').innerHTML = I.vid;
 $('#attach').innerHTML = I.clip;
+$('#setBtn').innerHTML = I.gear; $('#menuBtn').innerHTML = I.menu; $('#addRoomBtn').innerHTML = I.plus; $('#spClose').innerHTML = I.x;
+$('#storeToggle').insertAdjacentHTML('afterbegin', I.panel); $('#storeBack').innerHTML = I.x; $('#icInst').innerHTML = I.down;
 $('#send').innerHTML = I.send;
 
 /* ---------------- identity ---------------- */
@@ -238,12 +244,45 @@ function renderStore() {
 }
 function setTab(t) {
   tab = t;
-  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   document.body.classList.toggle('in-store', t === 'store');
   renderStore();
   if (t === 'chat') scroller.scrollTop = scroller.scrollHeight;
 }
-$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+/* storage column: collapses on desktop, becomes its own screen on a phone */
+document.body.classList.toggle('store-off', localStorage.getItem('storeOff') === '1');
+function toggleStore() {
+  if (wide.matches) {
+    const off = !document.body.classList.contains('store-off');
+    document.body.classList.toggle('store-off', off); localStorage.setItem('storeOff', off ? '1' : '0');
+    if (!off) renderStore();
+  } else setTab(tab === 'store' ? 'chat' : 'store');
+}
+$('#storeToggle').onclick = $('#storeBack').onclick = toggleStore;
+wide.addEventListener('change', () => { if (wide.matches) { document.body.classList.remove('in-store'); tab = 'chat'; } });
+
+/* settings: slides in from the right as a fourth column and disappears completely when closed */
+const sp = $('#settingsPanel'), spFrame = $('#spFrame');
+let storeAuto = false;
+function openSettings(hash = '') {
+  if (!spFrame.getAttribute('src') || hash) spFrame.src = 'settings.html' + hash;
+  if (wide.matches && innerWidth < 1700 && !document.body.classList.contains('store-off')) { document.body.classList.add('store-off'); storeAuto = true; }
+  sp.classList.add('open'); sp.setAttribute('aria-hidden', 'false'); document.body.classList.add('sp-open'); closeSide();
+}
+function closeSettings() { if (storeAuto) { document.body.classList.remove('store-off'); storeAuto = false; renderStore(); } sp.classList.remove('open'); sp.setAttribute('aria-hidden', 'true'); document.body.classList.remove('sp-open'); }
+$('#setBtn').onclick = () => (sp.classList.contains('open') ? closeSettings() : openSettings());
+$('#meBtn').onclick = () => openSettings('#name');
+$('#spClose').onclick = closeSettings;
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && sp.classList.contains('open') && !document.querySelector('dialog[open]')) closeSettings(); });
+// the settings page runs in the frame and writes to the same localStorage: pick the changes up live
+addEventListener('storage', (e) => {
+  if (e.key === 'name') { myName = localStorage.getItem('name') || deviceName(); peersMap.set(did, myName); broadcast({ t: 'name', did, name: myName }); renderPeers(); }
+  else if (e.key === 'sound') muted = localStorage.getItem('sound') === '0';
+});
+
+/* phone: side drawer */
+const closeSide = () => document.body.classList.remove('side-open');
+$('#menuBtn').onclick = () => document.body.classList.toggle('side-open');
+$('#scrim').onclick = closeSide;
 $('#q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); renderStore(); });
 $('#upBtn').onclick = () => $('#file').click();
 
@@ -413,7 +452,7 @@ function renderPair() {
   $('#pair').replaceChildren(pairBody());
   $('#pairDlg').replaceChildren(pairBody());
 }
-$('#qrBtn').onclick = () => $('#dlg').showModal();
+$('#qrBtn').onclick = $('#chQr').onclick = $('#addRoomBtn').onclick = () => { closeSide(); $('#dlg').showModal(); };
 $('#pasteForm').addEventListener('submit', (e) => { e.preventDefault(); handleCode($('#pasteInput').value); });
 
 /* ---------------- camera scan ---------------- */
@@ -447,25 +486,30 @@ function stopScan() {
 }
 
 /* ---------------- peers line + rename ---------------- */
+const initial = (n) => ([...String(n || '?').trim()][0] || '?').toUpperCase();
+const hue = (s) => { let x = 0; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) % 360; return x; };
 function renderPeers() {
-  const box = $('#peers'); box.replaceChildren();
-  const mine = el('button', 'chip'); mine.type = 'button'; mine.textContent = myName; mine.title = 'სახელის შეცვლა';
-  mine.onclick = () => { $('#nameInput').value = myName; $('#nameDlg').showModal(); $('#nameInput').select(); };
-  box.append(mine);
-  for (const [d, n] of peersMap) if (d !== did) { const c = el('span', 'chip'); c.textContent = n; box.append(c); }
-  if (!hasLinks()) box.append(el('span', 'none', 'ელოდება სხვა მოწყობილობებს'));
-  $('#dot').classList.toggle('on', hasLinks());
+  const live = hasLinks(), others = [...peersMap].filter(([d]) => d !== did);
+  $('#meName').textContent = myName; $('#meInitial').textContent = initial(myName); $('#meBtn').style.setProperty('--h', hue(myName));
+  $('#dot').classList.toggle('on', live);
+  $('#meSub').textContent = live ? `დაკავშირებულია · ${peersMap.size} წევრი` : 'ელოდება მოწყობილობებს';
+  $('#chTitle').textContent = '# პირდაპირი სესია';
+  $('#chSub').textContent = live ? others.map(([, n]) => n).join(', ') : 'ელოდება სხვა მოწყობილობებს';
+  const box = $('#roomList'); box.replaceChildren();
+  const wrap = el('div', 'room-item on'), btn = el('button', 'room-btn'); btn.type = 'button';
+  const hs = el('span', 'hash'); hs.textContent = '#'; const nm = el('span', 'rn'); nm.textContent = 'პირდაპირი სესია'; btn.append(hs, nm);
+  const ul = el('ul', 'members');
+  for (const [d, n] of [[did, myName], ...others]) {
+    const li = el('li', d === did ? 'me' : ''), av = el('span', 'av sm'); av.textContent = initial(n); av.style.setProperty('--h', hue(n));
+    const t = el('span', 'mn'); t.textContent = n; li.append(av, t); if (d === did) li.append(el('em', null, 'შენ')); ul.append(li);
+  }
+  if (!live) ul.append(el('li', 'wait', 'ელოდება სხვა მოწყობილობებს'));
+  wrap.append(btn, ul); box.append(wrap);
 }
-$('#nameForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  myName = $('#nameInput').value.trim().slice(0, 40) || deviceName();
-  localStorage.setItem('name', myName); peersMap.set(did, myName);
-  broadcast({ t: 'name', did, name: myName });
-  $('#nameDlg').close(); renderPeers();
-});
 function renderAll() {
   renderPeers(); syncEmpty();
-  $('#qrBtn').hidden = mode === 'guest' && hasLinks();
+  const full = mode === 'guest' && hasLinks();
+  $('#qrBtn').hidden = full; $('#chQr').hidden = full; $('#addRoomBtn').hidden = full;
 }
 
 /* ---------------- sending ---------------- */
@@ -563,7 +607,7 @@ addEventListener('drop', (e) => { e.preventDefault(); depth = 0; drop.classList.
 let ac = null;
 const unlock = () => { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); };
 ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, unlock, { passive: true }));
-let muted = localStorage.getItem('mute') === '1';
+let muted = localStorage.getItem('sound') === '0';
 function tone(freqs, vol = 0.16) {
   if (muted || !ac || ac.state !== 'running') return;
   const t = ac.currentTime;
@@ -574,26 +618,8 @@ function tone(freqs, vol = 0.16) {
     o.connect(g).connect(ac.destination); o.start(at); o.stop(at + 0.45);
   });
 }
-const soundBtn = $('#soundBtn'), bellBtn = $('#bellBtn');
-function paintSettings() {
-  soundBtn.innerHTML = muted ? I.mute : I.vol; soundBtn.title = muted ? 'ხმის ჩართვა' : 'ხმის გათიშვა';
-  const on = notifyOn();
-  bellBtn.innerHTML = on ? I.bell : I.bellOff; bellBtn.title = on ? 'შეტყობინებების გამორთვა' : 'შეტყობინებების ჩართვა';
-  bellBtn.classList.toggle('active', on); soundBtn.classList.toggle('active', !muted);
-}
 const notifyOn = () => 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('notify') !== '0';
-soundBtn.onclick = () => { unlock(); muted = !muted; localStorage.setItem('mute', muted ? '1' : '0'); paintSettings(); tone([880], 0.12); toast(muted ? 'ხმა გათიშულია' : 'ხმა ჩართულია'); };
-bellBtn.onclick = async () => {
-  if (!('Notification' in window)) return toast('ეს ბრაუზერი შეტყობინებებს არ უჭერს მხარს');
-  if (Notification.permission === 'denied') return toast('შეტყობინებები ბრაუზერში დაბლოკილია');
-  if (Notification.permission === 'default') {
-    const r = await Notification.requestPermission();
-    if (r !== 'granted') return paintSettings();
-    localStorage.setItem('notify', '1'); toast('შეტყობინებები ჩართულია'); return paintSettings();
-  }
-  const next = localStorage.getItem('notify') === '0' ? '1' : '0';
-  localStorage.setItem('notify', next); paintSettings(); toast(next === '1' ? 'შეტყობინებები ჩართულია' : 'შეტყობინებები გამორთულია');
-};
+const paintSettings = () => {};
 let unread = 0;
 const baseTitle = document.title;
 function clearUnread() { unread = 0; document.title = baseTitle; }
