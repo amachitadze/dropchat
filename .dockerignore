@@ -4,6 +4,5 @@ certs
 .github
 .claude
 p2p-version
-site
 scripts
 *.md

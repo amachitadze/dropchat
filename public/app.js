@@ -504,7 +504,7 @@ async function shareUrl() {
       if (info.addresses[0]) base = `${location.protocol}//${info.addresses[0]}:${location.port || info.port}`;
     } catch {}
   }
-  return `${base}/#${S.code}`;
+  return `${base}/chat#${S.code}`;
 }
 async function drawQR() {
   const url = await shareUrl();

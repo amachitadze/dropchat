@@ -12,6 +12,8 @@ import QRCode from 'qrcode';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
+const SITE = path.join(ROOT, 'site'); // optional landing page: when present it is served at '/' and the app moves to '/chat'
+const HAS_SITE = fs.existsSync(path.join(SITE, 'index.html'));
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_FILE = (Number(process.env.MAX_MB) || 2048) * 1024 * 1024;
 const TTL = (Number(process.env.TTL_MIN) || 0) * 60 * 1000; // 0 = keep for the whole session
@@ -183,11 +185,14 @@ async function handle(req, res) {
   }
 
   /* static */
-  let rel = p === '/' ? '/index.html' : p;
-  const file = path.normalize(path.join(PUBLIC, rel));
-  if (!file.startsWith(PUBLIC) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-    res.writeHead(404); return res.end('not found');
-  }
+  if (p === '/chat/') { res.writeHead(301, { Location: '/chat' + url.search }); return res.end(); }
+  const home = HAS_SITE ? SITE : PUBLIC;
+  let rel = p === '/chat' ? '/index.html' : p === '/' ? '/index.html' : p;
+  let root = p === '/chat' ? PUBLIC : (p === '/' ? home : PUBLIC);
+  let file = path.normalize(path.join(root, rel));
+  const ok = (f, r) => f.startsWith(r) && fs.existsSync(f) && fs.statSync(f).isFile();
+  if (!ok(file, root) && HAS_SITE) { root = SITE; file = path.normalize(path.join(SITE, rel)); } // landing assets: /img/*, /favicon.svg ...
+  if (!ok(file, root)) { res.writeHead(404); return res.end('not found'); }
   const ext = path.extname(file);
   let body = fs.readFileSync(file);
   if (ext === '.html') body = Buffer.from(body.toString().replaceAll('__VERSION__', version()));

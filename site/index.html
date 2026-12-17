@@ -135,7 +135,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
       <a href="#privacy">უსაფრთხოება</a>
       <a href="#faq">კითხვები</a>
     </div>
-    <a class="btn sm" data-app href="https://dropchat-4s7u.onrender.com">გახსენი</a>
+    <a class="btn sm" data-app href="/chat">გახსენი</a>
   </div>
 </nav>
 
@@ -146,7 +146,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
       <h1>გადაიტანე ყველაფერი ტელეფონსა და კომპიუტერს შორის, წამებში</h1>
       <p class="lead">გახსენი drop ორივე მოწყობილობაზე, დაასკანირე QR და გააგზავნე. არც ანგარიში, არც კაბელი, არც დამატებითი აპლიკაცია.</p>
       <div class="cta">
-        <a class="btn" data-app href="https://dropchat-4s7u.onrender.com">გახსენი ონლაინ</a>
+        <a class="btn" data-app href="/chat">გახსენი ონლაინ</a>
         <a class="btn ghost" href="#download">დააყენე კომპიუტერზე</a>
       </div>
       <div class="meta"><span>უფასოა</span><span>ანგარიშის გარეშე</span><span>ღია კოდი (MIT)</span><span>ტელეფონი, Mac, Windows, Linux</span></div>
@@ -208,7 +208,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
           <li class="no">უფასო სერვერი იძინებს: დიდი პაუზის შემდეგ პირველი გახსნა 50 წამამდე გრძელდება</li>
         </ul>
         <div class="actions">
-          <a class="btn block" data-app href="https://dropchat-4s7u.onrender.com">გახსენი ონლაინ</a>
+          <a class="btn block" data-app href="/chat">გახსენი ონლაინ</a>
           <span class="note">გახსნისას ბრაუზერის მენიუდან შეგიძლია „აპად დაყენება“.</span>
         </div>
       </article>
@@ -225,7 +225,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
           <li class="no">მარტივი ფუნქციები: პარამეტრების გვერდი და რამდენიმე ოთახი ჯერ არ აქვს</li>
         </ul>
         <div class="actions">
-          <a class="btn ghost block" href="web/">გახსენი სერვერის გარეშე</a>
+          <a class="btn ghost block" href="https://amachitadze.github.io/dropchat/web/">გახსენი სერვერის გარეშე</a>
           <span class="note">დაყენების გარეშეც მუშაობს, მაგრამ ბრაუზერიდან აპადაც დაგიყენდება.</span>
         </div>
       </article>
@@ -277,23 +277,31 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
 
     <div class="dl">
       <div class="panel">
-        <span class="badge" style="background:var(--primary);color:var(--on)">Windows · რეკომენდებული</span>
-        <h3 style="margin-top:6px">ერთი ბრძანება PowerShell-ში</h3>
+        <span class="badge" style="background:var(--primary);color:var(--on)">Windows 10 / 11 · PowerShell ვერსია</span>
+        <h3 style="margin-top:6px">დაყენება ერთი ბრძანებით</h3>
+        <p class="muted" style="font-size:15px">ამ გზით drop შენს კომპიუტერზე ყენდება და მუშაობს ინტერნეტის გარეშეც. დაყენებას დაახლოებით ერთი წუთი სჭირდება.</p>
         <ol>
-          <li>დააჭირე <b>Start</b>-ს, ჩაწერე <b>PowerShell</b> და გახსენი.</li>
-          <li>დააკოპირე ქვემოთა ხაზი, ჩასვი და დააჭირე <b>Enter</b>.</li>
-          <li>დამყენებელი თვითონ დააყენებს Node.js-ს (თუ არ გაქვს), გადმოწერს drop-ს და გახსნის ბრაუზერს.</li>
-          <li>ეკრანზე და Start მენიუში გაჩნდება <b>drop</b> ხატულით. შემდეგ დროს მასზე ორჯერ დააჭირე.</li>
+          <li>დააჭირე კლავიატურაზე <b>Windows</b> ღილაკს, ჩაწერე <b>PowerShell</b> და დააჭირე <b>Enter</b>. გაიხსნება ლურჯი ან შავი ფანჯარა.</li>
+          <li>დააკოპირე ქვემოთა ხაზი („დაკოპირება“ ღილაკით), ჩასვი ფანჯარაში (მაუსის მარჯვენა ღილაკი ან <b>Ctrl+V</b>) და დააჭირე <b>Enter</b>.</li>
+          <li>დამყენებელი თვითონ გააკეთებს ყველაფერს: თუ Node.js არ გაქვს, დააყენებს; გადმოწერს drop-ს საქაღალდეში <code class="i">%LOCALAPPDATA%\drop</code>; შექმნის ხატულას ეკრანზე და Start მენიუში.</li>
+          <li>ბოლოს ბრაუზერში გაიხსნება <b>drop</b>. დაასკანირე QR ტელეფონით, რომელიც იმავე Wi-Fi-ზეა.</li>
+          <li>შემდეგი ჯერზე PowerShell აღარ გჭირდება: ორჯერ დააჭირე <b>drop</b>-ის ხატულას ეკრანზე ან Start მენიუში.</li>
         </ol>
         <div class="cmd"><code id="c1">irm https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1 | iex</code><button class="btn ghost sm" data-copy="c1" type="button">დაკოპირება</button></div>
-        <p class="note">პირველად Windows Firewall-ი იკითხავს: Node.js-ს მიეცი წვდომა <b>კერძო ქსელში</b>, რომ ტელეფონი დაუკავშირდეს.</p>
+        <p class="note">პირველად Windows Firewall გკითხავს. აირჩიე <b>„კერძო ქსელები“</b> და დააჭირე „წვდომის დაშვებას“, რომ ტელეფონმა კომპიუტერი დაინახოს.</p>
         <div class="btnrow">
           <a class="btn ghost sm" href="https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1" download="install.ps1">install.ps1 გადმოწერა</a>
           <a class="btn ghost sm" href="https://github.com/amachitadze/dropchat/archive/refs/heads/main.zip">ZIP გადმოწერა</a>
           <a class="btn ghost sm" href="https://github.com/amachitadze/dropchat">კოდი GitHub-ზე</a>
         </div>
-        <details class="os"><summary>როგორ გავაჩერო ან წავშალო?</summary>
-          <p class="muted" style="margin-top:8px">გაჩერება: დახურე drop-ის ფანჯარა (ის დავალებათა პანელში მინიმიზებულად არის). წაშლა: წაშალე საქაღალდე <code class="i">%LOCALAPPDATA%\drop</code> და ორი ხატულა (ეკრანზე და Start მენიუში).</p>
+        <details class="os"><summary>რა ხდება დაყენებისას და არის თუ არა უსაფრთხო?</summary>
+          <p class="muted" style="margin-top:8px">ბრძანება გადმოწერს ღია <code class="i">install.ps1</code> ფაილს GitHub-იდან და გაუშვებს. ფაილის წაკითხვა და შემოწმება შეგიძლია სანამ გაუშვებ (გადმოწერის ღილაკი ზემოთაა). ადმინისტრატორის უფლება არ სჭირდება და სისტემის პარამეტრებს არ ცვლის. ის მხოლოდ საქაღალდეს, ორ ხატულას და (საჭიროების შემთხვევაში) Node.js-ს აყენებს.</p>
+        </details>
+        <details class="os"><summary>როგორ გავაჩერო, განვაახლო ან წავშალო?</summary>
+          <p class="muted" style="margin-top:8px"><b>გაჩერება:</b> დახურე drop-ის ფანჯარა (ის დავალებათა პანელში მინიმიზებულია). <b>განახლება:</b> გაუშვი იგივე ბრძანება ისევ. <b>წაშლა:</b> წაშალე საქაღალდე <code class="i">%LOCALAPPDATA%\drop</code> და ორი ხატულა (ეკრანზე და Start მენიუში).</p>
+        </details>
+        <details class="os"><summary>რამე არ გამოვიდა</summary>
+          <p class="muted" style="margin-top:8px">„execution policy“ შეცდომისას PowerShell-ში ჯერ ჩაწერე <code class="i">Set-ExecutionPolicy -Scope Process Bypass</code> და ბრძანება გაიმეორე. თუ Node.js ავტომატურად არ დაყენდა, დააყენე ხელით <a href="https://nodejs.org">nodejs.org</a>-დან და ბრძანება ისევ გაუშვი. თუ ტელეფონი ვერ უკავშირდება, შეამოწმე რომ ორივე ერთ Wi-Fi-ზეა და Firewall-ში Node.js-ს „კერძო“ ქსელი დაუშვი.</p>
         </details>
       </div>
 
@@ -376,9 +384,9 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
     <h2>მზად ხარ? სცადე ახლავე</h2>
     <p class="lead" style="margin:0 auto">ონლაინ ვერსია ერთ წუთში იწყება.</p>
     <div class="cta">
-      <a class="btn" data-app href="https://dropchat-4s7u.onrender.com">გახსენი ონლაინ</a>
+      <a class="btn" data-app href="/chat">გახსენი ონლაინ</a>
       <a class="btn ghost" href="#download">დააყენე კომპიუტერზე</a>
-      <a class="btn ghost" href="web/">სერვერის გარეშე</a>
+      <a class="btn ghost" href="https://amachitadze.github.io/dropchat/web/">სერვერის გარეშე</a>
     </div>
   </div>
 </section>
@@ -391,9 +399,8 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
 </footer>
 
 <script>
-// Address of the online version, in one place. The landing page itself will live at drop.avma.ge,
-// so the app has to be somewhere else (the Render address, or a subdomain such as app.drop.avma.ge).
-const APP_URL = 'https://dropchat-4s7u.onrender.com';
+// The online version lives at /chat on the same server (drop.avma.ge/chat). The copy of this page on GitHub Pages links to it by full address.
+const APP_URL = location.hostname.endsWith('github.io') ? 'https://drop.avma.ge/chat' : '/chat';
 document.querySelectorAll('a[data-app]').forEach((a) => (a.href = APP_URL));
 
 const nav = document.getElementById('nav');
