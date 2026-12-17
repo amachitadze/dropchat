@@ -1,0 +1,13 @@
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY server.js ./
+COPY public ./public
+# Behind a reverse proxy (Caddy, Render, Fly, nginx...) the client IP comes from X-Forwarded-For.
+ENV TRUST_PROXY=1 PORT=3000 MAX_MB=500 MAX_TOTAL_MB=2048 MAX_ROOMS=300 EMPTY_MIN=10
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:3000/healthz || exit 1
+CMD ["node", "server.js"]

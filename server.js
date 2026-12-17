@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
+import { Transform } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
@@ -16,6 +17,19 @@ const MAX_FILE = (Number(process.env.MAX_MB) || 2048) * 1024 * 1024;
 const TTL = (Number(process.env.TTL_MIN) || 0) * 60 * 1000; // 0 = keep for the whole session
 const EMPTY_TTL = (Number(process.env.EMPTY_MIN) || 10) * 60 * 1000; // session ends when nobody has been in the room this long
 const MAX_TEXTS = 300;
+// Limits that matter when the server is reachable from the internet (all overridable):
+const MAX_TOTAL = (Number(process.env.MAX_TOTAL_MB) || 10240) * 1024 * 1024; // all files together
+const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 500;
+const JOINS_PER_MIN = Number(process.env.JOINS_PER_MIN) || 120; // per IP: makes guessing room codes pointless
+const TRUST_PROXY = process.env.TRUST_PROXY === '1'; // behind Caddy/Render/nginx: take the client IP from X-Forwarded-For
+const ipOf = (req) => (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '';
+const hits = new Map(); // ip -> [timestamps]
+function tooMany(ip) {
+  const now = Date.now(), list = (hits.get(ip) || []).filter((t) => now - t < 60_000);
+  list.push(now); hits.set(ip, list);
+  return list.length > JOINS_PER_MIN;
+}
+setInterval(() => { const now = Date.now(); for (const [ip, l] of hits) if (!l.some((t) => now - t < 60_000)) hits.delete(ip); }, 60_000).unref();
 const UPLOADS = path.join(os.tmpdir(), 'drop-uploads');
 
 fs.rmSync(UPLOADS, { recursive: true, force: true });
@@ -96,9 +110,13 @@ async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
+  if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+
   if (p === '/api/info') {
+    // LAN addresses are only useful (and only shared) when the page is opened on this very computer
+    const local = /^(localhost|127\.|\[::1\])/.test(String(req.headers.host || ''));
     res.writeHead(200, { 'Content-Type': 'application/json', ...noStore });
-    return res.end(JSON.stringify({ version: version(), addresses: lanAddresses(), port: PORT }));
+    return res.end(JSON.stringify({ version: version(), addresses: local ? lanAddresses() : [], port: PORT }));
   }
 
   if (p === '/qr.svg') {
@@ -112,18 +130,22 @@ async function handle(req, res) {
     const code = url.searchParams.get('room') || '';
     const r = rooms.get(code);
     const peer = r?.peers.get(url.searchParams.get('from') || '');
-    if (!r || !ROOM_RE.test(code)) { res.writeHead(404); return res.end(); }
+    if (!r || !peer || !ROOM_RE.test(code)) { res.writeHead(404); return res.end(); } // only devices that are in the room may upload
     const size = Number(req.headers['content-length'] || 0);
     if (size > MAX_FILE) { res.writeHead(413); return res.end('too large'); }
+    let used = 0; for (const f of fileIndex.values()) used += f.size;
+    if (used + size > MAX_TOTAL) { res.writeHead(507); return res.end('server storage is full'); }
     const id = crypto.randomBytes(12).toString('hex');
     const name = (url.searchParams.get('name') || 'file').replace(/[\\/\0]/g, '_').slice(0, 200);
     const type = (url.searchParams.get('type') || 'application/octet-stream').slice(0, 100);
     const file = path.join(UPLOADS, id);
+    let got = 0, tooBig = false;
+    const cap = new Transform({ transform(chunk, _e, cb) { got += chunk.length; if (got > MAX_FILE) { tooBig = true; return cb(new Error('too large')); } cb(null, chunk); } });
     try {
-      await pipeline(req, fs.createWriteStream(file));
+      await pipeline(req, cap, fs.createWriteStream(file)); // the cap also holds when the client sends no Content-Length
     } catch {
       fs.rm(file, () => {});
-      res.writeHead(499); return res.end();
+      res.writeHead(tooBig ? 413 : 499); return res.end();
     }
     const real = fs.statSync(file).size;
     fileIndex.set(id, { room: code, name, type, size: real });
@@ -169,7 +191,10 @@ async function handle(req, res) {
   const ext = path.extname(file);
   let body = fs.readFileSync(file);
   if (ext === '.html') body = Buffer.from(body.toString().replaceAll('__VERSION__', version()));
-  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', ...noStore });
+  res.writeHead(200, {
+    'Content-Type': MIME[ext] || 'application/octet-stream', ...noStore,
+    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
+  });
   res.end(body);
 }
 
@@ -183,8 +208,9 @@ const server = useTls
 /* ---------- websocket ---------- */
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 * 1024 });
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
   let r = null, code = null, me = null;
+  const ip = ipOf(req);
   ws.isAlive = true;
   ws.on('pong', () => (ws.isAlive = true));
 
@@ -192,7 +218,8 @@ wss.on('connection', (ws) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
 
     if (m.t === 'join' && !r) {
-      if (!ROOM_RE.test(m.room)) return ws.close();
+      if (!ROOM_RE.test(m.room) || tooMany(ip)) return ws.close();
+      if (!rooms.has(m.room) && rooms.size >= MAX_ROOMS) return ws.close();
       code = m.room; r = room(code);
       me = crypto.randomBytes(4).toString('hex');
       const name = cleanName(m.name);

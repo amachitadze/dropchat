@@ -1,0 +1,10 @@
+{$DOMAIN} {
+	encode zstd gzip
+	# WebSockets and large uploads pass through; Caddy sets X-Forwarded-For itself
+	reverse_proxy drop:3000 {
+		flush_interval -1
+	}
+	request_body {
+		max_size 520MB
+	}
+}

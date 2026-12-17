@@ -43,8 +43,15 @@ footer a { color:inherit; }
   <h1>გადაიტანე ტექსტი და ფაილები ტელეფონსა და კომპიუტერს შორის</h1>
   <p class="lead">ერთ Wi-Fi-ზე, ანგარიშის გარეშე. დაასკანირე QR და გააგზავნე. არაფერი იგზავნება ინტერნეტში.</p>
 
+  <section class="card" id="hosted" hidden>
+    <div class="tag">ბმულით, არაფრის დაყენების გარეშე</div>
+    <h2>გახსენი ონლაინ და დაიწყე</h2>
+    <p class="sub">გახსენი ბმული, დაასკანირე QR ტელეფონით და გააგზავნე. მუშაობს ნებისმიერ ქსელში. ფაილები დროებით სერვერზე გადის და ოთახთან ერთად იშლება.</p>
+    <a class="btn" id="hostedBtn" href="#">გახსენი ონლაინ</a>
+  </section>
+
   <section class="card">
-    <div class="tag">ყველაზე მარტივი</div>
+    <div class="tag">სერვერის გარეშე, პირდაპირ მოწყობილობებს შორის</div>
     <h2>გახსენი ბრაუზერში, არაფრის დაყენება არ არის საჭირო</h2>
     <p class="sub">ორივე მოწყობილობა ერთ Wi-Fi-ზე უნდა იყოს. მუშაობს ტელეფონი–ტელეფონი, ტელეფონი–კომპიუტერი და კომპიუტერი–კომპიუტერი.</p>
     <ol>
@@ -60,12 +67,12 @@ footer a { color:inherit; }
     <div class="tag">კომპიუტერზე, ერთი სკანირებით</div>
     <h2>დააყენე კომპიუტერზე და ტელეფონით ერთხელ დაასკანირე</h2>
     <p class="sub">ეს ვერსია მეტ შესაძლებლობას გაძლევს: რამდენიმე ოთახი, საცავი ფაილების ტიპებით, ავტომატური გადმოწერა საქაღალდეში.</p>
-    <p class="sub" style="margin-top:12px"><b>Windows:</b> გახსენი PowerShell (დააჭირე Start, ჩაწერე PowerShell), ჩასვი ეს ერთი ხაზი და დააჭირე Enter:</p>
+    <p class="sub" style="margin-top:12px"><b>Windows, PowerShell-ით:</b> გახსენი PowerShell (დააჭირე Start, ჩაწერე PowerShell), ჩასვი ეს ერთი ხაზი და დააჭირე Enter:</p>
     <div class="cmd">
       <code id="cmd">irm https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1 | iex</code>
       <button class="btn ghost" id="copy" type="button">დაკოპირება</button>
     </div>
-    <p class="sub" style="margin-top:10px">დააყენებს ყველაფერს, გახსნის ბრაუზერს და ეკრანზე „drop“-ის ხატულას დაგიტოვებს. შემდეგ დროს უბრალოდ ორჯერ დააჭირე მას.</p>
+    <p class="sub" style="margin-top:10px">დააყენებს ყველაფერს, გახსნის ბრაუზერს და დაამატებს „drop“-ს Start მენიუსა და ეკრანზე, თავისი ხატულით. შემდეგ დროს უბრალოდ ორჯერ დააჭირე მას. ხატულაზე მარჯვენა ღილაკით შეგიძლია Start-ზე ან დავალებათა პანელზე მიამაგრო.</p>
     <details>
       <summary>Mac, Linux ან ხელით დაყენება</summary>
       <p style="margin-top:8px">დააყენე <a href="https://nodejs.org">Node.js</a>, მერე ტერმინალში:</p>
@@ -83,6 +90,11 @@ footer a { color:inherit; }
   <footer><a href="https://github.com/amachitadze/dropchat">კოდი GitHub-ზე</a> · MIT</footer>
 </main>
 <script>
+// After you deploy the online version (see HOSTING.md), put its address here, e.g. 'https://drop.avma.ge'.
+// While it is empty, the "online" card stays hidden.
+const HOSTED_URL = '';
+if (HOSTED_URL) { document.getElementById('hostedBtn').href = HOSTED_URL; document.getElementById('hosted').hidden = false; }
+
 document.getElementById('copy').onclick = async (e) => {
   const t = document.getElementById('cmd').textContent;
   try { await navigator.clipboard.writeText(t); e.target.textContent = 'დაკოპირდა ✓'; }

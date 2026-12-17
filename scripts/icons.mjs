@@ -47,6 +47,19 @@ fs.writeFileSync(path.join(out, 'icon-192.png'), png(192, rounded));
 fs.writeFileSync(path.join(out, 'icon-512.png'), png(512, rounded));
 fs.writeFileSync(path.join(out, 'apple-touch-icon.png'), png(180, { radius: .5, scale: 1 })); // iOS rounds it itself
 fs.writeFileSync(path.join(out, 'icon-maskable-512.png'), png(512, { radius: .5, scale: .78 })); // full bleed, safe zone
+// Windows icon (shortcuts, Start menu): several PNG sizes packed into one .ico
+{
+  const sizes = [16, 32, 48, 64, 128, 256];
+  const pngs = sizes.map((s) => png(s, rounded));
+  const head = Buffer.alloc(6); head.writeUInt16LE(1, 2); head.writeUInt16LE(sizes.length, 4);
+  let offset = 6 + 16 * sizes.length;
+  const dir = sizes.map((s, i) => {
+    const e = Buffer.alloc(16);
+    e[0] = s === 256 ? 0 : s; e[1] = s === 256 ? 0 : s; e.writeUInt16LE(1, 4); e.writeUInt16LE(32, 6);
+    e.writeUInt32LE(pngs[i].length, 8); e.writeUInt32LE(offset, 12); offset += pngs[i].length; return e;
+  });
+  fs.writeFileSync(path.join(out, 'drop.ico'), Buffer.concat([head, ...dir, ...pngs]));
+}
 fs.writeFileSync(path.join(out, 'favicon.svg'),
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b0b0c"/><circle cx="32" cy="32" r="20" fill="none" stroke="#fff" stroke-width="5"/><circle cx="32" cy="32" r="8" fill="#fff"/></svg>\n`);
 console.log('icons written to', out);

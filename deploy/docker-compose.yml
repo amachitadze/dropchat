@@ -1,0 +1,23 @@
+# Own server (any VPS with Docker): drop behind Caddy, which gets a free HTTPS certificate automatically.
+#   1. Point your domain's DNS A record (e.g. drop.avma.ge) to the server's IP.
+#   2. In this folder:  DOMAIN=drop.avma.ge docker compose up -d --build
+services:
+  drop:
+    build: ..
+    restart: unless-stopped
+    environment:
+      TRUST_PROXY: "1"
+      MAX_MB: "500"
+      MAX_TOTAL_MB: "4096"
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN, e.g. DOMAIN=drop.avma.ge}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [drop]
+volumes:
+  caddy_data:

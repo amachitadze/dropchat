@@ -6,6 +6,14 @@ drop is self-hosted: **each person runs it on their own computer** (Windows, mac
 
 ## Run it on your computer
 
+**Windows, one line** in PowerShell: installs Node.js if needed, the app, and a Start menu + desktop icon, then starts it.
+
+```powershell
+irm https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1 | iex
+```
+
+**Manually** (any system):
+
 1. Install [Node.js](https://nodejs.org) 18 or newer (the LTS version is fine).
 2. Get the code and start it:
 
@@ -39,6 +47,10 @@ needs [mkcert](https://github.com/FiloSottile/mkcert) (`winget install FiloSotti
 **https://amachitadze.github.io/dropchat/** — open it on two devices on the same Wi-Fi, scan the QR codes (one each way) and send. Devices connect directly (WebRTC), nothing is stored anywhere, and there is no third-party server: it works only between devices on the same network. Phone-to-phone works; install it from the browser menu to get an app icon.
 
 It is built from `p2p-version/` by `.github/workflows/pages.yml`. To publish your own copy: fork the repo, then **Settings → Pages → Source: GitHub Actions**.
+
+## Run it online (own domain)
+
+The same server can run on a host or VPS so people just open a link (HTTPS, installable, works across networks). Docker, Render blueprint and Caddy files are included; see [HOSTING.md](HOSTING.md) (Georgian). Public hosting adds limits: `MAX_TOTAL_MB`, `MAX_ROOMS`, `JOINS_PER_MIN`, `TRUST_PROXY`.
 
 ## Features
 

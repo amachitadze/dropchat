@@ -34,14 +34,19 @@ Push-Location $dir
 try { npm install --omit=dev --no-audit --no-fund } finally { Pop-Location }
 
 if (-not $env:DROP_NOSHORTCUT) {
-  Step 'Adding a desktop shortcut'
-  $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'drop.lnk'
-  $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-  $s.TargetPath = Join-Path $dir 'start.bat'; $s.WorkingDirectory = $dir; $s.Description = 'drop'
-  $s.Save()
+  Step 'Adding drop to the Start menu and the desktop'
+  $icon = Join-Path $dir 'public\icons\drop.ico'
+  $shell = New-Object -ComObject WScript.Shell
+  $places = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))
+  foreach ($place in $places) {
+    $s = $shell.CreateShortcut((Join-Path $place 'drop.lnk'))
+    $s.TargetPath = Join-Path $dir 'start.bat'; $s.WorkingDirectory = $dir; $s.Description = 'drop: send text and files between your devices'
+    $s.IconLocation = "$icon,0"; $s.WindowStyle = 7  # 7 = starts minimized; closing that window stops drop
+    $s.Save()
+  }
 }
 
 Write-Host "`nDone." -ForegroundColor Green
-Write-Host 'Next time: double-click the "drop" icon on the desktop.'
+Write-Host 'Next time: open "drop" from the Start menu or the desktop icon. (Right-click it to pin it to Start or the taskbar.)'
 Write-Host 'If Windows Firewall asks, allow Node.js on PRIVATE networks, so phones can connect.'
 if (-not $env:DROP_NOSTART) { Start-Process -FilePath (Join-Path $dir 'start.bat') -WorkingDirectory $dir }

@@ -1,0 +1,9 @@
+node_modules
+certs
+.git
+.github
+.claude
+p2p-version
+site
+scripts
+*.md
