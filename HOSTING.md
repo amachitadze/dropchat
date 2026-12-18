@@ -1,5 +1,7 @@
 # ონლაინ ვერსიის გაშვება დომენზე (მაგ. drop.avma.ge)
 
+> სრული სურათისთვის (რა სად მუშაობს და როგორ განახლდეს) იხილე [GUIDE.md](GUIDE.md).
+
 ონლაინ ვერსია იგივე drop-ია, ოღონდ სერვერი ინტერნეტში მუშაობს. მომხმარებელს არაფერი სჭირდება დასაყენებლად: ხსნის ბმულს, ასკანირებს QR-ს და იწყებს. ბრაუზერისთვის ის ჩვეულებრივი `https` საიტია, ამიტომ ტელეფონზე მუშაობს აპად დაყენება და შეტყობინებები. შორეულ ქსელებს შორისაც მუშაობს.
 
 > **რა იცვლება უსაფრთხოებაში.** ლოკალურ ვერსიაში ფაილები შენი ქსელიდან არ გადის. ონლაინ ვერსიაში ისინი გადის შენს სერვერზე და ინახება დროებით (მისი დისკის დროებით საქაღალდეში), სანამ ოთახი ცოცხალია. ოთახის კოდი პაროლივით მუშაობს, ამიტომ ინტერნეტში უფრო გრძელი და უცნობი კოდი ჯობია. სერვერი იცავს თავს ჩანაწერების ზღვრებით (`MAX_MB`, `MAX_TOTAL_MB`, `MAX_ROOMS`) და ერთი IP-დან შესვლების სიხშირის ზღვრით (`JOINS_PER_MIN`), რომ კოდების გამოცნობა პრაქტიკულად შეუძლებელი იყოს.
@@ -53,9 +55,11 @@ DOMAIN=drop.avma.ge docker compose up -d --build
 
 რატომ ცალკე მისამართი: WebSocket-ს Vercel-ის გადამისამართება ვერ გადასცემს, ამიტომ აპი თავისი დომენიდან უნდა მუშაობდეს.
 
-1. **Render:** Settings → Custom Domains → დაამატე `app.drop.avma.ge`. DNS-ში: **CNAME** `app.drop` → `dropchat-….onrender.com`. მერე იქიდან წაშალე `drop.avma.ge`.
+1. **Render:** Settings → Custom Domains → დაამატე `app.drop.avma.ge`. DNS-ში: **CNAME** `app.drop` → `dropchat-….onrender.com`. მერე Render-იდან წაშალე `drop.avma.ge` (⋯ → Delete), ის უკვე Vercel-ს ეკუთვნის.
 2. **Vercel:** Add New → Project → აირჩიე `amachitadze/dropchat`, **Root Directory = `site`**, Framework = Other. Deploy. [site/vercel.json](site/vercel.json) ძველ მისამართებს (`drop.avma.ge/chat#კოდი`, `/chatweb`) თავისით გადაამისამართებს `app.drop.avma.ge`-ზე, #კოდიც ინახება.
-3. **დომენი:** Vercel-ში Project → Settings → Domains → `drop.avma.ge`. DNS-ში `drop` ჩანაწერი (A `76.76.21.21` ან Vercel-ის მითითებული CNAME) გადაიყვანე Vercel-ზე.
+3. **დომენი:** Vercel-ში Project → Settings → Domains → `drop.avma.ge`. DNS-ში `drop` ჩანაწერად ჩაწერე Vercel-ის მიერ ნაჩვენები CNAME. ახლა ასეა: `drop` → `310897c5ba553467.vercel-dns-017.com.`, `app.drop` → `dropchat-4s7u.onrender.com`.
 4. თუ აპის მისამართი სხვაა, შეცვალე `APP_ORIGIN` ფაილში [site/index.html](site/index.html).
 
 Render-ის უფასო გეგმა მაინც იძინებს, როცა ლენდინგი არავის უღიაა. ეს სიგნალი მხოლოდ მაშინ აღვიძებს, როცა ვიზიტორი ლენდინგზე შედის.
+
+ეს ვარიანტი უკვე გაშვებულია: ლენდინგი `drop.avma.ge`-ზე, აპი `app.drop.avma.ge`-ზე.
