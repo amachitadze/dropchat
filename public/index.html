@@ -30,6 +30,7 @@
     <nav id="roomList" class="room-list"></nav>
     <div class="side-foot">
       <button class="side-btn" id="qrBtn" type="button"><span class="ic" id="icQr"></span>QR და მოწვევა</button>
+      <button class="side-btn" id="roomBtn" type="button"><span class="ic" id="icRoom"></span>ოთახის პარამეტრები</button>
       <button class="side-btn danger" id="exitBtn" type="button"><span class="ic" id="icExit"></span>სესიის დახურვა</button>
     </div>
   </aside>
@@ -172,6 +173,25 @@
   <button class="close" data-close type="button">გაუქმება</button>
 </dialog>
 
+
+<dialog id="roomDlg" class="sheet" aria-labelledby="rdTitle">
+  <h2 id="rdTitle">ოთახის პარამეტრები</h2>
+  <p class="s-sub" id="rdOwner"></p>
+  <div class="s-group">
+    <label class="s-row"><div><span class="s-title">ავტომატური დაბრუნება</span><span class="s-sub">ბრაუზერის გადატვირთვის ან დახურვის შემდეგ მოწყობილობა თვითონ დაბრუნდება ამ ოთახში, თუ ის ჯერ არ დახურულა.</span></div><span class="switch"><input type="checkbox" id="rsReturn"><i></i></span></label>
+    <label class="s-row"><div><span class="s-title">წაშლა ყველას შეუძლია</span><span class="s-sub">თუ გამორთულია, გაგზავნილ ტექსტსა და ფაილს მხოლოდ მფლობელი წაშლის.</span></div><span class="switch"><input type="checkbox" id="rsDelete"><i></i></span></label>
+    <label class="s-row"><div><span class="s-title">ახალი მოწყობილობები შეიძლება შემოვიდნენ</span><span class="s-sub">თუ გამორთულია, ახალს კოდითაც ვეღარ შეუშვებ. ვინც უკვე შემოსულია, დაბრუნდება.</span></div><span class="switch"><input type="checkbox" id="rsJoin"><i></i></span></label>
+  </div>
+  <p class="s-sub" id="rdNote"></p>
+  <button class="pill danger wide" id="rdClose" type="button">ოთახის დახურვა ყველასთვის</button>
+  <button class="close" data-close type="button">დახურვა</button>
+</dialog>
+
+<dialog id="noteDlg" class="sheet" aria-labelledby="ntTitle">
+  <h2 id="ntTitle"></h2>
+  <p class="s-sub" id="ntText"></p>
+  <button class="pill solid wide" data-close type="button">გასაგებია</button>
+</dialog>
 
 <dialog id="viewer" class="viewer" aria-label="ნახვა">
   <header><b id="vName"></b><span class="sp"></span><a id="vOpen" target="_blank" rel="noopener" class="pill">ახალ ტაბში</a><button id="vDl" class="pill" type="button">გადმოწერა</button><button id="vX" class="pill solid" type="button">დახურვა</button></header>

@@ -73,9 +73,10 @@ function lanAddresses() {
 const rooms = new Map(); // code -> { peers: Map<id, {ws, name, did}>, items: [], emptyAt }
 const ROOM_RE = /^[a-z0-9]{4,16}$/;
 const room = (code) => {
-  if (!rooms.has(code)) rooms.set(code, { peers: new Map(), items: [], emptyAt: Date.now() });
+  if (!rooms.has(code)) rooms.set(code, { peers: new Map(), items: [], emptyAt: Date.now(), ownerKey: null, dids: new Set(), settings: { autoReturn: true, allowDelete: true, allowJoin: true } });
   return rooms.get(code);
 };
+const closedRooms = new Map(); // code -> when the owner closed it (remembered a day, so late returners are told why)
 const send = (ws, msg) => ws.readyState === 1 && ws.send(JSON.stringify(msg));
 const broadcast = (r, msg, exceptId) => {
   for (const [id, p] of r.peers) if (id !== exceptId) send(p.ws, msg);
@@ -101,6 +102,7 @@ setInterval(() => {
   for (const [code, r] of rooms) {
     if (TTL) for (const it of [...r.items]) if (now - it.at > TTL) dropItem(r, it.id);
     // the session is over once the room has stood empty for a while: wipe its files too
+    for (const [c, at] of closedRooms) if (now - at > 864e5) closedRooms.delete(c);
     if (!r.peers.size && now - r.emptyAt > EMPTY_TTL) { for (const it of [...r.items]) dropItem(r, it.id); rooms.delete(code); }
   }
 }, 30_000).unref();
@@ -229,7 +231,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 * 1024 }
 
 wss.on('connection', (ws, req) => {
   { const ra = String(req.socket.remoteAddress || ''); if (ra && !/^(::1|127\.|::ffff:127\.)/.test(ra)) lastRemote = Date.now(); }
-  let r = null, code = null, me = null;
+  let r = null, code = null, me = null, isOwner = false;
   const ip = ipOf(req);
   ws.isAlive = true;
   ws.on('pong', () => (ws.isAlive = true));
@@ -239,18 +241,30 @@ wss.on('connection', (ws, req) => {
 
     if (m.t === 'join' && !r) {
       if (!ROOM_RE.test(m.room) || tooMany(ip)) return ws.close();
-      if (!rooms.has(m.room) && rooms.size >= MAX_ROOMS) return ws.close();
-      code = m.room; r = room(code);
+      const gone = (why) => { send(ws, { t: 'gone', why }); setTimeout(() => ws.close(), 100); };
+      if (closedRooms.has(m.room)) return gone('closed');
+      const existed = rooms.has(m.room);
+      if (!existed && m.back) return gone('ended'); // a returning device never silently restarts a finished session
+      if (!existed && rooms.size >= MAX_ROOMS) return ws.close();
+      const key = String(m.key || '').replace(/[^a-z0-9]/gi, '').slice(0, 32);
+      const did = String(m.did || '').replace(/[^a-z0-9]/gi, '').slice(0, 20);
+      const rr = room(m.room);
+      if (!rr.ownerKey && key.length >= 8) rr.ownerKey = key; // whoever opens the room first owns it; the key lets them keep it after a reload
+      isOwner = !!key && key === rr.ownerKey;
+      if (existed && !isOwner) {
+        if (m.back && !rr.settings.autoReturn) return gone('noreturn');
+        if (!rr.settings.allowJoin && !rr.dids.has(did)) return gone('locked');
+      }
+      code = m.room; r = rr; r.dids.add(did);
       me = crypto.randomBytes(4).toString('hex');
       const name = cleanName(m.name);
-      const did = String(m.did || '').replace(/[^a-z0-9]/gi, '').slice(0, 20);
-      r.peers.set(me, { ws, name, did });
+      r.peers.set(me, { ws, name, did, owner: isOwner });
       send(ws, {
-        t: 'hello', version: version(), you: me,
-        peers: [...r.peers].map(([id, p]) => ({ id, name: p.name })),
+        t: 'hello', version: version(), you: me, owner: isOwner, settings: r.settings,
+        peers: [...r.peers].map(([id, p]) => ({ id, name: p.name, owner: p.owner })),
         items: r.items,
       });
-      broadcast(r, { t: 'peer+', peer: { id: me, name } }, me);
+      broadcast(r, { t: 'peer+', peer: { id: me, name, owner: isOwner } }, me);
     } else if (!r) {
       return;
     } else if (m.t === 'text') {
@@ -262,7 +276,18 @@ wss.on('connection', (ws, req) => {
       const p = r.peers.get(me);
       p.name = cleanName(m.name);
       broadcast(r, { t: 'peer~', id: me, name: p.name }, me);
+    } else if (m.t === 'set') {
+      if (!isOwner) return;
+      for (const k of ['autoReturn', 'allowDelete', 'allowJoin']) if (m.s && typeof m.s[k] === 'boolean') r.settings[k] = m.s[k];
+      broadcast(r, { t: 'settings', settings: r.settings, by: r.peers.get(me)?.name || '' });
+    } else if (m.t === 'close') {
+      if (!isOwner) return;
+      for (const it of [...r.items]) dropItem(r, it.id);
+      broadcast(r, { t: 'gone', why: 'closed' });
+      rooms.delete(code); closedRooms.set(code, Date.now());
+      for (const p of r.peers.values()) setTimeout(() => p.ws.close(), 100);
     } else if (m.t === 'del') {
+      if (!r.settings.allowDelete && !isOwner) return;
       dropItem(r, String(m.id));
     }
   });

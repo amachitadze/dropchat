@@ -28,7 +28,7 @@ $('#setBtn').innerHTML = I.gear;
 $('#menuBtn').innerHTML = I.menu; $('#nextAddr').innerHTML = I.refresh; $('#addRoomBtn').innerHTML = I.plus; $('#spClose').innerHTML = I.x;
 $('#storeToggle').insertAdjacentHTML('afterbegin', I.panel); $('#storeBack').innerHTML = I.x;
 $('#attach').innerHTML = I.clip;
-$('#icExit').innerHTML = I.exit; $('#exIc').innerHTML = I.exit;
+$('#icRoom').innerHTML = I.gear; $('#icExit').innerHTML = I.exit; $('#exIc').innerHTML = I.exit;
 $('#icFile').innerHTML = I.file; $('#icCam').innerHTML = I.cam; $('#icVid').innerHTML = I.vid;
 $('#qrX').innerHTML = I.x; $('#copyUrl').innerHTML = I.copy; $('#shareUrl').innerHTML = I.share;
 $('#send').innerHTML = I.send;
@@ -51,7 +51,8 @@ let myName = localStorage.getItem('name') || deviceName();
 // Several independent rooms at once: each has its own code, socket, devices and items. S = the one on screen.
 const rooms = new Map();
 let S;
-const mk = (code) => ({ code, ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
+const ownKey = (code) => { let k = localStorage.getItem('ok:' + code); if (!k) { k = rand(20); localStorage.setItem('ok:' + code, k); } return k; };
+const mk = (code, back = false) => ({ back, settings: { autoReturn: true, allowDelete: true, allowJoin: true }, owner: false, ownerId: null, code, ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
 const saveRooms = () => localStorage.setItem('rooms', JSON.stringify([...rooms.keys()]));
 {
   let codes = [];
@@ -59,11 +60,11 @@ const saveRooms = () => localStorage.setItem('rooms', JSON.stringify([...rooms.k
   const old = clean(localStorage.getItem('room')), hash = clean(location.hash);
   // Every new session (a freshly opened tab or app window) starts on a brand-new code, so nobody drifts back into an old
   // chat unasked. Only an invitation link (…#code) carries a code over, and then only that one.
-  if (!sessionStorage.getItem('alive')) { codes = []; if (hash.length >= 4) codes.push(hash); }
-  else if (old.length >= 4 && !codes.includes(old)) codes.push(old);
+  if (old.length >= 4 && !codes.includes(old)) codes.push(old);
+  const stored = new Set(codes); // these are the rooms this device was already in: it comes back to them (the owner's setting decides if it may)
   if (hash.length >= 4 && !codes.includes(hash)) codes.push(hash);
   if (!codes.length) codes.push(rand(6));
-  codes.forEach((c) => rooms.set(c, mk(c)));
+  codes.forEach((c) => rooms.set(c, mk(c, stored.has(c))));
   S = rooms.get(hash.length >= 4 ? hash : rooms.has(old) ? old : codes[0]);
   saveRooms(); localStorage.setItem('room', S.code); history.replaceState(null, '', '#' + S.code);
 }
@@ -155,7 +156,7 @@ function card(it) {
   meta.firstChild.textContent = `${who(it)} · ${fmtTime(it.at)}`;
   const acts = el('div', 'acts');
   acts.append(it.kind === 'text' ? actBtn(I.copy, 'კოპირება', () => copy(it.text)) : actBtn(I.down, 'გადმოწერა', () => download(it)));
-  acts.append(actBtn(I.trash, 'წაშლა', () => remove(it)));
+  if (canDel()) acts.append(actBtn(I.trash, 'წაშლა', () => remove(it)));
   meta.append(acts); c.append(meta);
 
   if (it.kind === 'text') {
@@ -231,7 +232,7 @@ function tile(it) {
   else { const i = el('div', 'ico'); i.textContent = extOf(it); const b = el('b'); b.textContent = it.name; t.append(i, b); }
   const a = el('div', 'tact');
   a.append(actBtn(I.down, 'გადმოწერა', (e) => { e.preventDefault(); e.stopPropagation(); download(it); }));
-  a.append(actBtn(I.trash, 'წაშლა', (e) => { e.preventDefault(); e.stopPropagation(); remove(it); }));
+  if (canDel()) a.append(actBtn(I.trash, 'წაშლა', (e) => { e.preventDefault(); e.stopPropagation(); remove(it); }));
   t.append(a); return t;
 }
 function row(it) {
@@ -243,7 +244,7 @@ function row(it) {
   if (canView(it)) nm.firstChild.onclick = (e) => { e.preventDefault(); openViewer(it); };
   nm.lastChild.textContent = `${fmtSize(it.size)} · ${who(it)} · ${fmtDay(it.at)}`;
   const a = el('div', 'acts');
-  a.append(actBtn(I.down, 'გადმოწერა', () => download(it)), actBtn(I.trash, 'წაშლა', () => remove(it)));
+  a.append(actBtn(I.down, 'გადმოწერა', () => download(it)), !canDel() ? el('span') : actBtn(I.trash, 'წაშლა', () => remove(it)));
   r.append(nm, a); return r;
 }
 function renderStore() {
@@ -443,7 +444,7 @@ function activate(code) {
   S = rm; rm.unread = 0;
   localStorage.setItem('room', code); history.replaceState(null, '', '#' + code);
   stick = true; setItems(S.items.filter((i) => !i.local));
-  renderRooms(); renderPeers(); drawQR(); clearUnread();
+  renderRooms(); renderPeers(); drawQR(); clearUnread(); applySettings();
 }
 function addRoom(code) {
   code = clean(code); if (code.length < 4) return toast('კოდი მოკლეა');
@@ -469,18 +470,26 @@ function connect(rm) {
   clearTimeout(rm.timer);
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   const w = (rm.ws = new WebSocket(`${proto}://${location.host}/ws`));
-  w.onopen = () => { rm.retry = 0; rm.failAt = 0; w.send(JSON.stringify({ t: 'join', room: rm.code, did, name: myName })); };
+  w.onopen = () => { rm.retry = 0; rm.failAt = 0; w.send(JSON.stringify({ t: 'join', room: rm.code, did, name: myName, key: ownKey(rm.code), back: rm.back })); };
   w.onmessage = (e) => {
     const m = JSON.parse(e.data), live = rm === S;
     if (m.t === 'hello') {
       if (m.version !== VERSION && reloadForUpdate()) return;
-      rm.me = m.you; rm.peers = new Map(m.peers.map((p) => [p.id, p.name]));
+      rm.me = m.you; rm.peers = new Map(m.peers.map((p) => [p.id, p.name])); rm.back = true;
+      rm.owner = !!m.owner; rm.settings = m.settings || rm.settings; rm.ownerId = (m.peers.find((p) => p.owner) || {}).id || null;
+      if (rm === S) applySettings();
       if (live) { setItems(m.items); renderPeers(); } else rm.items = m.items;
       m.items.forEach((x) => { if (!live) { persist(x, rm.code); autoSave(x); } });
       askOnce();
-    } else if (m.t === 'peer+') { rm.peers.set(m.peer.id, m.peer.name); if (live) renderPeers(); }
+    } else if (m.t === 'gone') {
+      const why = { closed: ['ოთახი დახურულია', 'მფლობელმა ეს ოთახი ყველასთვის დახურა. ახალ ოთახში გადაგიყვანთ.'], ended: ['სესია დასრულდა', 'ამ ოთახში აღარავინ დარჩა და დრო გავიდა, ამიტომ ის წაიშალა. შეიქმნა ახალი ოთახი.'], noreturn: ['დაბრუნება გამორთულია', 'ოთახის მფლობელმა გამორთო ავტომატური დაბრუნება. შესასვლელად ახალი მოწვევა გჭირდება.'], locked: ['ოთახი ახალ მოწყობილობებს არ იღებს', 'მფლობელმა ახალი მოწყობილობების შემოსვლა გამორთო.'] }[m.why] || ['ოთახი მიუწვდომელია', ''];
+      leaveRoom(rm.code, { wipe: false }); notice(why[0], why[1]);
+    } else if (m.t === 'settings') {
+      const old = rm.settings; rm.settings = m.settings;
+      if (rm === S) { applySettings(); const L = { autoReturn: ['ავტომატური დაბრუნება', 'ჩართო', 'გამორთო'], allowDelete: ['ყველასთვის წაშლა', 'ჩართო', 'გამორთო'], allowJoin: ['ახალი მოწყობილობების შემოსვლა', 'ჩართო', 'გამორთო'] }; for (const k in L) if (old[k] !== m.settings[k]) sysNote(`${m.by || 'მფლობელმა'}: ${L[k][0]} ${m.settings[k] ? L[k][1] : L[k][2]}`); }
+    } else if (m.t === 'peer+') { rm.peers.set(m.peer.id, m.peer.name); if (m.peer.owner) rm.ownerId = m.peer.id; if (live) renderPeers(); }
     else if (m.t === 'peer~') { rm.peers.set(m.id, m.name); if (live) renderPeers(); }
-    else if (m.t === 'peer-') { rm.peers.delete(m.id); if (live) renderPeers(); }
+    else if (m.t === 'peer-') { rm.peers.delete(m.id); if (rm.ownerId === m.id) rm.ownerId = null; if (live) renderPeers(); }
     else if (m.t === 'item') {
       if (live) return addItem(m.item);
       if (rm.items.some((x) => x.id === m.item.id)) return;
@@ -788,3 +797,26 @@ function closeViewer() { $('#vBody').replaceChildren(); if (viewer.open) viewer.
 $('#vX').onclick = closeViewer;
 viewer.addEventListener('close', () => $('#vBody').replaceChildren());
 viewer.addEventListener('click', (e) => { if (e.target === viewer) closeViewer(); });
+
+/* ---------------- room settings: everyone sees them, only the owner changes them ---------------- */
+function canDel() { return S.owner || S.settings.allowDelete; }
+function notice(title, text) { $('#ntTitle').textContent = title; $('#ntText').textContent = text; if (!$('#noteDlg').open) $('#noteDlg').showModal(); }
+function sysNote(text) {
+  const d = el('div', 'sysnote'); d.textContent = text; $('#feed').append(d);
+  if (nearBottom()) scroller.scrollTop = scroller.scrollHeight; toast(text);
+}
+function applySettings() {
+  const s = S.settings, own = S.owner;
+  $('#rsReturn').checked = s.autoReturn; $('#rsDelete').checked = s.allowDelete; $('#rsJoin').checked = s.allowJoin;
+  for (const id of ['#rsReturn', '#rsDelete', '#rsJoin']) $(id).disabled = !own;
+  const on = S.ownerId && S.peers.get(S.ownerId);
+  $('#rdOwner').textContent = own ? 'შენ ხარ ამ ოთახის მფლობელი (ოთახი შენი კოდით შეიქმნა).' : 'მფლობელი: ' + (on || 'ამჟამად ოთახში არ არის') + '. პარამეტრებს მხოლოდ ის ცვლის.';
+  $('#rdNote').textContent = own ? 'ცვლილება მყისიერად ყველას ეცნობება.' : '';
+  $('#rdClose').hidden = !own;
+  const ex = $('#exAll'); if (ex) ex.closest('label').hidden = !canDel();
+  setItems(S.items.filter((i) => !i.local)); renderStore();
+}
+$('#roomBtn').onclick = () => { applySettings(); closeSide(); $('#roomDlg').showModal(); };
+const pushSettings = () => S.ws?.readyState === 1 && S.ws.send(JSON.stringify({ t: 'set', s: { autoReturn: $('#rsReturn').checked, allowDelete: $('#rsDelete').checked, allowJoin: $('#rsJoin').checked } }));
+['#rsReturn', '#rsDelete', '#rsJoin'].forEach((id) => ($(id).onchange = pushSettings));
+$('#rdClose').onclick = () => { if (confirm('ოთახი ყველასთვის დაიხურება და ფაილები წაიშლება. გაგრძელება?')) { $('#roomDlg').close(); S.ws?.send(JSON.stringify({ t: 'close' })); } };
