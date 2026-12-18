@@ -119,6 +119,8 @@ async function handle(req, res) {
   const p = url.pathname;
   { const ra = String(req.socket.remoteAddress || ''); if (ra && !/^(::1|127\.|::ffff:127\.)/.test(ra) && p !== '/api/info') lastRemote = Date.now(); }
 
+  // lets start.bat replace an old copy after an update: only from this very computer, only with a header a web page cannot add
+  if (p === '/api/quit' && req.method === 'POST' && /^(::1|127\.|::ffff:127\.)/.test(String(req.socket.remoteAddress)) && req.headers['x-drop'] === 'quit') { res.writeHead(200); res.end('bye'); return setTimeout(() => process.exit(0), 200); }
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
 
   if (p === '/api/info') {

@@ -101,7 +101,17 @@ function linkify(text) {
   return frag;
 }
 const actBtn = (icon, label, fn) => { const b = el('button', 'icon', icon); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.onclick = fn; return b; };
-const remove = (it) => {
+function askConfirm(title, text, yes = 'წაშლა') {
+  return new Promise((ok) => {
+    const d = $('#cfDlg'); $('#cfTitle').textContent = title; $('#cfText').textContent = text; $('#cfYes').textContent = yes;
+    const done = (v) => { d.close(); ok(v); };
+    $('#cfYes').onclick = () => done(true); $('#cfNo').onclick = () => done(false); d.oncancel = () => ok(false);
+    d.showModal();
+  });
+}
+const remove = async (it) => {
+  const what = it.kind === 'text' ? 'ეს შეტყობინება' : '„' + it.name + '“';
+  if (!(await askConfirm('წავშალო?', what + ' ' + (it.local ? 'წაიშლება ამ მოწყობილობიდან.' : 'ყველა მოწყობილობიდან წაიშლება და ვერ აღდგება.')))) return;
   if (it.local) return delItem(it.id);
   if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify({ t: 'del', id: it.id })); else toast('კავშირი არ არის');
 };
@@ -831,7 +841,7 @@ $('#rdX').onclick = $('#rdDone').onclick = $('#rpScrim').onclick = closeRoomPane
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && rp.classList.contains('open')) closeRoomPanel(); });
 const pushSettings = () => S.ws?.readyState === 1 && S.ws.send(JSON.stringify({ t: 'set', s: { autoReturn: $('#rsReturn').checked, allowDelete: $('#rsDelete').checked, allowJoin: $('#rsJoin').checked, approval: $('#rsApprove').checked } }));
 ['#rsReturn', '#rsDelete', '#rsJoin', '#rsApprove'].forEach((id) => ($(id).onchange = pushSettings));
-$('#rdClose').onclick = () => { if (confirm('ოთახი ყველასთვის დაიხურება და ფაილები წაიშლება. გაგრძელება?')) { closeRoomPanel(); S.ws?.send(JSON.stringify({ t: 'close' })); } };
+$('#rdClose').onclick = async () => { if (await askConfirm('დავხურო ოთახი ყველასთვის?', 'ყველა მოწყობილობა გამოვა ოთახიდან და ფაილები სერვერიდან წაიშლება. ამის გაუქმება შეუძლებელია.', 'დახურვა')) { closeRoomPanel(); S.ws?.send(JSON.stringify({ t: 'close' })); } };
 
 /* ---------------- a new member: waving hand ---------------- */
 function playWave() {

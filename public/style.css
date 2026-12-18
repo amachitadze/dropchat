@@ -602,3 +602,7 @@ body.rp-open #rpScrim { opacity: 1; pointer-events: auto; }
 .card.mine .bar { background: color-mix(in srgb, var(--on-primary) 22%, transparent); }
 .card.mine .bar i { background: var(--on-primary); }
 @media (max-width: 899.98px) { .card { max-width: 86%; } }
+
+#rpScrim { left: 0; top: 0; right: auto; bottom: auto; width: 300vw; height: 300vh; }
+.rd-foot .pill.solid-danger, .pill.solid-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+#cfDlg .rd-foot { margin-top: 14px; justify-content: flex-end; }
