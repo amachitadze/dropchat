@@ -371,7 +371,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
           <p class="tag">მოწყობილობები პირდაპირ უკავშირდება ერთმანეთს.</p>
           <div class="sz"><b>ზომა</b><span>ბრაუზერის მეხსიერებით შემოიფარგლება, რამდენიმე ასეულ MB-მდე კარგად</span></div>
           <div class="actions">
-            <a class="btn ghost block" href="https://drop.avma.ge/chatweb/">გახსენი სერვერის გარეშე</a>
+            <a class="btn ghost block" data-web href="/chatweb/">გახსენი სერვერის გარეშე</a>
             
           </div>
         </div>
@@ -559,7 +559,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
     <div class="cta">
       <a class="btn" data-app href="/chat">გახსენი ონლაინ</a>
       <a class="btn ghost" href="#download">დააყენე კომპიუტერზე</a>
-      <a class="btn ghost" href="https://drop.avma.ge/chatweb/">სერვერის გარეშე</a>
+      <a class="btn ghost" data-web href="/chatweb/">სერვერის გარეშე</a>
     </div>
   </div>
 </section>
@@ -572,9 +572,22 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
 </footer>
 
 <script>
-// The online version lives at /chat on the same server (drop.avma.ge/chat). The copy of this page on GitHub Pages links to it by full address.
-const APP_URL = location.hostname.endsWith('github.io') ? 'https://drop.avma.ge/chat' : '/chat';
-document.querySelectorAll('a[data-app]').forEach((a) => (a.href = APP_URL));
+// The app (/chat and /chatweb) runs on its own server. When this page is served by that same server (local, Render) the links stay relative;
+// when the page is hosted elsewhere (Vercel, GitHub Pages) they point to APP_ORIGIN and the page keeps that server awake.
+const APP_ORIGIN = 'https://app.drop.avma.ge';
+const SAME = /^(localhost|127\.|.*\.onrender\.com$|app\.drop\.avma\.ge$)/.test(location.hostname);
+const APP = SAME ? '' : APP_ORIGIN;
+document.querySelectorAll('a[data-app]').forEach((a) => (a.href = APP + '/chat'));
+document.querySelectorAll('a[data-web]').forEach((a) => (a.href = APP + '/chatweb/'));
+// wake-up signal: a free Render server sleeps when idle and needs ~30-60 s to start. Poking it as soon as someone opens this page
+// (and again while the page stays open, and when the pointer reaches a link) means it is already awake when they press "open".
+if (APP) {
+  let last = 0;
+  const wake = () => { const n = Date.now(); if (n - last < 20000) return; last = n; fetch(APP + '/healthz', { mode: 'no-cors', cache: 'no-store' }).catch(() => {}); };
+  wake(); setInterval(() => { if (!document.hidden) wake(); }, 4 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  document.querySelectorAll('a[data-app], a[data-web]').forEach((a) => { a.addEventListener('pointerenter', wake); a.addEventListener('touchstart', wake, { passive: true }); });
+}
 
 /* live demo: phone scans, sends a text and a photo, the desktop receives them */
 (() => {

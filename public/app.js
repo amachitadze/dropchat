@@ -52,7 +52,7 @@ let myName = localStorage.getItem('name') || deviceName();
 const rooms = new Map();
 let S;
 const ownKey = (code) => { let k = localStorage.getItem('ok:' + code); if (!k) { k = rand(20); localStorage.setItem('ok:' + code, k); } return k; };
-const mk = (code, back = false) => ({ back, settings: { autoReturn: true, allowDelete: false, allowJoin: true, approval: false }, asks: [], owner: false, ownerId: null, code, ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
+const mk = (code, back = false) => ({ back, stored: back, settings: { autoReturn: true, allowDelete: false, allowJoin: true, approval: false }, asks: [], owner: false, ownerId: null, code, ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
 const saveRooms = () => localStorage.setItem('rooms', JSON.stringify([...rooms.keys()]));
 {
   let codes = [];
@@ -549,7 +549,8 @@ localStorage.setItem('seen', '1');
 let asked = false;
 function askOnce(rm) {
   if (asked) return; asked = true;
-  if (!freshSession || !returning || !rm || !rm.back) return;
+  const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if (!rm || !rm.stored || (nav && nav.type === 'reload')) return;
   setTimeout(() => {
     if (rm !== S) return;
     const n = rm.peers.size, files = rm.items.filter((x) => x.kind === 'file').length, msgs = rm.items.filter((x) => x.kind === 'text').length;

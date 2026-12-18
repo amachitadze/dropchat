@@ -46,3 +46,16 @@ DOMAIN=drop.avma.ge docker compose up -d --build
 ## მთავარ გვერდზე ბმულის გამოჩენა
 
 როცა სერვისი გაეშვება, გახსენი [site/index.html](site/index.html) და ზედა ნაწილში `HOSTED_URL`-ში ჩაწერე შენი მისამართი (მაგ. `https://drop.avma.ge`). ამის შემდეგ მთავარ გვერდზე გაჩნდება დიდი ღილაკი „გახსენი ონლაინ“.
+
+## ვარიანტი D: ლენდინგი Vercel-ზე, აპი Render-ზე (ლენდინგი არასდროს იძინებს)
+
+ლენდინგი (`site/`) სტატიკური გვერდია, Vercel-ზე უფასოდ და ძილის გარეშე მუშაობს. აპი (`/chat`, `/chatweb`) რჩება Render-ზე, ოღონდ ცალკე მისამართზე. როცა ვინმე ლენდინგს ხსნის, გვერდი Render-ს „გაღვიძების სიგნალს“ უგზავნის (და ღია გვერდზე ყოველ 4 წუთში), ამიტომ ღილაკზე დაჭერისას აპი უკვე გაღვიძებულია.
+
+რატომ ცალკე მისამართი: WebSocket-ს Vercel-ის გადამისამართება ვერ გადასცემს, ამიტომ აპი თავისი დომენიდან უნდა მუშაობდეს.
+
+1. **Render:** Settings → Custom Domains → დაამატე `app.drop.avma.ge`. DNS-ში: **CNAME** `app.drop` → `dropchat-….onrender.com`. მერე იქიდან წაშალე `drop.avma.ge`.
+2. **Vercel:** Add New → Project → აირჩიე `amachitadze/dropchat`, **Root Directory = `site`**, Framework = Other. Deploy. [site/vercel.json](site/vercel.json) ძველ მისამართებს (`drop.avma.ge/chat#კოდი`, `/chatweb`) თავისით გადაამისამართებს `app.drop.avma.ge`-ზე, #კოდიც ინახება.
+3. **დომენი:** Vercel-ში Project → Settings → Domains → `drop.avma.ge`. DNS-ში `drop` ჩანაწერი (A `76.76.21.21` ან Vercel-ის მითითებული CNAME) გადაიყვანე Vercel-ზე.
+4. თუ აპის მისამართი სხვაა, შეცვალე `APP_ORIGIN` ფაილში [site/index.html](site/index.html).
+
+Render-ის უფასო გეგმა მაინც იძინებს, როცა ლენდინგი არავის უღიაა. ეს სიგნალი მხოლოდ მაშინ აღვიძებს, როცა ვიზიტორი ლენდინგზე შედის.
