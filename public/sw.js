@@ -1,6 +1,6 @@
 // Network-first: every launch fetches the newest code from the host.
 // The cache is only a fallback so the app shell still opens when the host is unreachable.
-const CACHE = 'drop-shell-v11'; // new name drops any old cached copy of an earlier version
+const CACHE = 'drop-shell-v12'; // new name drops any old cached copy of an earlier version
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(

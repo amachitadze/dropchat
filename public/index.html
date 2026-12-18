@@ -61,9 +61,11 @@
           </ol>
         </div>
         <div class="manual">
-          <span class="muted">ოთახის კოდი (მუშაობს მხოლოდ ამავე მისამართზე)</span>
-          <button class="chars" id="codeInlineBtn" type="button" title="კოდის კოპირება" aria-label="კოდის კოპირება"><span id="codeInline"></span></button>
-          <button class="pill renew" id="renewInline" type="button">კოდის განახლება</button>
+          <div class="codebox codewrap">
+            <span class="muted">ოთახის კოდი</span>
+            <button class="chars" id="codeInlineBtn" type="button" title="კოდის კოპირება" aria-label="კოდის კოპირება"><span id="codeInline"></span></button>
+            <button class="renew-ic" id="renewInline" type="button" title="ახალი კოდის შექმნა" aria-label="ახალი კოდის შექმნა"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg></button>
+          </div>
           <form id="join2" class="join">
             <input id="joinInput2" placeholder="კოდი გაქვს? შეიყვანე აქ" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="ოთახის კოდი">
             <button type="submit">შესვლა</button>
@@ -133,16 +135,14 @@
 
 <dialog id="dlg" class="qrdlg" aria-labelledby="qrTitle">
   <button class="x" data-close type="button" aria-label="დახურვა" id="qrX"></button>
-  <p class="kicker">მოწყობილობის დამატება</p>
-  <h2 id="qrTitle">დაასკანირე ტელეფონით</h2>
+  <h2 id="qrTitle">ამავე ოთახში ახალი მოწყობილობის დამატება</h2>
   <div class="qrcard">
     <div class="qr" id="qrDlg"></div>
-    <i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>
   </div>
   <div class="codebox">
     <span class="muted">ოთახის კოდი</span>
     <button class="chars" id="codeBtn" type="button" title="კოდის კოპირება" aria-label="კოდის კოპირება"><span id="code"></span></button>
-    <button class="pill renew" id="renewBtn" type="button" title="ახალი კოდის შექმნა">კოდის განახლება</button>
+    <button class="renew-ic" id="renewBtn" type="button" title="ახალი კოდის შექმნა" aria-label="ახალი კოდის შექმნა"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg></button>
   </div>
   <div class="linkrow">
     <button class="url" id="urlBtn" type="button" title="ბმულის კოპირება"></button>
@@ -174,17 +174,22 @@
 </dialog>
 
 
-<dialog id="roomDlg" class="sheet" aria-labelledby="rdTitle">
-  <h2 id="rdTitle">ოთახის პარამეტრები</h2>
-  <p class="s-sub" id="rdOwner"></p>
-  <div class="s-group">
-    <label class="s-row"><div><span class="s-title">ავტომატური დაბრუნება</span><span class="s-sub">ბრაუზერის გადატვირთვის ან დახურვის შემდეგ მოწყობილობა თვითონ დაბრუნდება ამ ოთახში, თუ ის ჯერ არ დახურულა.</span></div><span class="switch"><input type="checkbox" id="rsReturn"><i></i></span></label>
-    <label class="s-row"><div><span class="s-title">წაშლა ყველას შეუძლია</span><span class="s-sub">თუ გამორთულია, გაგზავნილ ტექსტსა და ფაილს მხოლოდ მფლობელი წაშლის.</span></div><span class="switch"><input type="checkbox" id="rsDelete"><i></i></span></label>
-    <label class="s-row"><div><span class="s-title">ახალი მოწყობილობები შეიძლება შემოვიდნენ</span><span class="s-sub">თუ გამორთულია, ახალს კოდითაც ვეღარ შეუშვებ. ვინც უკვე შემოსულია, დაბრუნდება.</span></div><span class="switch"><input type="checkbox" id="rsJoin"><i></i></span></label>
+<dialog id="roomDlg" class="sheet roomdlg" aria-labelledby="rdTitle">
+  <div class="rd-head">
+    <span class="rd-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+    <div><h2 id="rdTitle">ოთახის პარამეტრები</h2><p class="rd-code">#<span id="rdCode"></span></p></div>
   </div>
-  <p class="s-sub" id="rdNote"></p>
-  <button class="pill danger wide" id="rdClose" type="button">ოთახის დახურვა ყველასთვის</button>
-  <button class="close" data-close type="button">დახურვა</button>
+  <div class="rd-role" id="rdRole"><i></i><span id="rdOwner"></span></div>
+  <div class="s-group">
+    <label class="s-row"><div><span class="s-title">ავტომატური დაბრუნება</span><span class="s-sub">გადატვირთვის ან დახურვის შემდეგ მოწყობილობა თვითონ დაბრუნდება ოთახში, სანამ ის დახურული არ არის.</span></div><span class="switch"><input type="checkbox" id="rsReturn"><i></i></span></label>
+    <label class="s-row"><div><span class="s-title">წაშლა ყველას შეუძლია</span><span class="s-sub">გამორთულის შემთხვევაში ტექსტსა და ფაილს მხოლოდ მფლობელი წაშლის.</span></div><span class="switch"><input type="checkbox" id="rsDelete"><i></i></span></label>
+    <label class="s-row"><div><span class="s-title">ახალი მოწყობილობები</span><span class="s-sub">გამორთულის შემთხვევაში კოდითაც ვერავინ შემოვა. ვინც უკვე შემოსულია, დაბრუნდება.</span></div><span class="switch"><input type="checkbox" id="rsJoin"><i></i></span></label>
+  </div>
+  <p class="s-sub rd-note" id="rdNote"></p>
+  <div class="rd-foot">
+    <button class="pill danger" id="rdClose" type="button">ოთახის დახურვა ყველასთვის</button>
+    <button class="pill solid" data-close type="button">მზადაა</button>
+  </div>
 </dialog>
 
 <dialog id="noteDlg" class="sheet" aria-labelledby="ntTitle">

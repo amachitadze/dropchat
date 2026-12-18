@@ -485,3 +485,34 @@ dialog.viewer[open] { display: flex; }
 
 .sysnote { align-self: center; font-size: 12.5px; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 99px; padding: 4px 14px; margin: 6px auto; text-align: center; }
 .switch input:disabled + i { opacity: .45; }
+
+/* QR dialog polish: no corner marks, renew is a small icon in the top-right corner of the code box */
+.qrcard .cn { display: none; }
+.qrdlg h2 { font-size: 18px; line-height: 1.3; margin: 6px 28px 16px; text-wrap: balance; }
+.codebox { position: relative; flex-direction: column; justify-content: center; gap: 8px; padding: 14px 16px 14px; }
+.codebox .renew-ic, .renew-ic { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.renew-ic:hover { background: var(--line); color: var(--text); }
+.renew-ic svg { width: 16px; height: 16px; }
+.manual .codebox { width: 100%; margin-top: 0; }
+.qrdlg { overflow-x: hidden; }
+/* room settings */
+dialog.roomdlg { width: min(400px, calc(100% - 28px)); padding: 22px 20px 18px; border-radius: var(--r-xl); box-shadow: var(--shadow-2); }
+.rd-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.rd-head h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+.rd-ic { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line); flex: none; }
+.rd-ic svg { width: 21px; height: 21px; }
+.rd-code { font: 12.5px ui-monospace, Consolas, monospace; color: var(--muted); margin-top: 1px; }
+.rd-role { display: flex; align-items: center; gap: 9px; padding: 9px 13px; margin-bottom: 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.rd-role i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.rd-role.own { color: var(--text); }
+.rd-role.own i { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+.roomdlg .s-group { margin-bottom: 8px; }
+.roomdlg .s-row { padding: 14px 16px; gap: 16px; }
+.roomdlg .s-title { margin-bottom: 2px; }
+.rd-note { margin: 0 4px 14px; min-height: 1em; }
+.rd-foot { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.rd-foot .pill { height: 38px; }
+.rd-foot .danger { background: transparent; }
+.rd-foot .solid { margin-left: auto; padding: 0 22px; }
+.roomdlg .s-row:has(input:disabled) .s-title { opacity: .8; }
+.rd-foot .pill.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }

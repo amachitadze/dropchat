@@ -810,8 +810,9 @@ function applySettings() {
   $('#rsReturn').checked = s.autoReturn; $('#rsDelete').checked = s.allowDelete; $('#rsJoin').checked = s.allowJoin;
   for (const id of ['#rsReturn', '#rsDelete', '#rsJoin']) $(id).disabled = !own;
   const on = S.ownerId && S.peers.get(S.ownerId);
-  $('#rdOwner').textContent = own ? 'შენ ხარ ამ ოთახის მფლობელი (ოთახი შენი კოდით შეიქმნა).' : 'მფლობელი: ' + (on || 'ამჟამად ოთახში არ არის') + '. პარამეტრებს მხოლოდ ის ცვლის.';
-  $('#rdNote').textContent = own ? 'ცვლილება მყისიერად ყველას ეცნობება.' : '';
+  $('#rdCode').textContent = S.code; $('#rdRole').classList.toggle('own', own);
+  $('#rdOwner').textContent = own ? 'შენ ხარ მფლობელი: პარამეტრებს შენ ცვლი' : 'მფლობელი: ' + (on || 'ახლა ოთახში არ არის') + '. პარამეტრებს მხოლოდ ის ცვლის';
+  $('#rdNote').textContent = own ? 'ცვლილება მყისიერად ყველას ეცნობება.' : 'პარამეტრებს ხედავ, მაგრამ ვერ ცვლი.';
   $('#rdClose').hidden = !own;
   const ex = $('#exAll'); if (ex) ex.closest('label').hidden = !canDel();
   setItems(S.items.filter((i) => !i.local)); renderStore();
