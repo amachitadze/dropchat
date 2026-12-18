@@ -152,13 +152,12 @@ const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.c
 
 function card(it) {
   if (it.kind === 'sys') { const c = el('article', 'card sys'); c.id = 'i' + it.id; const m = el('span', 'sysmsg'); m.append(el('b', null, '👋'), document.createTextNode(it.text)); c.append(m); return c; }
-  const c = el('article', 'card'); c.id = 'i' + it.id;
-  const meta = el('div', 'meta'); meta.append(el('span'));
-  meta.firstChild.textContent = `${who(it)} · ${fmtTime(it.at)}`;
+  const mine = it.did === did;
+  const c = el('article', 'card ' + (mine ? 'mine' : 'theirs')); c.id = 'i' + it.id;
+  if (!mine) { const w = el('div', 'who'); w.textContent = it.by || 'მოწყობილობა'; w.style.setProperty('--h', hue(it.by || '')); c.append(w); }
   const acts = el('div', 'acts');
   acts.append(it.kind === 'text' ? actBtn(I.copy, 'კოპირება', () => copy(it.text)) : actBtn(I.down, 'გადმოწერა', () => download(it)));
   if (canDel()) acts.append(actBtn(I.trash, 'წაშლა', () => remove(it)));
-  meta.append(acts); c.append(meta);
 
   if (it.kind === 'text') {
     const p = el('div', 'txt'); p.append(linkify(it.text)); c.append(p);
@@ -178,6 +177,7 @@ function card(it) {
     f.append(nm); c.append(f);
     if (canView(it) && !isImg(it) && !isVid(it)) { f.classList.add('view'); f.title = 'ნახვა'; f.onclick = () => openViewer(it); }
   }
+  const foot = el('div', 'foot'), tm = el('span', 'tm'); tm.textContent = fmtTime(it.at); foot.append(acts, tm); c.append(foot);
   return c;
 }
 function addItem(it, live = true) {
@@ -580,7 +580,7 @@ $('#composer').addEventListener('submit', (e) => {
 
 function upload(file) {
   if (!S.ws || S.ws.readyState !== 1) return toast('კავშირი არ არის');
-  const c = el('article', 'card', '<div class="file"><div class="ico">↑</div><div class="nm"><b></b><span>იგზავნება…</span></div></div><div class="bar"><i></i></div>');
+  const c = el('article', 'card mine', '<div class="file"><div class="ico">↑</div><div class="nm"><b></b><span>იგზავნება…</span></div></div><div class="bar"><i></i></div>');
   c.querySelector('b').textContent = file.name || 'image';
   feed.append(c); pending++; syncEmpty();
   if (chatVisible()) scroller.scrollTop = scroller.scrollHeight;
@@ -823,10 +823,15 @@ function applySettings() {
   const ex = $('#exAll'); if (ex) ex.closest('label').hidden = !canDel();
   setItems(S.items.filter((i) => !i.local)); renderStore();
 }
-$('#roomBtn').onclick = () => { applySettings(); closeSide(); $('#roomDlg').showModal(); };
+const rp = $('#roomDlg');
+function openRoomPanel() { applySettings(); closeSide(); rp.classList.add('open'); rp.setAttribute('aria-hidden', 'false'); document.body.classList.add('rp-open'); }
+function closeRoomPanel() { rp.classList.remove('open'); rp.setAttribute('aria-hidden', 'true'); document.body.classList.remove('rp-open'); }
+$('#roomBtn').onclick = openRoomPanel;
+$('#rdX').onclick = $('#rdDone').onclick = $('#rpScrim').onclick = closeRoomPanel;
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && rp.classList.contains('open')) closeRoomPanel(); });
 const pushSettings = () => S.ws?.readyState === 1 && S.ws.send(JSON.stringify({ t: 'set', s: { autoReturn: $('#rsReturn').checked, allowDelete: $('#rsDelete').checked, allowJoin: $('#rsJoin').checked, approval: $('#rsApprove').checked } }));
 ['#rsReturn', '#rsDelete', '#rsJoin', '#rsApprove'].forEach((id) => ($(id).onchange = pushSettings));
-$('#rdClose').onclick = () => { if (confirm('ოთახი ყველასთვის დაიხურება და ფაილები წაიშლება. გაგრძელება?')) { $('#roomDlg').close(); S.ws?.send(JSON.stringify({ t: 'close' })); } };
+$('#rdClose').onclick = () => { if (confirm('ოთახი ყველასთვის დაიხურება და ფაილები წაიშლება. გაგრძელება?')) { closeRoomPanel(); S.ws?.send(JSON.stringify({ t: 'close' })); } };
 
 /* ---------------- a new member: waving hand ---------------- */
 function playWave() {

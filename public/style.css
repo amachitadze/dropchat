@@ -565,3 +565,40 @@ dialog.roomdlg { width: min(400px, calc(100% - 28px)); padding: 22px 20px 18px; 
 .ask button { height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); font-size: 13.5px; }
 .ask .yes { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .qrwrap { margin-bottom: 22px; }
+
+/* ---- room settings: slides in from the left ---- */
+#roomDlg { position: fixed; z-index: 45; left: 0; top: 0; bottom: 0; width: min(400px, 100vw); display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); box-shadow: var(--shadow-2); padding: calc(18px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom)); transform: translateX(-104%); visibility: hidden; transition: transform var(--t-med) var(--ease), visibility 0s linear var(--t-med); overflow-y: auto; }
+#roomDlg.open { transform: none; visibility: visible; transition: transform var(--t-med) var(--ease), visibility 0s; }
+#rpScrim { position: fixed; inset: 0; z-index: 44; background: rgba(0,0,0,.28); opacity: 0; pointer-events: none; transition: opacity var(--t-med); }
+body.rp-open #rpScrim { opacity: 1; pointer-events: auto; }
+#roomDlg .rd-head { margin-bottom: 16px; }
+#roomDlg .rd-tt { flex: 1; min-width: 0; }
+#roomDlg .rd-x { flex: none; }
+#roomDlg .rd-foot { margin-top: auto; padding-top: 6px; }
+#roomDlg .rd-note { margin-bottom: 12px; }
+/* ---- chat: messenger bubbles ---- */
+.feed { gap: 3px; }
+.card { width: fit-content; max-width: min(78%, 560px); padding: 7px 12px 6px; border-radius: 18px; position: relative; animation: bubble .26s var(--ease, ease-out) both; }
+@keyframes bubble { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.card.theirs { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 5px; margin-top: 5px; }
+.card.mine { align-self: flex-end; background: var(--primary); color: var(--on-primary); border: 1px solid var(--primary); border-bottom-right-radius: 5px; margin-top: 5px; }
+.card .who { font-size: 12.5px; font-weight: 600; margin-bottom: 2px; color: hsl(var(--h, 160) 45% 38%); }
+@media (prefers-color-scheme: dark) { .card .who { color: hsl(var(--h, 160) 55% 66%); } }
+.card .txt { font-size: 15px; line-height: 1.42; }
+.card.mine .txt a { text-decoration-color: color-mix(in srgb, var(--on-primary) 55%, transparent); }
+.card .foot { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 1px; min-height: 18px; }
+.card .tm { font-size: 11px; opacity: .55; white-space: nowrap; }
+.card .acts { display: flex; gap: 0; opacity: 0; transition: opacity .15s; }
+.card:hover .acts, .card:focus-within .acts { opacity: 1; }
+@media (pointer: coarse) { .card .acts { opacity: .8; } }
+.card .acts .icon { width: 24px; height: 24px; color: inherit; }
+.card .acts .icon svg { width: 14px; height: 14px; }
+.card.mine .acts .icon:hover { background: rgba(255,255,255,.16); color: inherit; }
+.card .file { min-width: 210px; max-width: 360px; padding: 2px 0; }
+.card.mine .file .ico { background: color-mix(in srgb, var(--on-primary) 16%, transparent); color: inherit; }
+.card.mine .file .nm span { color: inherit; opacity: .65; }
+.card .thumb { background: transparent; margin: 3px 0; max-height: 300px; }
+.card video.thumb { width: min(380px, 66vw); }
+.card.mine .bar { background: color-mix(in srgb, var(--on-primary) 22%, transparent); }
+.card.mine .bar i { background: var(--on-primary); }
+@media (max-width: 899.98px) { .card { max-width: 86%; } }

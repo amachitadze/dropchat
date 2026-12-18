@@ -174,10 +174,11 @@
 </dialog>
 
 
-<dialog id="roomDlg" class="sheet roomdlg" aria-labelledby="rdTitle">
+<aside id="roomDlg" class="roompanel" aria-labelledby="rdTitle" aria-hidden="true">
   <div class="rd-head">
     <span class="rd-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
-    <div><h2 id="rdTitle">ოთახის პარამეტრები</h2><p class="rd-code">#<span id="rdCode"></span></p></div>
+    <div class="rd-tt"><h2 id="rdTitle">ოთახის პარამეტრები</h2><p class="rd-code">#<span id="rdCode"></span></p></div>
+    <button class="icon rd-x" id="rdX" type="button" aria-label="დახურვა"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="rd-role" id="rdRole"><i></i><span id="rdOwner"></span></div>
   <div class="s-group">
@@ -189,9 +190,10 @@
   <p class="s-sub rd-note" id="rdNote"></p>
   <div class="rd-foot">
     <button class="pill danger" id="rdClose" type="button">ოთახის დახურვა ყველასთვის</button>
-    <button class="pill solid" data-close type="button">მზადაა</button>
+    <button class="pill solid" id="rdDone" type="button">მზადაა</button>
   </div>
-</dialog>
+</aside>
+<div id="rpScrim"></div>
 
 <dialog id="noteDlg" class="sheet" aria-labelledby="ntTitle">
   <h2 id="ntTitle"></h2>
