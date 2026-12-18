@@ -73,7 +73,7 @@ function lanAddresses() {
 const rooms = new Map(); // code -> { peers: Map<id, {ws, name, did}>, items: [], emptyAt }
 const ROOM_RE = /^[a-z0-9]{4,16}$/;
 const room = (code) => {
-  if (!rooms.has(code)) rooms.set(code, { peers: new Map(), items: [], emptyAt: Date.now(), ownerKey: null, dids: new Set(), settings: { autoReturn: true, allowDelete: true, allowJoin: true } });
+  if (!rooms.has(code)) rooms.set(code, { peers: new Map(), items: [], emptyAt: Date.now(), ownerKey: null, dids: new Set(), pending: new Map(), settings: { autoReturn: true, allowDelete: true, allowJoin: true, approval: false } });
   return rooms.get(code);
 };
 const closedRooms = new Map(); // code -> when the owner closed it (remembered a day, so late returners are told why)
@@ -81,6 +81,7 @@ const send = (ws, msg) => ws.readyState === 1 && ws.send(JSON.stringify(msg));
 const broadcast = (r, msg, exceptId) => {
   for (const [id, p] of r.peers) if (id !== exceptId) send(p.ws, msg);
 };
+const broadcastOwner = (r, msg) => { for (const p of r.peers.values()) if (p.owner) send(p.ws, msg); };
 const dropItem = (r, id) => {
   const i = r.items.findIndex((x) => x.id === id);
   if (i < 0) return;
@@ -255,16 +256,31 @@ wss.on('connection', (ws, req) => {
         if (m.back && !rr.settings.autoReturn) return gone('noreturn');
         if (!rr.settings.allowJoin && !rr.dids.has(did)) return gone('locked');
       }
-      code = m.room; r = rr; r.dids.add(did);
-      me = crypto.randomBytes(4).toString('hex');
       const name = cleanName(m.name);
-      r.peers.set(me, { ws, name, did, owner: isOwner });
-      send(ws, {
-        t: 'hello', version: version(), you: me, owner: isOwner, settings: r.settings,
-        peers: [...r.peers].map(([id, p]) => ({ id, name: p.name, owner: p.owner })),
-        items: r.items,
-      });
-      broadcast(r, { t: 'peer+', peer: { id: me, name, owner: isOwner } }, me);
+      const enter = () => {
+        code = m.room; r = rr; const fresh = !r.dids.has(did); r.dids.add(did);
+        me = crypto.randomBytes(4).toString('hex');
+        r.peers.set(me, { ws, name, did, owner: isOwner });
+        send(ws, {
+          t: 'hello', version: version(), you: me, owner: isOwner, settings: r.settings,
+          peers: [...r.peers].map(([id, p]) => ({ id, name: p.name, owner: p.owner })),
+          items: r.items,
+          asks: isOwner ? [...r.pending].map(([id, p]) => ({ id, name: p.name })) : [],
+        });
+        broadcast(r, { t: 'peer+', peer: { id: me, name, owner: isOwner } }, me);
+        if (fresh && r.peers.size > 1) pushItem(r, { id: crypto.randomBytes(8).toString('hex'), kind: 'sys', text: name + ' შემოვიდა', did: '', by: name, at: Date.now() });
+      };
+      if (existed && !isOwner && rr.settings.approval && !rr.dids.has(did)) {
+        // the owner must let a new device in; everyone else never sees the request
+        const pid = crypto.randomBytes(4).toString('hex');
+        const timer = setTimeout(() => { if (rr.pending.delete(pid)) { broadcastOwner(rr, { t: 'ask-', id: pid }); gone('timeout'); } }, 180_000);
+        rr.pending.set(pid, { ws, name, enter, deny: () => gone('denied'), timer });
+        ws.pendingOf = { rr, pid };
+        send(ws, { t: 'wait' });
+        broadcastOwner(rr, { t: 'ask', id: pid, name });
+        return;
+      }
+      enter();
     } else if (!r) {
       return;
     } else if (m.t === 'text') {
@@ -278,8 +294,14 @@ wss.on('connection', (ws, req) => {
       broadcast(r, { t: 'peer~', id: me, name: p.name }, me);
     } else if (m.t === 'set') {
       if (!isOwner) return;
-      for (const k of ['autoReturn', 'allowDelete', 'allowJoin']) if (m.s && typeof m.s[k] === 'boolean') r.settings[k] = m.s[k];
+      for (const k of ['autoReturn', 'allowDelete', 'allowJoin', 'approval']) if (m.s && typeof m.s[k] === 'boolean') r.settings[k] = m.s[k];
       broadcast(r, { t: 'settings', settings: r.settings, by: r.peers.get(me)?.name || '' });
+    } else if (m.t === 'allow') {
+      if (!isOwner) return;
+      const p = r.pending.get(String(m.id)); if (!p) return;
+      r.pending.delete(String(m.id)); clearTimeout(p.timer);
+      broadcastOwner(r, { t: 'ask-', id: String(m.id) });
+      if (m.ok) p.enter(); else p.deny();
     } else if (m.t === 'close') {
       if (!isOwner) return;
       for (const it of [...r.items]) dropItem(r, it.id);
@@ -293,6 +315,7 @@ wss.on('connection', (ws, req) => {
   });
 
   ws.on('close', () => {
+    if (ws.pendingOf) { const { rr, pid } = ws.pendingOf; const p = rr.pending.get(pid); if (p) { clearTimeout(p.timer); rr.pending.delete(pid); broadcastOwner(rr, { t: 'ask-', id: pid }); } }
     if (!r) return;
     r.peers.delete(me);
     if (!r.peers.size) r.emptyAt = Date.now();

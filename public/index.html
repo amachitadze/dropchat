@@ -46,12 +46,12 @@
     <main id="scroll">
       <section id="pair" class="pair">
         <h1>ამავე ოთახში ახალი მოწყობილობის დამატება</h1>
-        <div class="qr scanable" id="qrInline" role="button" tabindex="0" title="დააჭირე და დაასკანირე მეორე მოწყობილობის კოდი"></div>
-        <p class="scanhint" id="scanHint">დააჭირე QR-ს, რომ კამერით დაასკანირო მეორე მოწყობილობა</p>
+        <div class="qrwrap"><div class="qr scanable" id="qrInline" role="button" tabindex="0" title="დააჭირე და დაასკანირე მეორე მოწყობილობის კოდი"></div><button class="flipbtn" id="flipBtn" type="button" title="კამერით დასკანირება" aria-label="კამერით დასკანირება"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a2 2 0 0 1 2-2h2l1.5-2h7L17 7h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z"/><path d="M9.5 13.5a2.5 2.5 0 0 1 4.3-1.7M14.5 13.5a2.5 2.5 0 0 1-4.3 1.7M13.8 10.5v1.4h-1.4M10.2 16.5v-1.4h1.4"/></svg></button></div>
+        
         <p class="lead">ან მეორე მოწყობილობის ბრაუზერში გახსენი ეს მისამართი.<br>ორივე ერთსა და იმავე Wi-Fi-ზე უნდა იყოს.</p>
         <button class="bigurl" id="bigUrl" type="button" title="მისამართის კოპირება"></button>
         <div class="addrs" id="addrChips"></div>
-        <div class="pairstat" id="pairStat" data-s="wait">ელოდება მეორე მოწყობილობას…</div>
+        <div class="pairstat" id="pairStat" data-s="wait"><span class="radar"><i></i><i></i><i></i></span><span id="pairStatTxt">ელოდება მეორე მოწყობილობას</span></div>
         <div class="trouble" id="trouble" hidden>
           <b>ვერ ხედავს?</b>
           <ol>
@@ -183,6 +183,7 @@
   <div class="s-group">
     <label class="s-row"><div><span class="s-title">ავტომატური დაბრუნება</span><span class="s-sub">გადატვირთვის ან დახურვის შემდეგ მოწყობილობა თვითონ დაბრუნდება ოთახში, სანამ ის დახურული არ არის.</span></div><span class="switch"><input type="checkbox" id="rsReturn"><i></i></span></label>
     <label class="s-row"><div><span class="s-title">წაშლა ყველას შეუძლია</span><span class="s-sub">გამორთულის შემთხვევაში ტექსტსა და ფაილს მხოლოდ მფლობელი წაშლის.</span></div><span class="switch"><input type="checkbox" id="rsDelete"><i></i></span></label>
+    <label class="s-row"><div><span class="s-title">ახალი წევრის დადასტურება</span><span class="s-sub">ახალი მოწყობილობა ოთახში შესვლამდე მფლობელს ეკითხება. სხვებს ეს არ ეჩვენებათ.</span></div><span class="switch"><input type="checkbox" id="rsApprove"><i></i></span></label>
     <label class="s-row"><div><span class="s-title">ახალი მოწყობილობები</span><span class="s-sub">გამორთულის შემთხვევაში კოდითაც ვერავინ შემოვა. ვინც უკვე შემოსულია, დაბრუნდება.</span></div><span class="switch"><input type="checkbox" id="rsJoin"><i></i></span></label>
   </div>
   <p class="s-sub rd-note" id="rdNote"></p>
@@ -195,8 +196,11 @@
 <dialog id="noteDlg" class="sheet" aria-labelledby="ntTitle">
   <h2 id="ntTitle"></h2>
   <p class="s-sub" id="ntText"></p>
-  <button class="pill solid wide" data-close type="button">გასაგებია</button>
+  <button class="pill solid wide" id="ntOk" data-close type="button">გასაგებია</button>
 </dialog>
+
+<div id="wave" hidden><span>👋</span></div>
+<div id="askBar" hidden></div>
 
 <dialog id="viewer" class="viewer" aria-label="ნახვა">
   <header><b id="vName"></b><span class="sp"></span><a id="vOpen" target="_blank" rel="noopener" class="pill">ახალ ტაბში</a><button id="vDl" class="pill" type="button">გადმოწერა</button><button id="vX" class="pill solid" type="button">დახურვა</button></header>

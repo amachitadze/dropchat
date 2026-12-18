@@ -52,7 +52,7 @@ let myName = localStorage.getItem('name') || deviceName();
 const rooms = new Map();
 let S;
 const ownKey = (code) => { let k = localStorage.getItem('ok:' + code); if (!k) { k = rand(20); localStorage.setItem('ok:' + code, k); } return k; };
-const mk = (code, back = false) => ({ back, settings: { autoReturn: true, allowDelete: true, allowJoin: true }, owner: false, ownerId: null, code, ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
+const mk = (code, back = false) => ({ back, settings: { autoReturn: true, allowDelete: true, allowJoin: true, approval: false }, asks: [], owner: false, ownerId: null, code, ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
 const saveRooms = () => localStorage.setItem('rooms', JSON.stringify([...rooms.keys()]));
 {
   let codes = [];
@@ -151,6 +151,7 @@ function syncEmpty() { pair.hidden = S.items.length > 0 || pending > 0 || S.peer
 const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 140;
 
 function card(it) {
+  if (it.kind === 'sys') { const c = el('article', 'card sys'); c.id = 'i' + it.id; const m = el('span', 'sysmsg'); m.append(el('b', null, '👋'), document.createTextNode(it.text)); c.append(m); return c; }
   const c = el('article', 'card'); c.id = 'i' + it.id;
   const meta = el('div', 'meta'); meta.append(el('span'));
   meta.firstChild.textContent = `${who(it)} · ${fmtTime(it.at)}`;
@@ -185,6 +186,7 @@ function addItem(it, live = true) {
   S.items.push(it);
   const c = card(it); if (!live) c.style.animation = 'none';
   feed.append(c); syncEmpty(); onItemsChanged();
+  if (it.kind === 'sys') { if (live && it.at > Date.now() - 15000) playWave(); if (stick && chatVisible()) requestAnimationFrame(() => (scroller.scrollTop = scroller.scrollHeight)); return; }
   if (stick && chatVisible()) requestAnimationFrame(() => (scroller.scrollTop = scroller.scrollHeight));
   if (live && it.did !== did) incomingAlert(it);
   persist(it, S.code); autoSave(it);
@@ -431,7 +433,7 @@ function renderPeers() {
   pair.classList.toggle('connected', n > 1);
   pairTick();
   $('#dot').classList.toggle('on', live && n > 1);
-  if (n > 1 && !(S.lastN > 1)) { toast('✓ დაკავშირდა'); tone([523, 659, 988], 0.1); if (typeof stopInlineScan === 'function') stopInlineScan(); }
+  if (n > 1 && !(S.lastN > 1)) { tone([523, 659, 988], 0.1); if (typeof stopInlineScan === 'function') stopInlineScan(); }
   else if (n > (S.lastN || 0) && n > 1) tone([660, 990], 0.08);
   S.lastN = n; syncEmpty();
   $('#meSub').textContent = !live ? 'კავშირი არ არის' : n > 1 ? `ონლაინ · ${n} წევრი` : 'ონლაინ';
@@ -476,17 +478,21 @@ function connect(rm) {
     if (m.t === 'hello') {
       if (m.version !== VERSION && reloadForUpdate()) return;
       rm.me = m.you; rm.peers = new Map(m.peers.map((p) => [p.id, p.name])); rm.back = true;
+      rm.asks = m.asks || []; if (rm === S) drawAsks(); closeWaitNote();
       rm.owner = !!m.owner; rm.settings = m.settings || rm.settings; rm.ownerId = (m.peers.find((p) => p.owner) || {}).id || null;
       if (rm === S) applySettings();
       if (live) { setItems(m.items); renderPeers(); } else rm.items = m.items;
       m.items.forEach((x) => { if (!live) { persist(x, rm.code); autoSave(x); } });
       askOnce();
     } else if (m.t === 'gone') {
-      const why = { closed: ['ოთახი დახურულია', 'მფლობელმა ეს ოთახი ყველასთვის დახურა. ახალ ოთახში გადაგიყვანთ.'], ended: ['სესია დასრულდა', 'ამ ოთახში აღარავინ დარჩა და დრო გავიდა, ამიტომ ის წაიშალა. შეიქმნა ახალი ოთახი.'], noreturn: ['დაბრუნება გამორთულია', 'ოთახის მფლობელმა გამორთო ავტომატური დაბრუნება. შესასვლელად ახალი მოწვევა გჭირდება.'], locked: ['ოთახი ახალ მოწყობილობებს არ იღებს', 'მფლობელმა ახალი მოწყობილობების შემოსვლა გამორთო.'] }[m.why] || ['ოთახი მიუწვდომელია', ''];
+      const why = { closed: ['ოთახი დახურულია', 'მფლობელმა ეს ოთახი ყველასთვის დახურა. ახალ ოთახში გადაგიყვანთ.'], ended: ['სესია დასრულდა', 'ამ ოთახში აღარავინ დარჩა და დრო გავიდა, ამიტომ ის წაიშალა. შეიქმნა ახალი ოთახი.'], denied: ['შესვლა არ დაგიდასტურდა', 'ოთახის მფლობელმა შენი შესვლა არ დაადასტურა.'], timeout: ['პასუხი არ მოვიდა', 'მფლობელმა დროულად არ უპასუხა. სცადე ხელახლა.'], noreturn: ['დაბრუნება გამორთულია', 'ოთახის მფლობელმა გამორთო ავტომატური დაბრუნება. შესასვლელად ახალი მოწვევა გჭირდება.'], locked: ['ოთახი ახალ მოწყობილობებს არ იღებს', 'მფლობელმა ახალი მოწყობილობების შემოსვლა გამორთო.'] }[m.why] || ['ოთახი მიუწვდომელია', ''];
       leaveRoom(rm.code, { wipe: false }); notice(why[0], why[1]);
+    } else if (m.t === 'wait') { notice('ელოდები დადასტურებას', 'ოთახის მფლობელმა უნდა დაადასტუროს შენი შესვლა. ფანჯარა თავისით დაიხურება, როცა შეგიშვებენ.'); $('#ntOk').hidden = true;
+    } else if (m.t === 'ask') { rm.asks.push({ id: m.id, name: m.name }); if (rm === S) drawAsks(); tone([440, 660], 0.1);
+    } else if (m.t === 'ask-') { rm.asks = rm.asks.filter((a) => a.id !== m.id); if (rm === S) drawAsks();
     } else if (m.t === 'settings') {
       const old = rm.settings; rm.settings = m.settings;
-      if (rm === S) { applySettings(); const L = { autoReturn: ['ავტომატური დაბრუნება', 'ჩართო', 'გამორთო'], allowDelete: ['ყველასთვის წაშლა', 'ჩართო', 'გამორთო'], allowJoin: ['ახალი მოწყობილობების შემოსვლა', 'ჩართო', 'გამორთო'] }; for (const k in L) if (old[k] !== m.settings[k]) sysNote(`${m.by || 'მფლობელმა'}: ${L[k][0]} ${m.settings[k] ? L[k][1] : L[k][2]}`); }
+      if (rm === S) { applySettings(); const L = { autoReturn: ['ავტომატური დაბრუნება', 'ჩართო', 'გამორთო'], allowDelete: ['ყველასთვის წაშლა', 'ჩართო', 'გამორთო'], allowJoin: ['ახალი მოწყობილობების შემოსვლა', 'ჩართო', 'გამორთო'], approval: ['ახალი წევრის დადასტურება', 'ჩართო', 'გამორთო'] }; for (const k in L) if (old[k] !== m.settings[k]) sysNote(`${m.by || 'მფლობელმა'}: ${L[k][0]} ${m.settings[k] ? L[k][1] : L[k][2]}`); }
     } else if (m.t === 'peer+') { rm.peers.set(m.peer.id, m.peer.name); if (m.peer.owner) rm.ownerId = m.peer.id; if (live) renderPeers(); }
     else if (m.t === 'peer~') { rm.peers.set(m.id, m.name); if (live) renderPeers(); }
     else if (m.t === 'peer-') { rm.peers.delete(m.id); if (rm.ownerId === m.id) rm.ownerId = null; if (live) renderPeers(); }
@@ -719,9 +725,9 @@ var reachedAgo = null;
 function pairTick() {
   const st = $('#pairStat'), tr = $('#trouble'); if (!st) return;
   const others = [...S.peers].filter(([id]) => id !== S.me).map(([, n]) => n);
-  if (others.length) { st.dataset.s = 'ok'; st.textContent = '✓ დაკავშირდა: ' + others.join(', '); tr.hidden = true; return; }
-  if (reachedAgo != null && reachedAgo < 25000) { st.dataset.s = 'amber'; st.textContent = 'მეორე მოწყობილობამ სერვერს მიაღწია, მაგრამ ოთახში ჯერ არ შესულა. გახსენი ზუსტად ზემოთ ნაჩვენები მისამართი'; tr.hidden = true; return; }
-  st.dataset.s = 'wait'; st.textContent = 'ელოდება მეორე მოწყობილობას…';
+  if (others.length) { st.dataset.s = 'ok'; $('#pairStatTxt').textContent = '✓ დაკავშირდა: ' + others.join(', '); tr.hidden = true; return; }
+  if (reachedAgo != null && reachedAgo < 25000) { st.dataset.s = 'amber'; $('#pairStatTxt').textContent = 'მეორე მოწყობილობამ სერვერს მიაღწია, მაგრამ ოთახში ჯერ არ შესულა. გახსენი ზუსტად ზემოთ ნაჩვენები მისამართი'; tr.hidden = true; return; }
+  st.dataset.s = 'wait'; $('#pairStatTxt').textContent = 'ელოდება მეორე მოწყობილობას';
   tr.hidden = !(onLanHost && Date.now() - pairStart > 30000);
 }
 if (onLanHost) setInterval(async () => {
@@ -748,7 +754,7 @@ function stopInlineScan() {
   const sc = scanning; scanning = null;
   cancelAnimationFrame(sc.raf); sc.stream.getTracks().forEach((t) => t.stop());
   const box = $('#qrInline'); box.classList.remove('scan'); drawQR(); box.classList.remove('flip'); void box.offsetWidth; box.classList.add('flip');
-  $('#scanHint').textContent = 'დააჭირე QR-ს, რომ კამერით დაასკანირო მეორე მოწყობილობა';
+  $('#flipBtn').classList.remove('on'); $('#flipBtn').title = 'კამერით დასკანირება';
 }
 async function toggleInlineScan() {
   if (scanning) return stopInlineScan();
@@ -760,7 +766,7 @@ async function toggleInlineScan() {
   const box = $('#qrInline'), video = el('video'); video.muted = true; video.playsInline = true; video.srcObject = stream;
   box.replaceChildren(video); box.classList.remove('flip'); void box.offsetWidth; box.classList.add('flip', 'scan');
   await video.play().catch(() => {});
-  $('#scanHint').textContent = 'მიმართე კამერა მეორე მოწყობილობის QR-ს. დააჭირე, რომ გაუქმდეს';
+  $('#flipBtn').classList.add('on'); $('#flipBtn').title = 'უკან QR-ზე დაბრუნება';
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
   scanning = { stream, raf: 0 };
   const tick = () => {
@@ -777,7 +783,7 @@ async function toggleInlineScan() {
   };
   tick();
 }
-$('#qrInline').onclick = toggleInlineScan;
+$('#qrInline').onclick = $('#flipBtn').onclick = toggleInlineScan;
 $('#qrInline').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleInlineScan(); } };
 
 /* ---------------- viewer: video, PDF, audio, image ---------------- */
@@ -807,8 +813,8 @@ function sysNote(text) {
 }
 function applySettings() {
   const s = S.settings, own = S.owner;
-  $('#rsReturn').checked = s.autoReturn; $('#rsDelete').checked = s.allowDelete; $('#rsJoin').checked = s.allowJoin;
-  for (const id of ['#rsReturn', '#rsDelete', '#rsJoin']) $(id).disabled = !own;
+  $('#rsReturn').checked = s.autoReturn; $('#rsDelete').checked = s.allowDelete; $('#rsJoin').checked = s.allowJoin; $('#rsApprove').checked = !!s.approval;
+  for (const id of ['#rsReturn', '#rsDelete', '#rsJoin', '#rsApprove']) $(id).disabled = !own;
   const on = S.ownerId && S.peers.get(S.ownerId);
   $('#rdCode').textContent = S.code; $('#rdRole').classList.toggle('own', own);
   $('#rdOwner').textContent = own ? 'შენ ხარ მფლობელი: პარამეტრებს შენ ცვლი' : 'მფლობელი: ' + (on || 'ახლა ოთახში არ არის') + '. პარამეტრებს მხოლოდ ის ცვლის';
@@ -818,6 +824,25 @@ function applySettings() {
   setItems(S.items.filter((i) => !i.local)); renderStore();
 }
 $('#roomBtn').onclick = () => { applySettings(); closeSide(); $('#roomDlg').showModal(); };
-const pushSettings = () => S.ws?.readyState === 1 && S.ws.send(JSON.stringify({ t: 'set', s: { autoReturn: $('#rsReturn').checked, allowDelete: $('#rsDelete').checked, allowJoin: $('#rsJoin').checked } }));
-['#rsReturn', '#rsDelete', '#rsJoin'].forEach((id) => ($(id).onchange = pushSettings));
+const pushSettings = () => S.ws?.readyState === 1 && S.ws.send(JSON.stringify({ t: 'set', s: { autoReturn: $('#rsReturn').checked, allowDelete: $('#rsDelete').checked, allowJoin: $('#rsJoin').checked, approval: $('#rsApprove').checked } }));
+['#rsReturn', '#rsDelete', '#rsJoin', '#rsApprove'].forEach((id) => ($(id).onchange = pushSettings));
 $('#rdClose').onclick = () => { if (confirm('ოთახი ყველასთვის დაიხურება და ფაილები წაიშლება. გაგრძელება?')) { $('#roomDlg').close(); S.ws?.send(JSON.stringify({ t: 'close' })); } };
+
+/* ---------------- a new member: waving hand ---------------- */
+function playWave() {
+  const w = $('#wave'); w.hidden = false; const s = w.firstElementChild; s.style.animation = 'none'; void s.offsetWidth; s.style.animation = '';
+  clearTimeout(playWave.t); playWave.t = setTimeout(() => (w.hidden = true), 1750);
+}
+/* ---------------- owner: approve a new device ---------------- */
+function drawAsks() {
+  const bar = $('#askBar'); bar.replaceChildren();
+  for (const a of S.asks || []) {
+    const d = el('div', 'ask'), t = el('span'); t.append(el('b', null, ''), document.createTextNode(' ითხოვს ოთახში შესვლას')); t.firstChild.textContent = a.name;
+    const no = el('button', null, 'უარი'), yes = el('button', 'yes', 'დაშვება');
+    no.onclick = () => answerAsk(a.id, false); yes.onclick = () => answerAsk(a.id, true);
+    d.append(t, no, yes); bar.append(d);
+  }
+  bar.hidden = !bar.children.length;
+}
+function answerAsk(id, ok) { S.ws?.send(JSON.stringify({ t: 'allow', id, ok })); S.asks = S.asks.filter((a) => a.id !== id); drawAsks(); }
+function closeWaitNote() { if ($('#noteDlg').open && $('#ntOk').hidden) $('#noteDlg').close(); $('#ntOk').hidden = false; }
