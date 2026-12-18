@@ -50,6 +50,7 @@
         <div class="manual">
           <span class="muted">ან ჩაწერე ეს კოდი მეორე მოწყობილობაზე</span>
           <button class="chars" id="codeInlineBtn" type="button" title="კოდის კოპირება" aria-label="კოდის კოპირება"><span id="codeInline"></span></button>
+          <button class="pill renew" id="renewInline" type="button">კოდის განახლება</button>
           <form id="join2" class="join">
             <input id="joinInput2" placeholder="კოდი გაქვს? შეიყვანე აქ" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="ოთახის კოდი">
             <button type="submit">შესვლა</button>
@@ -127,9 +128,11 @@
   <div class="codebox">
     <span class="muted">ოთახის კოდი</span>
     <button class="chars" id="codeBtn" type="button" title="კოდის კოპირება" aria-label="კოდის კოპირება"><span id="code"></span></button>
+    <button class="pill renew" id="renewBtn" type="button" title="ახალი კოდის შექმნა">კოდის განახლება</button>
   </div>
   <div class="linkrow">
     <button class="url" id="urlBtn" type="button" title="ბმულის კოპირება"></button>
+    <button class="icon" id="nextAddr" type="button" aria-label="სხვა ქსელური მისამართი" title="სხვა ქსელური მისამართი" hidden></button>
     <button class="icon" id="copyUrl" type="button" aria-label="ბმულის კოპირება" title="კოპირება"></button>
     <button class="icon" id="shareUrl" type="button" aria-label="გაზიარება" title="გაზიარება" hidden></button>
   </div>

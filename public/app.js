@@ -19,12 +19,13 @@ const I = {
   menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   panel: svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/>'),
+  refresh: svg('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'),
   qr: svg('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3M20 14v.01M14 20h.01M17 20h3v-3"/>'),
   gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
 };
 $('#icQr').innerHTML = I.qr; $('#chQr').innerHTML = I.qr;
 $('#setBtn').innerHTML = I.gear;
-$('#menuBtn').innerHTML = I.menu; $('#addRoomBtn').innerHTML = I.plus; $('#spClose').innerHTML = I.x;
+$('#menuBtn').innerHTML = I.menu; $('#nextAddr').innerHTML = I.refresh; $('#addRoomBtn').innerHTML = I.plus; $('#spClose').innerHTML = I.x;
 $('#storeToggle').insertAdjacentHTML('afterbegin', I.panel); $('#storeBack').innerHTML = I.x;
 $('#attach').innerHTML = I.clip;
 $('#icExit').innerHTML = I.exit; $('#exIc').innerHTML = I.exit;
@@ -593,16 +594,26 @@ addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => { e.preventDefault(); depth = 0; drop.classList.remove('on'); if (e.dataTransfer?.files.length) uploadAll(e.dataTransfer.files); });
 
 /* ---------------- QR / pairing ---------------- */
+let lanList = null, lanIdx = 0;
 async function shareUrl() {
   let base = location.origin;
   if (/^(localhost|127\.|\[::1\])/.test(location.hostname)) {
     try {
-      const info = await (await fetch('/api/info', { cache: 'no-store' })).json();
-      if (info.addresses[0]) base = `${location.protocol}//${info.addresses[0]}:${location.port || info.port}`;
+      if (!lanList) { const info = await (await fetch('/api/info', { cache: 'no-store' })).json(); lanList = { a: info.addresses, port: location.port || info.port }; }
+      if (lanList.a.length) base = `${location.protocol}//${lanList.a[lanIdx % lanList.a.length]}:${lanList.port}`;
+      $('#nextAddr').hidden = lanList.a.length < 2;
     } catch {}
   }
   return `${base}/chat#${S.code}`;
 }
+$('#nextAddr').onclick = () => { lanIdx++; drawQR(); toast('ბმული შეიცვალა: სცადე ეს მისამართი ტელეფონზე'); };
+// New code on demand: leave this room (copies stay) and start a fresh one, so the old code no longer leads to this chat
+$('#renewBtn').onclick = $('#renewInline').onclick = async () => {
+  if ($('#dlg').open) $('#dlg').close();
+  const old = S.code, n = rand(6), nr = mk(n); rooms.set(n, nr); connect(nr);
+  await leaveRoom(old, { wipe: false }); activate(n);
+  toast('ახალი კოდი: ' + n);
+};
 async function drawQR() {
   const url = await shareUrl();
   const svgText = await (await fetch('/qr.svg?t=' + encodeURIComponent(url), { cache: 'no-store' })).text();
@@ -617,7 +628,10 @@ $('#qrBtn').onclick = $('#chQr').onclick = () => { closeSide(); $('#dlg').showMo
 $('#addRoomBtn').onclick = () => { closeSide(); const d = $('#dlg'); d.querySelector('.more').open = true; d.showModal(); $('#joinInput').focus(); };
 for (const [form, field] of [['#join', '#joinInput'], ['#join2', '#joinInput2']]) $(form).addEventListener('submit', (e) => {
   e.preventDefault();
-  const code = clean($(field).value);
+  const raw = $(field).value.trim();
+  // a whole link (http://192.168.x.x:3000/chat#code) works too: it opens the computer that owns the room
+  if (/^https?:\/\//i.test(raw)) { try { const u = new URL(raw); if (u.origin !== location.origin) return void (location.href = u.href); } catch {} }
+  const code = clean(raw.includes('#') ? raw.split('#').pop() : raw);
   if (code.length < 4) return toast('კოდი მოკლეა');
   $(field).value = ''; if ($('#dlg').open) $('#dlg').close(); addRoom(code);
 });

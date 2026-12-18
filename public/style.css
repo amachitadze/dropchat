@@ -441,3 +441,7 @@ html.embed .page-body { padding-top: 0; }
 
 /* text fields sit inside their own pill/field: no extra ring around the bare input */
 input:focus-visible, textarea:focus-visible { outline: 0; }
+
+.pill.renew { margin-top: 8px; }
+.codebox .renew { justify-self: center; }
+.manual .renew { margin: 4px auto 0; }

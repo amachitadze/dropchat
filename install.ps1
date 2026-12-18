@@ -59,7 +59,27 @@ catch { Write-Host "Libraries were not installed ($($_.Exception.Message)). They
 finally { Pop-Location }
 }
 
+# make Explorer notice the new shortcuts right away (otherwise they can stay invisible until F5)
+try {
+  Add-Type -Namespace Win32 -Name Shell -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, int f, System.IntPtr a, System.IntPtr b);'
+  [Win32.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+} catch {}
+
+if (-not $env:DROP_NOFIREWALL -and -not $env:DROP_SHORTCUT_ONLY) {
+  Step 'Windows Firewall'
+  Write-Host 'Phones and other computers can only reach drop if Windows Firewall allows it on your home (Private) network.'
+  $ans = Read-Host 'Allow it now? Windows will ask for administrator approval once. [Y/n]'
+  if ($ans -eq '' -or $ans -match '^[yY]') {
+    try {
+      Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-Command','netsh advfirewall firewall delete rule name="drop" | Out-Null; netsh advfirewall firewall add rule name="drop" dir=in action=allow protocol=TCP localport=3000 profile=private,domain | Out-Null'
+      Write-Host '  firewall rule added (TCP 3000, private networks)'
+    } catch { Write-Host '  skipped (administrator approval was not given)' -ForegroundColor Yellow }
+  }
+}
+
 Write-Host "`nDone." -ForegroundColor Green
 Write-Host 'Next time: open "drop" from the Start menu or the desktop icon. (Right-click it to pin it to Start or the taskbar.)'
-Write-Host 'If Windows Firewall asks, allow Node.js on PRIVATE networks, so phones can connect.'
-if (-not $env:DROP_NOSTART) { Start-Process -FilePath (Join-Path $dir 'start.bat') -WorkingDirectory $dir }
+Write-Host 'If your Wi-Fi is marked "Public" in Windows (Settings > Network > Wi-Fi > your network), switch it to "Private", or phones cannot connect.'
+if (-not $env:DROP_NOSTART) {
+  $desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'drop.lnk'
+  if (Test-Path $desk) { Start-Process explorer.exe -ArgumentList "/select,`"$desk`"" } Start-Process -FilePath (Join-Path $dir 'start.bat') -WorkingDirectory $dir }
