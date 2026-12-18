@@ -516,3 +516,7 @@ dialog.roomdlg { width: min(400px, calc(100% - 28px)); padding: 22px 20px 18px; 
 .rd-foot .solid { margin-left: auto; padding: 0 22px; }
 .roomdlg .s-row:has(input:disabled) .s-title { opacity: .8; }
 .rd-foot .pill.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+
+.pair h1 { font-size: 18px; line-height: 1.3; margin: 0 auto 18px; max-width: 320px; text-wrap: balance; }
+.pair .scanhint { margin: 10px 0 18px; }
+.pairstat { width: fit-content; max-width: 100%; }

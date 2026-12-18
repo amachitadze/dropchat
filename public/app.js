@@ -734,7 +734,7 @@ if (onLanHost) setInterval(async () => {
 if (!onLanHost) {
   document.querySelector('#pair .lead').textContent = 'ან ჩაწერე ეს კოდი მეორე მოწყობილობაზე.';
   $('#bigUrl').hidden = true; $('#addrChips').hidden = true; $('#joinHint').hidden = true;
-  document.querySelector('#pair .manual > .muted').textContent = 'ოთახის კოდი';
+  document.querySelector('#pair .codewrap .muted').textContent = 'ოთახის კოდი';
 }
 
 /* ---------------- tap the QR: it flips into a camera that reads the other device's code ---------------- */
