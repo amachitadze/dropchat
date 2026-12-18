@@ -463,10 +463,11 @@ function addRoom(code) {
   if (!rooms.has(code)) { const rm = mk(code); rooms.set(code, rm); saveRooms(); connect(rm); }
   activate(code);
 }
-async function leaveRoom(code, { wipe = true, all = false } = {}) {
+async function leaveRoom(code, { wipe = true, all = false, delMine = false } = {}) {
   const rm = rooms.get(code); if (!rm) return;
-  if (all && rm.ws?.readyState === 1) rm.items.filter((i) => !i.local).forEach((i) => rm.ws.send(JSON.stringify({ t: 'del', id: i.id })));
-  if (all) await new Promise((r) => setTimeout(r, 250)); // let the delete messages leave before the socket closes
+  const kill = all ? (i) => !i.local : delMine ? (i) => !i.local && i.did === did : null;
+  if (kill && rm.ws?.readyState === 1) rm.items.filter(kill).forEach((i) => rm.ws.send(JSON.stringify({ t: 'del', id: i.id })));
+  if (kill) await new Promise((r) => setTimeout(r, 250)); // let the delete messages leave before the socket closes
   rm.gone = true; clearTimeout(rm.timer); try { rm.ws?.close(); } catch {}
   rooms.delete(code);
   const mine = wipe ? localItems.filter((i) => i.room === code) : [];
@@ -493,7 +494,7 @@ function connect(rm) {
       if (rm === S) applySettings();
       if (live) { setItems(m.items); renderPeers(); } else rm.items = m.items;
       m.items.forEach((x) => { if (!live) { persist(x, rm.code); autoSave(x); } });
-      askOnce();
+      askOnce(rm);
     } else if (m.t === 'gone') {
       const why = { closed: ['ოთახი დახურულია', 'მფლობელმა ეს ოთახი ყველასთვის დახურა. ახალ ოთახში გადაგიყვანთ.'], ended: ['სესია დასრულდა', 'ამ ოთახში აღარავინ დარჩა და დრო გავიდა, ამიტომ ის წაიშალა. შეიქმნა ახალი ოთახი.'], denied: ['შესვლა არ დაგიდასტურდა', 'ოთახის მფლობელმა შენი შესვლა არ დაადასტურა.'], timeout: ['პასუხი არ მოვიდა', 'მფლობელმა დროულად არ უპასუხა. სცადე ხელახლა.'], noreturn: ['დაბრუნება გამორთულია', 'ოთახის მფლობელმა გამორთო ავტომატური დაბრუნება. შესასვლელად ახალი მოწვევა გჭირდება.'], locked: ['ოთახი ახალ მოწყობილობებს არ იღებს', 'მფლობელმა ახალი მოწყობილობების შემოსვლა გამორთო.'] }[m.why] || ['ოთახი მიუწვდომელია', ''];
       leaveRoom(rm.code, { wipe: false }); notice(why[0], why[1]);
@@ -546,15 +547,15 @@ sessionStorage.setItem('alive', '1');
 const returning = localStorage.getItem('seen') === '1';
 localStorage.setItem('seen', '1');
 let asked = false;
-function askOnce() {
+function askOnce(rm) {
   if (asked) return; asked = true;
-  if (!freshSession || !returning || localStorage.getItem('askClear') === '0') return;
+  if (!freshSession || !returning || !rm || !rm.back) return;
   setTimeout(() => {
-    const ids = new Set([...rooms.values()].flatMap((r) => r.items.map((i) => i.id)).concat(localItems.map((i) => i.id)));
-    if (!ids.size) return;
-    $('#wipeCount').textContent = ids.size;
+    if (rm !== S) return;
+    const n = rm.peers.size, files = rm.items.filter((x) => x.kind === 'file').length, msgs = rm.items.filter((x) => x.kind === 'text').length;
+    $('#backText').textContent = '#' + rm.code + ' · ' + (n > 1 ? n + ' წევრი ოთახშია' : 'ოთახში ახლა მარტო ხარ') + (msgs + files ? ' · ' + msgs + ' შეტყობინება, ' + files + ' ფაილი' : '');
     $('#wipeDlg').showModal();
-  }, 700);
+  }, 500);
 }
 async function wipeEverywhere() { // delete for all devices in my rooms, plus my local copies
   for (const rm of rooms.values()) if (rm.ws?.readyState === 1) rm.items.filter((i) => !i.local).forEach((i) => rm.ws.send(JSON.stringify({ t: 'del', id: i.id })));
@@ -568,8 +569,8 @@ async function startOver() { // leave every old room, start on a fresh code; oth
   for (const code of [...rooms.keys()]) if (code !== n) await leaveRoom(code);
   localItems = []; savedIds.clear(); activate(n);
 }
-$('#wipeAll').onclick = async () => { $('#wipeDlg').close(); await wipeEverywhere(); toast('ყველაფერი წაიშალა'); };
-$('#wipeMine').onclick = async () => { $('#wipeDlg').close(); await startOver(); toast('ახალი სესია'); };
+$('#backGo').onclick = () => $('#wipeDlg').close();
+$('#backLeave').onclick = () => { $('#wipeDlg').close(); $('#exitBtn').click(); };
 
 /* ---------------- sending ---------------- */
 const input = $('#input'), send = $('#send');
@@ -685,13 +686,13 @@ for (const [form, field] of [['#join', '#joinInput'], ['#join2', '#joinInput2']]
 });
 $('#newRoom').onclick = () => { $('#dlg').close(); addRoom(rand(6)); };
 // close-session dialog
-$('#exitBtn').onclick = () => { $('#exCode').textContent = S.code; $('#exWipe').checked = true; $('#exAll').checked = false; $('#exitDlg').showModal(); };
-$('#exAll').onchange = (e) => { if (e.target.checked) $('#exWipe').checked = true; };
+$('#exitBtn').onclick = () => { $('#exCode').textContent = S.code; $('#exWipe').checked = true; $('#exAll').checked = false; $('#exMine').checked = false; $('#exitDlg').showModal(); };
+$('#exAll').onchange = (e) => { if (e.target.checked) { $('#exWipe').checked = true; $('#exMine').checked = true; } };
 $('#exWipe').onchange = (e) => { if (!e.target.checked) $('#exAll').checked = false; };
 $('#exOk').onclick = async () => {
-  const wipe = $('#exWipe').checked, all = $('#exAll').checked;
-  $('#exitDlg').close(); await leaveRoom(S.code, { wipe, all });
-  toast(all ? 'სესია დაიხურა, ყველაფერი წაიშალა' : wipe ? 'სესია დაიხურა, ასლები წაიშალა' : 'სესია დაიხურა');
+  const wipe = $('#exWipe').checked, all = $('#exAll').checked, mine = $('#exMine').checked;
+  $('#exitDlg').close(); await leaveRoom(S.code, { wipe, all, delMine: mine });
+  toast(all ? 'სესია დაიხურა, ყველაფერი წაიშალა' : mine ? 'სესია დაიხურა, შენი შეტყობინებები წაიშალა' : wipe ? 'სესია დაიხურა, ასლები წაიშალა' : 'სესია დაიხურა');
 };
 
 
@@ -861,3 +862,14 @@ function drawAsks() {
 }
 function answerAsk(id, ok) { S.ws?.send(JSON.stringify({ t: 'allow', id, ok })); S.asks = S.asks.filter((a) => a.id !== id); drawAsks(); }
 function closeWaitNote() { if ($('#noteDlg').open && $('#ntOk').hidden) $('#noteDlg').close(); $('#ntOk').hidden = false; }
+
+/* ---------------- phones: keep the composer on screen when the keyboard opens or the browser bar moves ---------------- */
+(function () {
+  const vv = window.visualViewport; if (!vv) return;
+  const sync = () => { document.documentElement.style.setProperty('--vvh', Math.round(vv.height) + 'px'); if (vv.offsetTop) scrollTo(0, 0); };
+  vv.addEventListener('resize', sync); vv.addEventListener('scroll', sync);
+  addEventListener('pageshow', sync); addEventListener('orientationchange', () => setTimeout(sync, 250));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  document.addEventListener('focusin', () => setTimeout(sync, 300));
+  sync();
+})();
