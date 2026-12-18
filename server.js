@@ -110,9 +110,11 @@ const fileIndex = new Map(); // id -> { room, name, type, size }
 /* ---------- http ---------- */
 const noStore = { 'Cache-Control': 'no-store, max-age=0' };
 
+let lastRemote = 0; // when a request last arrived from another device (only the time is kept, never the address)
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
+  { const ra = String(req.socket.remoteAddress || ''); if (ra && !/^(::1|127\.|::ffff:127\.)/.test(ra) && p !== '/api/info') lastRemote = Date.now(); }
 
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
 
@@ -120,7 +122,7 @@ async function handle(req, res) {
     // LAN addresses are only useful (and only shared) when the page is opened on this very computer
     const local = /^(localhost|127\.|\[::1\])/.test(String(req.headers.host || ''));
     res.writeHead(200, { 'Content-Type': 'application/json', ...noStore });
-    return res.end(JSON.stringify({ version: version(), addresses: local ? lanAddresses() : [], port: PORT }));
+    return res.end(JSON.stringify({ version: version(), addresses: local ? lanAddresses() : [], port: PORT, reachedAgo: local && lastRemote ? Date.now() - lastRemote : null }));
   }
 
   if (p === '/qr.svg') {
@@ -226,6 +228,7 @@ const server = useTls
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 * 1024 });
 
 wss.on('connection', (ws, req) => {
+  { const ra = String(req.socket.remoteAddress || ''); if (ra && !/^(::1|127\.|::ffff:127\.)/.test(ra)) lastRemote = Date.now(); }
   let r = null, code = null, me = null;
   const ip = ipOf(req);
   ws.isAlive = true;

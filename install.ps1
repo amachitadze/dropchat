@@ -59,6 +59,12 @@ catch { Write-Host "Libraries were not installed ($($_.Exception.Message)). They
 finally { Pop-Location }
 }
 
+$deskDir = [Environment]::GetFolderPath('Desktop')
+Write-Host "  Desktop folder: $deskDir"
+if (-not $env:DROP_NOSHORTCUT -and -not (Test-Path (Join-Path $deskDir 'drop.lnk'))) {
+  try { Set-Content (Join-Path $deskDir 'drop.cmd') ('@start "" /min "' + (Join-Path $dir 'start.bat') + '"') -Encoding ASCII; Write-Host "  fallback launcher: $(Join-Path $deskDir 'drop.cmd')" } catch {}
+}
+
 # make Explorer notice the new shortcuts right away (otherwise they can stay invisible until F5)
 try {
   Add-Type -Namespace Win32 -Name Shell -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, int f, System.IntPtr a, System.IntPtr b);'
@@ -67,19 +73,21 @@ try {
 
 if (-not $env:DROP_NOFIREWALL -and -not $env:DROP_SHORTCUT_ONLY) {
   Step 'Windows Firewall'
-  Write-Host 'Phones and other computers can only reach drop if Windows Firewall allows it on your home (Private) network.'
+  Write-Host 'Phones and other computers can only reach drop if Windows Firewall allows Node.js to receive connections (ports 3000-3010).'
+  Write-Host 'The rule covers Private AND Public Wi-Fi profiles, because Windows marks most home Wi-Fi as Public by default.'
   $ans = Read-Host 'Allow it now? Windows will ask for administrator approval once. [Y/n]'
   if ($ans -eq '' -or $ans -match '^[yY]') {
     try {
-      Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-Command','netsh advfirewall firewall delete rule name="drop" | Out-Null; netsh advfirewall firewall add rule name="drop" dir=in action=allow protocol=TCP localport=3000 profile=private,domain | Out-Null'
-      Write-Host '  firewall rule added (TCP 3000, private networks)'
+      Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-Command','netsh advfirewall firewall delete rule name="drop" | Out-Null; netsh advfirewall firewall add rule name="drop" dir=in action=allow protocol=TCP localport=3000-3010 profile=any | Out-Null'
+      Write-Host '  firewall rule added (TCP 3000-3010)'
     } catch { Write-Host '  skipped (administrator approval was not given)' -ForegroundColor Yellow }
   }
 }
 
 Write-Host "`nDone." -ForegroundColor Green
 Write-Host 'Next time: open "drop" from the Start menu or the desktop icon. (Right-click it to pin it to Start or the taskbar.)'
-Write-Host 'If your Wi-Fi is marked "Public" in Windows (Settings > Network > Wi-Fi > your network), switch it to "Private", or phones cannot connect.'
+Write-Host 'If a phone still cannot open the address: a guest Wi-Fi or router "AP isolation" blocks devices from each other. Try the Windows Mobile hotspot.'
+$desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'drop.lnk'
+if (Test-Path $desk) { Write-Host "Shortcut is here: $desk"; Start-Process explorer.exe -ArgumentList "/select,`"$desk`"" }
 if (-not $env:DROP_NOSTART) {
-  $desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'drop.lnk'
-  if (Test-Path $desk) { Start-Process explorer.exe -ArgumentList "/select,`"$desk`"" } Start-Process -FilePath (Join-Path $dir 'start.bat') -WorkingDirectory $dir }
+  Start-Process -FilePath (Join-Path $dir 'start.bat') -WorkingDirectory $dir }

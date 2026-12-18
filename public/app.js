@@ -417,10 +417,12 @@ function renderRooms() {
 }
 function renderPeers() {
   const live = !!S.ws && S.ws.readyState === 1, n = S.peers.size;
+  pair.classList.toggle('connected', n > 1);
+  pairTick();
   $('#dot').classList.toggle('on', live && n > 1);
   $('#meSub').textContent = !live ? 'კავშირი არ არის' : n > 1 ? `ონლაინ · ${n} წევრი` : 'ონლაინ';
   $('#chTitle').textContent = '# ' + S.code;
-  $('#chSub').textContent = !live ? 'კავშირი არ არის · ვცდილობთ თავიდან…' : n > 1 ? [...S.peers].filter(([id]) => id !== S.me).map(([, x]) => x).join(', ') : 'ელოდება სხვა მოწყობილობებს';
+  $('#chSub').textContent = !live ? ('კავშირი არ არის · ვცდილობთ თავიდან…' + (S.failAt && Date.now() - S.failAt > 8000 ? ' სერვერამდე ვერ აღწევს: შეამოწმე, რომ ორივე მოწყობილობა ერთ Wi-Fi-ზეა' : '')) : n > 1 ? [...S.peers].filter(([id]) => id !== S.me).map(([, x]) => x).join(', ') : 'ელოდება სხვა მოწყობილობებს';
   renderRooms();
 }
 function activate(code) {
@@ -454,11 +456,11 @@ function connect(rm) {
   clearTimeout(rm.timer);
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   const w = (rm.ws = new WebSocket(`${proto}://${location.host}/ws`));
-  w.onopen = () => { rm.retry = 0; w.send(JSON.stringify({ t: 'join', room: rm.code, did, name: myName })); };
+  w.onopen = () => { rm.retry = 0; rm.failAt = 0; w.send(JSON.stringify({ t: 'join', room: rm.code, did, name: myName })); };
   w.onmessage = (e) => {
     const m = JSON.parse(e.data), live = rm === S;
     if (m.t === 'hello') {
-      if (m.version !== VERSION) return reloadForUpdate();
+      if (m.version !== VERSION && reloadForUpdate()) return;
       rm.me = m.you; rm.peers = new Map(m.peers.map((p) => [p.id, p.name]));
       if (live) { setItems(m.items); renderPeers(); } else rm.items = m.items;
       m.items.forEach((x) => { if (!live) { persist(x, rm.code); autoSave(x); } });
@@ -475,6 +477,7 @@ function connect(rm) {
     else if (m.t === 'del') { if (live) delItem(m.id); else rm.items = rm.items.filter((x) => x.id !== m.id); }
   };
   w.onclose = () => {
+    rm.failAt ||= Date.now();
     if (rm.gone || rm.ws !== w) return;
     if (rm === S) renderPeers();
     rm.timer = setTimeout(() => connect(rm), Math.min(4000, 400 * 2 ** rm.retry++));
@@ -485,9 +488,10 @@ function connect(rm) {
 const reviveAll = () => rooms.forEach((rm) => { if (!rm.ws || rm.ws.readyState > 1) { rm.retry = 0; connect(rm); } });
 function reloadForUpdate() {
   const last = Number(sessionStorage.getItem('upd') || 0);
-  if (Date.now() - last < 15000) return;
+  if (Date.now() - last < 15000) return false;
   sessionStorage.setItem('upd', Date.now());
   location.reload();
+  return true;
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
@@ -618,7 +622,11 @@ async function drawQR() {
   const url = await shareUrl();
   const svgText = await (await fetch('/qr.svg?t=' + encodeURIComponent(url), { cache: 'no-store' })).text();
   $('#qrInline').innerHTML = svgText; $('#qrDlg').innerHTML = svgText;
-  $('#urlBtn').textContent = url.replace(/^https?:\/\//, ''); $('#urlBtn').onclick = $('#copyUrl').onclick = () => copy(url);
+  const short = url.replace(/^https?:\/\//, '');
+  $('#bigUrl').textContent = short; $('#bigUrl').onclick = () => copy(url).then(() => toast('მისამართი დაკოპირდა'));
+  const chips = $('#addrChips'); chips.replaceChildren();
+  if (lanList && lanList.a.length > 1) lanList.a.forEach((a, i) => { const b = el('button', i === lanIdx % lanList.a.length ? 'on' : ''); b.type = 'button'; b.textContent = a; b.onclick = () => { lanIdx = i; drawQR(); }; chips.append(b); });
+  $('#urlBtn').textContent = short; $('#urlBtn').onclick = $('#copyUrl').onclick = () => copy(url);
   $('#code').replaceChildren(...[...S.code].map((ch) => el('b', null, ch)));
   $('#codeBtn').onclick = $('#codeInlineBtn').onclick = () => copy(S.code);
   $('#codeInline').replaceChildren(...[...S.code].map((ch) => el('b', null, ch)));
@@ -633,7 +641,9 @@ for (const [form, field] of [['#join', '#joinInput'], ['#join2', '#joinInput2']]
   if (/^https?:\/\//i.test(raw)) { try { const u = new URL(raw); if (u.origin !== location.origin) return void (location.href = u.href); } catch {} }
   const code = clean(raw.includes('#') ? raw.split('#').pop() : raw);
   if (code.length < 4) return toast('კოდი მოკლეა');
-  $(field).value = ''; if ($('#dlg').open) $('#dlg').close(); addRoom(code);
+  $(field).value = ''; if ($('#dlg').open) $('#dlg').close();
+  if (/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)) toast('ოთახი შეიქმნა მხოლოდ ამ კომპიუტერზე. მეორე მოწყობილობაზე გახსენი ზემოთ ნაჩვენები მისამართი');
+  addRoom(code);
 });
 $('#newRoom').onclick = () => { $('#dlg').close(); addRoom(rand(6)); };
 // close-session dialog
@@ -676,4 +686,24 @@ if ('serviceWorker' in navigator) {
 paintMe(); setTab('chat');
 drawQR();
 renderRooms();
-loadLocal().then(() => { setItems([]); rooms.forEach(connect); });
+Promise.race([loadLocal().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]).then(() => { setItems([]); rooms.forEach(connect); });
+setInterval(() => { if (!(S.ws && S.ws.readyState === 1)) renderPeers(); }, 4000);
+
+/* ---------------- host: live pairing status ---------------- */
+var onLanHost = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/.test(location.hostname);
+if (onLanHost) $('#joinHint').hidden = false;
+var pairStart = Date.now();
+var reachedAgo = null;
+function pairTick() {
+  const st = $('#pairStat'), tr = $('#trouble'); if (!st) return;
+  const others = [...S.peers].filter(([id]) => id !== S.me).map(([, n]) => n);
+  if (others.length) { st.dataset.s = 'ok'; st.textContent = '✓ დაკავშირდა: ' + others.join(', '); tr.hidden = true; return; }
+  if (reachedAgo != null && reachedAgo < 25000) { st.dataset.s = 'amber'; st.textContent = 'მეორე მოწყობილობამ სერვერს მიაღწია, მაგრამ ოთახში ჯერ არ შესულა. გახსენი ზუსტად ზემოთ ნაჩვენები მისამართი'; tr.hidden = true; return; }
+  st.dataset.s = 'wait'; st.textContent = 'ელოდება მეორე მოწყობილობას…';
+  tr.hidden = !(onLanHost && Date.now() - pairStart > 30000);
+}
+if (onLanHost) setInterval(async () => {
+  if (pair.hidden || document.hidden) return;
+  try { reachedAgo = (await (await fetch('/api/info', { cache: 'no-store' })).json()).reachedAgo; } catch {}
+  pairTick();
+}, 2500);

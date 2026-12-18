@@ -46,15 +46,27 @@
       <section id="pair" class="pair">
         <div class="qr" id="qrInline"></div>
         <h1>დაასკანირე ტელეფონით</h1>
-        <p>ან გახსენი იგივე ბმული სხვა მოწყობილობაზე,<br>იმავე Wi-Fi-ზე.</p>
+        <p class="lead">ან მეორე მოწყობილობის ბრაუზერში გახსენი ეს მისამართი.<br>ორივე ერთსა და იმავე Wi-Fi-ზე უნდა იყოს.</p>
+        <button class="bigurl" id="bigUrl" type="button" title="მისამართის კოპირება"></button>
+        <div class="addrs" id="addrChips"></div>
+        <div class="pairstat" id="pairStat" data-s="wait">ელოდება მეორე მოწყობილობას…</div>
+        <div class="trouble" id="trouble" hidden>
+          <b>ვერ ხედავს?</b>
+          <ol>
+            <li>ორივე მოწყობილობა ერთსა და იმავე Wi-Fi-ზეა და არა მობილურ ინტერნეტზე?</li>
+            <li>სტუმრების ქსელი და როუტერის „AP isolation“ მოწყობილობებს ერთმანეთისგან აშორებს. სცადე ამ კომპიუტერის „Mobile hotspot“ (Windows: პარამეტრები → ქსელი → Mobile hotspot) და ტელეფონი მას შეაერთე.</li>
+            <li>Windows Firewall-მა Node.js უნდა დაუშვას. ტელეფონზე გახსენი <code>/healthz</code> იგივე მისამართით: თუ „ok“ წერია, ქსელი რიგზეა.</li>
+          </ol>
+        </div>
         <div class="manual">
-          <span class="muted">ან ჩაწერე ეს კოდი მეორე მოწყობილობაზე</span>
+          <span class="muted">ოთახის კოდი (მუშაობს მხოლოდ ამავე მისამართზე)</span>
           <button class="chars" id="codeInlineBtn" type="button" title="კოდის კოპირება" aria-label="კოდის კოპირება"><span id="codeInline"></span></button>
           <button class="pill renew" id="renewInline" type="button">კოდის განახლება</button>
           <form id="join2" class="join">
             <input id="joinInput2" placeholder="კოდი გაქვს? შეიყვანე აქ" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="ოთახის კოდი">
             <button type="submit">შესვლა</button>
           </form>
+          <p class="s-sub" id="joinHint" hidden>კოდი მუშაობს მხოლოდ იმ კომპიუტერზე, სადაც ის შეიქმნა. სხვა კომპიუტერიდან შესასვლელად გახსენი ზემოთ ნაჩვენები მისამართი.</p>
         </div>
       </section>
       <div id="feed" class="feed"></div>
