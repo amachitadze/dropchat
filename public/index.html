@@ -44,7 +44,8 @@
     </div>
     <main id="scroll">
       <section id="pair" class="pair">
-        <div class="qr" id="qrInline"></div>
+        <div class="qr scanable" id="qrInline" role="button" tabindex="0" title="დააჭირე და დაასკანირე მეორე მოწყობილობის კოდი"></div>
+        <p class="scanhint" id="scanHint">დააჭირე QR-ს, რომ კამერით დაასკანირო მეორე მოწყობილობა</p>
         <h1>დაასკანირე ტელეფონით</h1>
         <p class="lead">ან მეორე მოწყობილობის ბრაუზერში გახსენი ეს მისამართი.<br>ორივე ერთსა და იმავე Wi-Fi-ზე უნდა იყოს.</p>
         <button class="bigurl" id="bigUrl" type="button" title="მისამართის კოპირება"></button>
@@ -172,6 +173,10 @@
 </dialog>
 
 
+<dialog id="viewer" class="viewer" aria-label="ნახვა">
+  <header><b id="vName"></b><span class="sp"></span><a id="vOpen" target="_blank" rel="noopener" class="pill">ახალ ტაბში</a><button id="vDl" class="pill" type="button">გადმოწერა</button><button id="vX" class="pill solid" type="button">დახურვა</button></header>
+  <div id="vBody"></div>
+</dialog>
 <script src="/app.js?v=__VERSION__" type="module"></script>
 </body>
 </html>

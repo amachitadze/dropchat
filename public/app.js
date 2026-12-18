@@ -107,6 +107,10 @@ const remove = (it) => {
 const fileSrc = (it) => (it.local ? it.url : `/f/${it.id}`);
 const dlSrc = (it) => (it.local ? it.url : `/f/${it.id}?dl=1`);
 const download = (it) => { const a = el('a'); a.href = dlSrc(it); a.download = it.name; a.click(); };
+const isVid = (it) => /^video\//.test(it.type) || /\.(mp4|webm|mov|m4v|ogv)$/i.test(it.name);
+const isAud = (it) => /^audio\//.test(it.type);
+const isPdf = (it) => it.type === 'application/pdf' || /\.pdf$/i.test(it.name);
+const canView = (it) => isImg(it) || isVid(it) || isAud(it) || isPdf(it);
 const isImg = (it) => /^image\/(png|jpe?g|gif|webp|avif)/.test(it.type);
 const extOf = (it) => (it.name.includes('.') ? it.name.split('.').pop().slice(0, 4) : 'file');
 
@@ -142,7 +146,7 @@ async function persist(it, code = S.code) {
 }
 /* ---------------- chat feed ---------------- */
 const feed = $('#feed'), scroller = $('#scroll'), pair = $('#pair');
-function syncEmpty() { pair.hidden = S.items.length > 0 || pending > 0; }
+function syncEmpty() { pair.hidden = S.items.length > 0 || pending > 0 || S.peers.size > 1; }
 const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 140;
 
 function card(it) {
@@ -157,8 +161,11 @@ function card(it) {
   if (it.kind === 'text') {
     const p = el('div', 'txt'); p.append(linkify(it.text)); c.append(p);
   } else {
-    if (isImg(it)) {
-      const a = el('a'); a.href = fileSrc(it); a.target = '_blank';
+    if (isVid(it)) {
+      const v = el('video', 'thumb'); v.src = fileSrc(it) + '#t=0.1'; v.controls = true; v.preload = 'metadata'; v.playsInline = true;
+      c.append(v);
+    } else if (isImg(it)) {
+      const a = el('a'); a.href = fileSrc(it); a.target = '_blank'; a.onclick = (e) => { e.preventDefault(); openViewer(it); };
       const img = el('img', 'thumb'); img.src = fileSrc(it); img.loading = 'lazy'; img.alt = it.name;
       img.onload = () => { if (stick && chatVisible()) scroller.scrollTop = scroller.scrollHeight; };
       a.append(img); c.append(a);
@@ -167,6 +174,7 @@ function card(it) {
     const nm = el('div', 'nm', '<b></b><span></span>');
     nm.firstChild.textContent = it.name; nm.lastChild.textContent = fmtSize(it.size);
     f.append(nm); c.append(f);
+    if (canView(it) && !isImg(it) && !isVid(it)) { f.classList.add('view'); f.title = 'ნახვა'; f.onclick = () => openViewer(it); }
   }
   return c;
 }
@@ -217,8 +225,9 @@ let query = '';
 let view = ['groups', 'list', 'grid'].includes(localStorage.getItem('view')) ? localStorage.getItem('view') : 'groups';
 
 function tile(it) {
-  const t = el('a', 'tile' + (isImg(it) ? '' : ' doc')); t.href = fileSrc(it); t.target = '_blank'; t.title = `${it.name} · ${who(it)}`;
-  if (isImg(it)) { const img = el('img'); img.src = fileSrc(it); img.loading = 'lazy'; img.alt = it.name; t.append(img); }
+  const t = el('a', 'tile' + (isImg(it) || isVid(it) ? '' : ' doc')); t.href = fileSrc(it); t.target = '_blank'; t.title = `${it.name} · ${who(it)}`;
+  if (canView(it)) { t.classList.add('pv'); t.onclick = (e) => { e.preventDefault(); openViewer(it); }; }
+  if (isVid(it)) { const v = el('video'); v.src = fileSrc(it) + '#t=0.5'; v.preload = 'metadata'; v.muted = true; v.playsInline = true; t.append(v, el('span', 'play', '▶')); } else if (isImg(it)) { const img = el('img'); img.src = fileSrc(it); img.loading = 'lazy'; img.alt = it.name; t.append(img); }
   else { const i = el('div', 'ico'); i.textContent = extOf(it); const b = el('b'); b.textContent = it.name; t.append(i, b); }
   const a = el('div', 'tact');
   a.append(actBtn(I.down, 'გადმოწერა', (e) => { e.preventDefault(); e.stopPropagation(); download(it); }));
@@ -231,6 +240,7 @@ function row(it) {
   r.append(ico);
   const nm = el('div', 'nm', '<a></a><span></span>');
   nm.firstChild.textContent = it.name; nm.firstChild.href = fileSrc(it); nm.firstChild.target = '_blank';
+  if (canView(it)) nm.firstChild.onclick = (e) => { e.preventDefault(); openViewer(it); };
   nm.lastChild.textContent = `${fmtSize(it.size)} · ${who(it)} · ${fmtDay(it.at)}`;
   const a = el('div', 'acts');
   a.append(actBtn(I.down, 'გადმოწერა', () => download(it)), actBtn(I.trash, 'წაშლა', () => remove(it)));
@@ -420,6 +430,9 @@ function renderPeers() {
   pair.classList.toggle('connected', n > 1);
   pairTick();
   $('#dot').classList.toggle('on', live && n > 1);
+  if (n > 1 && !(S.lastN > 1)) { toast('✓ დაკავშირდა'); tone([523, 659, 988], 0.1); if (typeof stopInlineScan === 'function') stopInlineScan(); }
+  else if (n > (S.lastN || 0) && n > 1) tone([660, 990], 0.08);
+  S.lastN = n; syncEmpty();
   $('#meSub').textContent = !live ? 'კავშირი არ არის' : n > 1 ? `ონლაინ · ${n} წევრი` : 'ონლაინ';
   $('#chTitle').textContent = '# ' + S.code;
   $('#chSub').textContent = !live ? ('კავშირი არ არის · ვცდილობთ თავიდან…' + (S.failAt && Date.now() - S.failAt > 8000 ? ' სერვერამდე ვერ აღწევს: შეამოწმე, რომ ორივე მოწყობილობა ერთ Wi-Fi-ზეა' : '')) : n > 1 ? [...S.peers].filter(([id]) => id !== S.me).map(([, x]) => x).join(', ') : 'ელოდება სხვა მოწყობილობებს';
@@ -465,7 +478,7 @@ function connect(rm) {
       if (live) { setItems(m.items); renderPeers(); } else rm.items = m.items;
       m.items.forEach((x) => { if (!live) { persist(x, rm.code); autoSave(x); } });
       askOnce();
-    } else if (m.t === 'peer+') { rm.peers.set(m.peer.id, m.peer.name); if (live) renderPeers(); tone([660, 990], 0.08); }
+    } else if (m.t === 'peer+') { rm.peers.set(m.peer.id, m.peer.name); if (live) renderPeers(); }
     else if (m.t === 'peer~') { rm.peers.set(m.id, m.name); if (live) renderPeers(); }
     else if (m.t === 'peer-') { rm.peers.delete(m.id); if (live) renderPeers(); }
     else if (m.t === 'item') {
@@ -621,7 +634,7 @@ $('#renewBtn').onclick = $('#renewInline').onclick = async () => {
 async function drawQR() {
   const url = await shareUrl();
   const svgText = await (await fetch('/qr.svg?t=' + encodeURIComponent(url), { cache: 'no-store' })).text();
-  $('#qrInline').innerHTML = svgText; $('#qrDlg').innerHTML = svgText;
+  if (!scanning) $('#qrInline').innerHTML = svgText; $('#qrDlg').innerHTML = svgText;
   const short = url.replace(/^https?:\/\//, '');
   $('#bigUrl').textContent = short; $('#bigUrl').onclick = () => copy(url).then(() => toast('მისამართი დაკოპირდა'));
   const chips = $('#addrChips'); chips.replaceChildren();
@@ -707,3 +720,71 @@ if (onLanHost) setInterval(async () => {
   try { reachedAgo = (await (await fetch('/api/info', { cache: 'no-store' })).json()).reachedAgo; } catch {}
   pairTick();
 }, 2500);
+
+/* ---------------- hosted version: no address, just QR + code ---------------- */
+if (!onLanHost) {
+  document.querySelector('#pair .lead').textContent = 'ან ჩაწერე ეს კოდი მეორე მოწყობილობაზე.';
+  $('#bigUrl').hidden = true; $('#addrChips').hidden = true; $('#joinHint').hidden = true;
+  document.querySelector('#pair .manual > .muted').textContent = 'ოთახის კოდი';
+}
+
+/* ---------------- tap the QR: it flips into a camera that reads the other device's code ---------------- */
+var scanning = null;
+function loadJsQR() {
+  if (window.jsQR) return Promise.resolve();
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/vendor/jsqr.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+}
+function stopInlineScan() {
+  if (!scanning) return;
+  const sc = scanning; scanning = null;
+  cancelAnimationFrame(sc.raf); sc.stream.getTracks().forEach((t) => t.stop());
+  const box = $('#qrInline'); box.classList.remove('scan'); drawQR(); box.classList.remove('flip'); void box.offsetWidth; box.classList.add('flip');
+  $('#scanHint').textContent = 'დააჭირე QR-ს, რომ კამერით დაასკანირო მეორე მოწყობილობა';
+}
+async function toggleInlineScan() {
+  if (scanning) return stopInlineScan();
+  if (!navigator.mediaDevices?.getUserMedia) return toast('კამერა ამ მისამართზე მიუწვდომელია. ჩაწერე კოდი ხელით');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
+  catch { return toast('კამერაზე წვდომა არ არის. ჩაწერე კოდი ხელით'); }
+  try { await loadJsQR(); } catch { stream.getTracks().forEach((t) => t.stop()); return toast('სკანერი ვერ ჩაიტვირთა'); }
+  const box = $('#qrInline'), video = el('video'); video.muted = true; video.playsInline = true; video.srcObject = stream;
+  box.replaceChildren(video); box.classList.remove('flip'); void box.offsetWidth; box.classList.add('flip', 'scan');
+  await video.play().catch(() => {});
+  $('#scanHint').textContent = 'მიმართე კამერა მეორე მოწყობილობის QR-ს. დააჭირე, რომ გაუქმდეს';
+  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+  scanning = { stream, raf: 0 };
+  const tick = () => {
+    if (!scanning) return;
+    if (video.readyState >= 2 && video.videoWidth) {
+      const k = Math.min(1, 640 / video.videoWidth);
+      canvas.width = video.videoWidth * k; canvas.height = video.videoHeight * k;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const hit = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+      if (hit && hit.data) { const text = hit.data; stopInlineScan(); $('#joinInput2').value = text; return $('#join2').requestSubmit(); }
+    }
+    scanning.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+$('#qrInline').onclick = toggleInlineScan;
+$('#qrInline').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleInlineScan(); } };
+
+/* ---------------- viewer: video, PDF, audio, image ---------------- */
+const viewer = $('#viewer');
+function openViewer(it) {
+  const src = fileSrc(it), body = $('#vBody'); body.replaceChildren();
+  let node;
+  if (isImg(it)) { node = el('img'); node.src = src; node.alt = it.name; }
+  else if (isVid(it)) { node = el('video'); node.src = src; node.controls = true; node.autoplay = true; node.playsInline = true; }
+  else if (isAud(it)) { node = el('audio'); node.src = src; node.controls = true; node.autoplay = true; }
+  else { node = el('iframe'); node.src = src; node.title = it.name; }
+  body.append(node);
+  $('#vName').textContent = it.name; $('#vOpen').href = src; $('#vDl').onclick = () => download(it);
+  if (!viewer.open) viewer.showModal();
+}
+function closeViewer() { $('#vBody').replaceChildren(); if (viewer.open) viewer.close(); }
+$('#vX').onclick = closeViewer;
+viewer.addEventListener('close', () => $('#vBody').replaceChildren());
+viewer.addEventListener('click', (e) => { if (e.target === viewer) closeViewer(); });

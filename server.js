@@ -165,13 +165,13 @@ async function handle(req, res) {
     const meta = fileIndex.get(id);
     const file = path.join(UPLOADS, id);
     if (!meta || !/^[a-f0-9]{24}$/.test(id) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
-    const inline = /^(image\/(png|jpe?g|gif|webp|avif)|video\/|audio\/)/.test(meta.type) && !url.searchParams.has('dl');
+    const inline = /^(image\/(png|jpe?g|gif|webp|avif)|video\/|audio\/|application\/pdf)/.test(meta.type) && !url.searchParams.has('dl');
     const stat = fs.statSync(file);
     const headers = {
       'Content-Type': meta.type,
       'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(meta.name)}`,
       'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': 'sandbox',
+      'Content-Security-Policy': meta.type === 'application/pdf' ? "frame-ancestors 'self'" : 'sandbox',
       'Accept-Ranges': 'bytes',
       ...noStore,
     };
