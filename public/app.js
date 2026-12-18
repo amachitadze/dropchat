@@ -52,7 +52,7 @@ let myName = localStorage.getItem('name') || deviceName();
 const rooms = new Map();
 let S;
 const ownKey = (code) => { let k = localStorage.getItem('ok:' + code); if (!k) { k = rand(20); localStorage.setItem('ok:' + code, k); } return k; };
-const mk = (code, back = false) => ({ back, settings: { autoReturn: true, allowDelete: true, allowJoin: true, approval: false }, asks: [], owner: false, ownerId: null, code, ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
+const mk = (code, back = false) => ({ back, settings: { autoReturn: true, allowDelete: false, allowJoin: true, approval: false }, asks: [], owner: false, ownerId: null, code, ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
 const saveRooms = () => localStorage.setItem('rooms', JSON.stringify([...rooms.keys()]));
 {
   let codes = [];
@@ -167,7 +167,7 @@ function card(it) {
   if (!mine) { const w = el('div', 'who'); w.textContent = it.by || 'მოწყობილობა'; w.style.setProperty('--h', hue(it.by || '')); c.append(w); }
   const acts = el('div', 'acts');
   acts.append(it.kind === 'text' ? actBtn(I.copy, 'კოპირება', () => copy(it.text)) : actBtn(I.down, 'გადმოწერა', () => download(it)));
-  if (canDel()) acts.append(actBtn(I.trash, 'წაშლა', () => remove(it)));
+  if (canDel(it)) acts.append(actBtn(I.trash, 'წაშლა', () => remove(it)));
 
   if (it.kind === 'text') {
     const p = el('div', 'txt'); p.append(linkify(it.text)); c.append(p);
@@ -244,7 +244,7 @@ function tile(it) {
   else { const i = el('div', 'ico'); i.textContent = extOf(it); const b = el('b'); b.textContent = it.name; t.append(i, b); }
   const a = el('div', 'tact');
   a.append(actBtn(I.down, 'გადმოწერა', (e) => { e.preventDefault(); e.stopPropagation(); download(it); }));
-  if (canDel()) a.append(actBtn(I.trash, 'წაშლა', (e) => { e.preventDefault(); e.stopPropagation(); remove(it); }));
+  if (canDel(it)) a.append(actBtn(I.trash, 'წაშლა', (e) => { e.preventDefault(); e.stopPropagation(); remove(it); }));
   t.append(a); return t;
 }
 function row(it) {
@@ -256,7 +256,7 @@ function row(it) {
   if (canView(it)) nm.firstChild.onclick = (e) => { e.preventDefault(); openViewer(it); };
   nm.lastChild.textContent = `${fmtSize(it.size)} · ${who(it)} · ${fmtDay(it.at)}`;
   const a = el('div', 'acts');
-  a.append(actBtn(I.down, 'გადმოწერა', () => download(it)), !canDel() ? el('span') : actBtn(I.trash, 'წაშლა', () => remove(it)));
+  a.append(actBtn(I.down, 'გადმოწერა', () => download(it)), !canDel(it) ? el('span') : actBtn(I.trash, 'წაშლა', () => remove(it)));
   r.append(nm, a); return r;
 }
 function renderStore() {
@@ -502,7 +502,7 @@ function connect(rm) {
     } else if (m.t === 'ask-') { rm.asks = rm.asks.filter((a) => a.id !== m.id); if (rm === S) drawAsks();
     } else if (m.t === 'settings') {
       const old = rm.settings; rm.settings = m.settings;
-      if (rm === S) { applySettings(); const L = { autoReturn: ['ავტომატური დაბრუნება', 'ჩართო', 'გამორთო'], allowDelete: ['ყველასთვის წაშლა', 'ჩართო', 'გამორთო'], allowJoin: ['ახალი მოწყობილობების შემოსვლა', 'ჩართო', 'გამორთო'], approval: ['ახალი წევრის დადასტურება', 'ჩართო', 'გამორთო'] }; for (const k in L) if (old[k] !== m.settings[k]) sysNote(`${m.by || 'მფლობელმა'}: ${L[k][0]} ${m.settings[k] ? L[k][1] : L[k][2]}`); }
+      if (rm === S) { applySettings(); const L = { autoReturn: ['ავტომატური დაბრუნება', 'ჩართო', 'გამორთო'], allowDelete: ['სხვის შეტყობინებებს წაშლა', 'ჩართო', 'გამორთო'], allowJoin: ['ახალი მოწყობილობების შემოსვლა', 'ჩართო', 'გამორთო'], approval: ['ახალი წევრის დადასტურება', 'ჩართო', 'გამორთო'] }; for (const k in L) if (old[k] !== m.settings[k]) sysNote(`${m.by || 'მფლობელმა'}: ${L[k][0]} ${m.settings[k] ? L[k][1] : L[k][2]}`); }
     } else if (m.t === 'peer+') { rm.peers.set(m.peer.id, m.peer.name); if (m.peer.owner) rm.ownerId = m.peer.id; if (live) renderPeers(); }
     else if (m.t === 'peer~') { rm.peers.set(m.id, m.name); if (live) renderPeers(); }
     else if (m.t === 'peer-') { rm.peers.delete(m.id); if (rm.ownerId === m.id) rm.ownerId = null; if (live) renderPeers(); }
@@ -815,7 +815,7 @@ viewer.addEventListener('close', () => $('#vBody').replaceChildren());
 viewer.addEventListener('click', (e) => { if (e.target === viewer) closeViewer(); });
 
 /* ---------------- room settings: everyone sees them, only the owner changes them ---------------- */
-function canDel() { return S.owner || S.settings.allowDelete; }
+function canDel(it) { return S.owner || S.settings.allowDelete || (it && it.did === did); }
 function notice(title, text) { $('#ntTitle').textContent = title; $('#ntText').textContent = text; if (!$('#noteDlg').open) $('#noteDlg').showModal(); }
 function sysNote(text) {
   const d = el('div', 'sysnote'); d.textContent = text; $('#feed').append(d);
@@ -830,7 +830,7 @@ function applySettings() {
   $('#rdOwner').textContent = own ? 'შენ ხარ მფლობელი: პარამეტრებს შენ ცვლი' : 'მფლობელი: ' + (on || 'ახლა ოთახში არ არის') + '. პარამეტრებს მხოლოდ ის ცვლის';
   $('#rdNote').textContent = own ? 'ცვლილება მყისიერად ყველას ეცნობება.' : 'პარამეტრებს ხედავ, მაგრამ ვერ ცვლი.';
   $('#rdClose').hidden = !own;
-  const ex = $('#exAll'); if (ex) ex.closest('label').hidden = !canDel();
+  const ex = $('#exAll'); if (ex) ex.closest('label').hidden = !(S.owner || S.settings.allowDelete);
   setItems(S.items.filter((i) => !i.local)); renderStore();
 }
 const rp = $('#roomDlg');

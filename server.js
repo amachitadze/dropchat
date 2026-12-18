@@ -73,7 +73,7 @@ function lanAddresses() {
 const rooms = new Map(); // code -> { peers: Map<id, {ws, name, did}>, items: [], emptyAt }
 const ROOM_RE = /^[a-z0-9]{4,16}$/;
 const room = (code) => {
-  if (!rooms.has(code)) rooms.set(code, { peers: new Map(), items: [], emptyAt: Date.now(), ownerKey: null, dids: new Set(), pending: new Map(), settings: { autoReturn: true, allowDelete: true, allowJoin: true, approval: false } });
+  if (!rooms.has(code)) rooms.set(code, { peers: new Map(), items: [], emptyAt: Date.now(), ownerKey: null, dids: new Set(), pending: new Map(), settings: { autoReturn: true, allowDelete: false, allowJoin: true, approval: false } });
   return rooms.get(code);
 };
 const closedRooms = new Map(); // code -> when the owner closed it (remembered a day, so late returners are told why)
@@ -311,8 +311,11 @@ wss.on('connection', (ws, req) => {
       rooms.delete(code); closedRooms.set(code, Date.now());
       for (const p of r.peers.values()) setTimeout(() => p.ws.close(), 100);
     } else if (m.t === 'del') {
-      if (!r.settings.allowDelete && !isOwner) return;
-      dropItem(r, String(m.id));
+      // everyone may delete their own items; deleting someone else's needs the owner (or the owner's 'anyone can' switch)
+      const target = r.items.find((x) => x.id === String(m.id));
+      if (!target) return;
+      if (!isOwner && !r.settings.allowDelete && target.did !== r.peers.get(me)?.did) return;
+      dropItem(r, target.id);
     }
   });
 
