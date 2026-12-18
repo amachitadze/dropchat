@@ -63,7 +63,7 @@ irm https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1 | ie
 - **ლენდინგის ტექსტი შეცვალო:** შეცვალე [site/index.html](site/index.html), `git push`. Vercel თავისით გამოაქვეყნებს.
 - **აპი შეცვალო:** შეცვალე `public/`, `server.js`, `git push`. Render თავისით გამოაქვეყნებს. თითო გამოშვებაზე გაზარდე ქეშის ვერსია [public/sw.js](public/sw.js)-ში (`drop-shell-vNN`).
 - **აპის მისამართი შეცვალო:** `APP_ORIGIN` [site/index.html](site/index.html)-ში და მისამართები [site/vercel.json](site/vercel.json)-ში.
-- **Render-ს ძილი მოაცილო უფასოდ:** GitHub-ის გრაფიკი [.github/workflows/keepalive.yml](.github/workflows/keepalive.yml) ყოველ ~5 წუთში `app.drop.avma.ge/healthz`-ს ეკითხება, ამიტომ სერვერი ჩვეულებრივ არ იძინებს. GitHub-ის გრაფიკი ზოგჯერ რამდენიმე წუთით აგვიანებს, ამიტომ ძილი შეიძლება მაინც მოხდეს. დამატებით შეგიძლია უფასო uptimerobot.com-ზე (HTTP monitor, 5 წუთი, იგივე მისამართი). სრულად გამორიცხვისთვის მხოლოდ ფასიანი `plan: starter` გამოდგება.
+- **Render-ს ძილი მოაცილო უფასოდ:** გარე უფასო გამღვიძებელი [cron-job.org](https://cron-job.org) ყოველ 5 წუთში ხსნის `https://app.drop.avma.ge/healthz`-ს (GET, ყოველ 5 წუთში, ვადის გასვლა 30 წმ). Render უმოქმედობის 15 წუთის შემდეგ იძინებს, ამიტომ ასეთი პინგი სერვერს ფხიზლად ინახავს. ანგარიში და სამუშაო მხოლოდ cron-job.org-ზეა, რეპოში არაფერი ინახება. სრულად გამორიცხვისთვის მხოლოდ ფასიანი `plan: starter` გამოდგება.
 - **თუ ჩატი 502-ს აბრუნებს:** Render → dropchat → Manual Deploy → Deploy latest commit.
 - **ძველი დომენი `drop.avma.ge` Render-იდან წაშალო:** Render → dropchat → Settings → Custom Domains → `drop.avma.ge`-ის გვერდით `…` → Delete. აუცილებელი არ არის, უბრალოდ აღარაფერს აკეთებს.
 
