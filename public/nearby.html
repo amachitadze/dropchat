@@ -41,6 +41,8 @@
       <div class="msgs" id="msgs"></div>
       <div class="connect" id="connect" hidden>
         <b id="cnTitle"></b><span id="cnText"></span>
+        <div class="code" id="cnCode"><span>კოდი</span><b id="cnCodeVal"></b><span>მეორე კომპიუტერზეც იგივე უნდა ეწეროს, თორემ ვიღაც შუაშია</span></div>
+        <label class="chk" id="cnRemWrap"><input type="checkbox" id="cnRem"> დაიმახსოვრე, შემდეგში კითხვის გარეშე</label>
         <button class="pill solid" id="cnBtn" type="button"></button>
       </div>
       <form class="composer" id="composer" autocomplete="off">
@@ -67,6 +69,7 @@
     <label class="row slim"><span>ფაილები</span><span class="switch"><input type="checkbox" id="sFile"><i></i></span></label>
     <div class="row slim"><span>მოსმენა</span><span class="tests"><button class="pill" type="button" data-t="request">მოთხოვნა</button><button class="pill" type="button" data-t="msg">შეტყ.</button><button class="pill" type="button" data-t="file">ფაილი</button></span></div>
   </div>
+  <div class="row col"><div><b>ნაცნობი კომპიუტერები</b><span>დამახსოვრებულებს შემდეგში დადასტურება აღარ სჭირდებათ, თუ იმავე სერტიფიკატით მოვიდნენ.</span></div><div id="trustList" class="trl"></div></div>
   <p class="fine">გადაცემა დაშიფრულია (TLS), ყოველი კომპიუტერი მხოლოდ იმ მოწყობილობას ესაუბრება, რომლის სერტიფიკატიც ქსელში გამოაცხადა. ფაილი არასდროს გადის ინტერნეტში.</p>
 </aside>
 <div class="toast" id="toast"></div>

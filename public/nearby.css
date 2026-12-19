@@ -116,3 +116,24 @@ svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width:
 .row.slim input[type=range] { width: 150px; accent-color: var(--primary); }
 .tests { display: flex; gap: 6px; } .tests .pill { height: 30px; padding: 0 12px; font-size: 12.5px; }
 @media (max-width: 760px) { .ch .pill { padding: 0 10px; } }
+
+.badge.bad { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+.cnt { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; flex: none; }
+.dev.unr .t b { font-weight: 700; } .dev.unr .t span { color: var(--text); }
+.dev .t span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.code { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, currentColor 9%, transparent); font-size: 12.5px; }
+.code b { font-size: 24px; letter-spacing: .14em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.code span { opacity: .7; }
+.chk { display: flex; gap: 8px; align-items: center; font-size: 13.5px; cursor: pointer; }
+.chk input { width: 16px; height: 16px; accent-color: var(--primary); }
+.req .chk input { accent-color: var(--on-primary); }
+.req .code { background: color-mix(in srgb, var(--on-primary) 14%, transparent); }
+.m { position: relative; }
+.m .cp { position: absolute; top: 4px; right: -34px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); opacity: 0; transition: .15s; background: var(--surface); border: 1px solid var(--line); }
+.m.out .cp { right: auto; left: -34px; }
+.m:hover .cp, .cp:focus-visible { opacity: 1; }
+.cp svg { width: 14px; height: 14px; }
+.trl { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.trl .tr { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.trl .pill { height: 30px; font-size: 12.5px; padding: 0 12px; }
+@media (hover: none) { .m .cp { opacity: .8; } }

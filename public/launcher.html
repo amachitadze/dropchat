@@ -27,6 +27,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .card { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 24px; display: flex; flex-direction: column; gap: 10px; min-height: 270px; transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s; position: relative; }
 .card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -18px rgba(0,0,0,.35); border-color: var(--muted); }
 .card:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.card .unr { position: absolute; top: 20px; right: 64px; min-width: 24px; height: 24px; padding: 0 8px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 13px; font-weight: 600; display: grid; place-items: center; }
 .ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line); margin-bottom: 8px; }
 .ic svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .card h2 { font-size: 20px; letter-spacing: -.02em; }
@@ -105,7 +106,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
         <span class="chips"><span data-i18n="card.lan.c1"></span><span data-i18n="card.lan.c2"></span><span data-i18n="card.lan.c3"></span></span>
       </button>
       <button class="card" data-mode="nearby" type="button">
-        <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <span class="unr" id="unr" hidden></span><span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
         <h2 data-i18n="card.nearby.title"></h2>
         <p data-i18n="card.nearby.text"></p>
@@ -155,7 +156,7 @@ async function reach(url, ms) { // any answer at all counts as "the internet wor
   try { await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: c.signal }); return true; } catch { return false; } finally { clearTimeout(t); }
 }
 
-async function open(mode) {
+async function open(mode, arg) {
   const m = MODES[mode], my = ++token;
   current = mode;
   $('#stTitle').textContent = t(m.title);
@@ -179,7 +180,7 @@ async function open(mode) {
     }
   }
   setNote('', false);
-  frame.src = m.url;
+  frame.src = m.url + (mode === 'nearby' && arg ? '#chat=' + arg : '');
 }
 function home() { token++; current = null; frame.src = 'about:blank'; setNote('', false); stage.classList.remove('on'); $('#home').style.display = ''; }
 
@@ -216,10 +217,23 @@ function toast(text, action) {
   if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t('toast.open'); b.onclick = () => { d.remove(); action(); }; d.append(b); }
   $('#toast').append(d); setTimeout(() => d.remove(), 7000);
 }
+let badgeT;
+function refreshBadge() { // unread messages + waiting requests: on the card and in the window title
+  clearTimeout(badgeT);
+  badgeT = setTimeout(async () => {
+    try {
+      const s = await (await fetch('/api/nearby/state')).json();
+      const n = s.peers.reduce((x, p) => x + (p.unread || 0), 0) + s.requests.length;
+      $('#unr').hidden = !n; $('#unr').textContent = n > 99 ? '99+' : n;
+      document.title = n ? '(' + n + ') drop' : 'drop';
+    } catch {}
+  }, 250);
+}
 function onNearby(e) {
+  if (e.t === 'changed') return refreshBadge();
   if (current === 'nearby') return; // that screen shows it itself
-  const go = () => open('nearby');
-  if (e.t === 'request') toast(t('toast.request', { name: e.name }), go);
+  const go = () => open('nearby', e.id);
+  if (e.t === 'request') toast(t('toast.request', { name: e.name }), () => open('nearby'));
   else if (e.t === 'msg') toast(t('toast.msg', { name: e.name }), go);
   else if (e.t === 'file') toast(t('toast.file', { name: e.from, file: e.name }), go);
   else if (e.t === 'connected') toast(t('toast.connected', { name: e.name }), go);
@@ -262,7 +276,7 @@ async function boot() {
   if (appInfo.update) showUpdate(appInfo.update);
   else setTimeout(async () => { try { const s = await post('check'); if (s.update) showUpdate(s.update); } catch {} }, 6000);
   setInterval(async () => { try { const s = await (await fetch('/api/app/state', { cache: 'no-store' })).json(); if (s.update && $('#upd').hidden) showUpdate(s.update); } catch {} }, 600000);
-  try { if ((await fetch('/api/nearby/state')).ok) { hasNearby = true; DropSound.watch(onNearby); } } catch {}
+  try { if ((await fetch('/api/nearby/state')).ok) { hasNearby = true; DropSound.watch(onNearby); refreshBadge(); } } catch {}
 }
 paint();
 boot();

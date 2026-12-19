@@ -3,6 +3,10 @@
 //  - Transport: HTTPS between the two drop servers. Each install has its own self-signed certificate; its
 //    fingerprint travels in the announcement and the sender refuses to talk to a server with another fingerprint.
 //  - Consent: nobody can send anything before the receiver pressed "Accept" for that device.
+//  - Identity: both sides present their certificate (mutual TLS), so every request is tied to the key that was approved,
+//    not to a name anybody could write in a header. A 6-digit code derived from both certificates is shown on both screens:
+//    if the digits match, nobody sits in between. "Remember" keeps the certificate (trusted.json): next time no question is asked,
+//    and a different certificate behind a known name is reported instead of accepted.
 //  - The browser only ever talks to its own server on localhost (loopback + a header a web page cannot add).
 import dgram from 'node:dgram';
 import https from 'node:https';
@@ -48,9 +52,21 @@ export async function startNearby({ dataDir, version = '' }) {
   }
   const fp = new crypto.X509Certificate(pem.cert).fingerprint256;
 
+  const trustFile = path.join(dataDir, 'trusted.json');
+  let trusted = {}; // peer id -> { name, fp, at }: computers that were verified once and chosen to be remembered
+  try { trusted = JSON.parse(fs.readFileSync(trustFile, 'utf8')); } catch {}
+  const saveTrust = () => fs.writeFileSync(trustFile, JSON.stringify(trusted), { mode: 0o600 });
+  // both computers compute the same digits from the two certificates they actually saw; a man in the middle makes them differ
+  const sas = (a, b) => {
+    const [x, y] = [a, b].sort();
+    const s = String(crypto.createHash('sha256').update('drop-sas|' + x + '|' + y).digest().readUInt32BE(0) % 1000000).padStart(6, '0');
+    return s.slice(0, 3) + ' ' + s.slice(3);
+  };
+
   /* ---------- state ---------- */
   const peers = new Map();      // id -> { id, name, os, ip, port, fp, seen }
-  const approved = new Set();   // peers we may exchange data with (this session)
+  const approved = new Map();   // peers we may exchange data with (this session): id -> the certificate fingerprint that was approved
+  const unread = new Map();     // peer id -> messages/files not looked at yet
   const chats = new Map();      // peerId -> [items]
   const pending = new Map();    // rid -> { rid, id, name, ip, at, decide(bool) }
   const files = new Map();      // item id -> absolute path (received files)
@@ -58,7 +74,7 @@ export async function startNearby({ dataDir, version = '' }) {
   const push = (e) => { const s = `data: ${JSON.stringify(e)}\n\n`; for (const r of sse) r.write(s); };
   const changed = (why) => push({ t: 'changed', why });
   const chat = (id) => { if (!chats.has(id)) chats.set(id, []); return chats.get(id); };
-  const dropChat = (id) => { for (const it of chats.get(id) || []) if (it.kind === 'file') files.delete(it.id); chats.delete(id); approved.delete(id); };
+  const dropChat = (id) => { unread.delete(id); for (const it of chats.get(id) || []) if (it.kind === 'file') files.delete(it.id); chats.delete(id); approved.delete(id); };
   const addItem = (id, it) => { const c = chat(id); c.push(it); if (c.length > 500) c.shift(); changed('item'); return it; };
 
   /* ---------- discovery (UDP) ---------- */
@@ -94,7 +110,7 @@ export async function startNearby({ dataDir, version = '' }) {
   class PinAgent extends https.Agent {
     constructor(pin) { super({ keepAlive: false }); this.pin = pin; }
     createConnection(opts, cb) {
-      const s = tls.connect({ host: opts.host, port: opts.port, rejectUnauthorized: false });
+      const s = tls.connect({ host: opts.host, port: opts.port, rejectUnauthorized: false, key: pem.private, cert: pem.cert });
       s.once('secureConnect', () => {
         if (s.getPeerCertificate()?.fingerprint256 !== this.pin) { s.destroy(); return cb(new Error('certificate does not match the announced device')); }
         cb(null, s);
@@ -130,32 +146,47 @@ export async function startNearby({ dataDir, version = '' }) {
   };
   const safeName = (s) => clean(decodeURIComponent(String(s || '')), 120).replace(/[\\/:*?"<>|]/g, '_').replace(/^\.+/, '') || 'file';
 
-  const peerServer = https.createServer({ key: pem.private, cert: pem.cert }, async (req, res) => {
+  const peerServer = https.createServer({ key: pem.private, cert: pem.cert, requestCert: true, rejectUnauthorized: false }, async (req, res) => {
     try {
       if (!cfg.visible) return reply(res, 403, { error: 'hidden' }); // "show my device" is off: this computer does not answer
       if (req.method !== 'POST') return reply(res, 405, {});
       const url = new URL(req.url, 'http://x');
       const from = String(req.headers['x-drop-from'] || '');
 
+      const cf = req.socket.getPeerCertificate?.()?.fingerprint256 || '';
+      if (!cf) return reply(res, 426, { error: 'old-version' }); // this version needs the other side to show its certificate too
+
       if (url.pathname === '/p/hello') {
         const b = await readJson(req);
         const id = clean(b.id, 40), name = clean(b.name) || 'Computer';
         if (!id || id === cfg.id) return reply(res, 400, {});
-        if (approved.has(id)) return reply(res, 200, { state: 'accepted', name: cfg.name });
+        if (approved.get(id) === cf) return reply(res, 200, { state: 'accepted', name: cfg.name });
+        approved.delete(id);
+        const known = trusted[id];
+        if (known && known.fp === cf) { // met before and it proves it with the same certificate: no question
+          approved.set(id, cf); known.name = name; saveTrust();
+          push({ t: 'connected', id, name, auto: true }); changed('peers');
+          return reply(res, 200, { state: 'accepted', name: cfg.name, trusted: true });
+        }
         if (pending.size >= 5) return reply(res, 429, { error: 'busy' });
-        const rid = rnd(6);
+        const rid = rnd(6); let remember = false;
         const decision = await new Promise((resolve) => {
           const timer = setTimeout(() => done('timeout'), 60000);
           const done = (v) => { clearTimeout(timer); pending.delete(rid); changed('request'); resolve(v); };
-          pending.set(rid, { rid, id, name, ip: req.socket.remoteAddress.replace('::ffff:', ''), at: Date.now(), decide: (ok) => done(ok ? 'accepted' : 'declined') });
+          pending.set(rid, { rid, id, name, ip: req.socket.remoteAddress.replace('::ffff:', ''), at: Date.now(), code: sas(fp, cf), changed: !!known, decide: (ok, rem) => { remember = !!rem; done(ok ? 'accepted' : 'declined'); } });
           req.on('close', () => { if (pending.has(rid)) done('gone'); });
           push({ t: 'request', rid, name }); changed('request');
         });
-        if (decision === 'accepted') { approved.add(id); push({ t: 'connected', id, name }); return reply(res, 200, { state: 'accepted', name: cfg.name }); }
+        if (decision === 'accepted') {
+          approved.set(id, cf);
+          if (remember) { trusted[id] = { name, fp: cf, at: Date.now() }; saveTrust(); }
+          push({ t: 'connected', id, name }); changed('peers');
+          return reply(res, 200, { state: 'accepted', name: cfg.name });
+        }
         return reply(res, decision === 'timeout' ? 408 : 403, { state: decision });
       }
 
-      if (!approved.has(from)) return reply(res, 403, { error: 'not-approved' });
+      if (approved.get(from) !== cf) return reply(res, 403, { error: 'not-approved' }); // the id in the header must come with the approved certificate
       const who = peers.get(from);
 
       if (url.pathname === '/p/bye') { // the other side ended the chat: it disappears here too
@@ -168,6 +199,7 @@ export async function startNearby({ dataDir, version = '' }) {
         const text = String(b.text || '').slice(0, 20000);
         if (!text) return reply(res, 400, {});
         addItem(from, { id: rnd(6), dir: 'in', kind: 'text', text, at: Date.now() });
+        unread.set(from, (unread.get(from) || 0) + 1); changed('unread');
         push({ t: 'msg', id: from, name: who?.name || 'Computer' });
         return reply(res, 200, { ok: true });
       }
@@ -186,6 +218,7 @@ export async function startNearby({ dataDir, version = '' }) {
           fs.renameSync(part, target);
           Object.assign(item, { got, size: got, state: 'done' }); files.set(item.id, target);
           push({ t: 'progress', id: item.id, got, size: got }); changed('item');
+          unread.set(from, (unread.get(from) || 0) + 1); changed('unread');
           push({ t: 'file', id: from, name: fname, size: got, from: who?.name || 'Computer' });
           return reply(res, 200, { ok: true });
         } catch (e) {
@@ -204,9 +237,14 @@ export async function startNearby({ dataDir, version = '' }) {
   /* ---------- the local page (loopback only) ---------- */
   const stateOf = () => ({
     me: { id: cfg.id, name: cfg.name, visible: cfg.visible, downloads, version },
-    peers: [...peers.values()].map((p) => ({ id: p.id, name: p.name, os: p.os, ip: p.ip, approved: approved.has(p.id) })),
+    peers: [...peers.values()].map((p) => {
+      const t = trusted[p.id], c = chats.get(p.id) || [], l = c[c.length - 1];
+      return { id: p.id, name: p.name, os: p.os, ip: p.ip, approved: approved.get(p.id) === p.fp, trusted: !!t, changed: !!(t && t.fp !== p.fp), code: sas(fp, p.fp), unread: unread.get(p.id) || 0,
+        last: l ? { dir: l.dir, text: l.kind === 'text' ? l.text.slice(0, 80) : '', file: l.kind === 'file' ? l.name : '', at: l.at } : null };
+    }),
+    trusted: Object.entries(trusted).map(([id, t]) => ({ id, name: t.name, at: t.at, online: peers.has(id) })),
     chats: Object.fromEntries([...chats].map(([k, v]) => [k, v])),
-    requests: [...pending.values()].map((r) => ({ rid: r.rid, id: r.id, name: r.name, ip: r.ip })),
+    requests: [...pending.values()].map((r) => ({ rid: r.rid, id: r.id, name: r.name, ip: r.ip, code: r.code, changed: r.changed })),
   });
   const sameOriginOnly = (req) => {
     const host = String(req.headers.host || '').split(':')[0].replace(/^\[|\]$/g, '');
@@ -248,16 +286,22 @@ export async function startNearby({ dataDir, version = '' }) {
     }
     if (p === 'respond') {
       const b = await readJson(req); const r = pending.get(String(b.rid));
-      if (r) r.decide(b.accept === true);
+      if (r) r.decide(b.accept === true, b.remember === true && !r.changed);
       reply(res, 200, { ok: !!r }); return true;
     }
     if (p === 'connect') {
       const b = await readJson(req); const peer = peers.get(String(b.id));
       if (!peer) { reply(res, 404, { error: 'gone' }); return true; }
+      const known = trusted[peer.id];
+      if (known && known.fp !== peer.fp && b.force !== true) { reply(res, 200, { state: 'identity-changed' }); return true; } // same name, different certificate
       try {
         const h = jsonBody({ id: cfg.id, name: cfg.name });
         const r = await ask(peer, '/p/hello', { ...h, timeout: 70000 });
-        if (r.status === 200 && r.json.state === 'accepted') { approved.add(peer.id); push({ t: 'connected', id: peer.id, name: peer.name }); changed('peers'); reply(res, 200, { state: 'accepted' }); }
+        if (r.status === 200 && r.json.state === 'accepted') {
+          approved.set(peer.id, peer.fp);
+          if (b.remember === true || (known && known.fp === peer.fp)) { trusted[peer.id] = { name: peer.name, fp: peer.fp, at: Date.now() }; saveTrust(); }
+          push({ t: 'connected', id: peer.id, name: peer.name }); changed('peers'); reply(res, 200, { state: 'accepted' });
+        } else if (r.status === 426) reply(res, 200, { state: 'old-version' });
         else reply(res, 200, { state: r.json.state || (r.json.error === 'hidden' ? 'hidden' : 'declined') });
       } catch (e) { reply(res, 200, { state: 'unreachable', detail: String(e.message) }); }
       return true;
@@ -267,7 +311,11 @@ export async function startNearby({ dataDir, version = '' }) {
       if (!peer || !text) { reply(res, 400, {}); return true; }
       try {
         const h = jsonBody({ text }); h.headers['X-Drop-From'] = cfg.id;
-        const r = await ask(peer, '/p/msg', h);
+        let r = await ask(peer, '/p/msg', h);
+        if (r.status === 403 && trusted[peer.id]?.fp === peer.fp) { // the other side restarted: a remembered computer is reconnected silently
+          const hr = await ask(peer, '/p/hello', { ...jsonBody({ id: cfg.id, name: cfg.name }), timeout: 70000 });
+          if (hr.status === 200 && hr.json.state === 'accepted') { approved.set(peer.id, peer.fp); r = await ask(peer, '/p/msg', h); }
+        }
         if (r.status === 403) { approved.delete(peer.id); changed('peers'); return reply(res, 200, { state: 'not-approved' }), true; }
         if (r.status !== 200) return reply(res, 200, { state: 'failed' }), true;
         addItem(peer.id, { id: rnd(6), dir: 'out', kind: 'text', text, at: Date.now() });
@@ -295,6 +343,8 @@ export async function startNearby({ dataDir, version = '' }) {
       if (peer && approved.has(id)) { try { const h = jsonBody({}); h.headers['X-Drop-From'] = cfg.id; await ask(peer, '/p/bye', { ...h, timeout: 4000 }); } catch {} }
       dropChat(id); changed('peers'); reply(res, 200, { ok: true }); return true;
     }
+    if (p === 'read') { const b = await readJson(req); if (unread.delete(String(b.id))) changed('read'); reply(res, 200, { ok: true }); return true; }
+    if (p === 'forget') { const b = await readJson(req), id = String(b.id); delete trusted[id]; saveTrust(); approved.delete(id); changed('peers'); reply(res, 200, { ok: true }); return true; }
     if (p === 'reveal') {
       const b = await readJson(req); const f = files.get(String(b.id));
       if (f && fs.existsSync(f)) reveal(f);

@@ -42,7 +42,7 @@
       else if (e.t === 'msg') play('msg');
       else if (e.t === 'file') play('file');
       else if (e.t === 'changed' && ring) waiting().then((n) => { if (!n) stop(); });
-      if (notify && e.t !== 'changed' && e.t !== 'progress') notify(e);
+      if (notify && e.t !== 'progress') notify(e);
     };
     return es;
   }
