@@ -67,7 +67,7 @@
             <button class="renew-ic" id="renewInline" type="button" title="ახალი კოდის შექმნა" aria-label="ახალი კოდის შექმნა"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg></button>
           </div>
           <form id="join2" class="join">
-            <input id="joinInput2" placeholder="კოდი გაქვს? შეიყვანე აქ" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="ოთახის კოდი">
+            <input id="joinInput2" placeholder="კოდი გაქვს? შეიყვანე აქ" maxlength="200" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="ოთახის კოდი">
             <button type="submit">შესვლა</button>
           </form>
           <p class="s-sub" id="joinHint" hidden>კოდი მუშაობს მხოლოდ იმ კომპიუტერზე, სადაც ის შეიქმნა. სხვა კომპიუტერიდან შესასვლელად გახსენი ზემოთ ნაჩვენები მისამართი.</p>
@@ -149,10 +149,11 @@
     <button class="icon" id="copyUrl" type="button" aria-label="ბმულის კოპირება" title="კოპირება"></button>
     <button class="icon" id="shareUrl" type="button" aria-label="გაზიარება" title="გაზიარება" hidden></button>
   </div>
+  <p class="s-sub" id="encNote" hidden>🔒 ტექსტი და ფაილები შენს მოწყობილობაზე იშიფრება; სერვერი მხოლოდ დაშიფრულს ხედავს და არაფერს ინახავს. გასაღები ბმულშია: ვისაც ბმული აქვს, შეძლებს ოთახში შესვლას.</p>
   <details class="more">
     <summary>კოდის შეყვანა და ოთახები</summary>
     <form id="join" class="join">
-      <input id="joinInput" placeholder="სხვა ოთახის კოდი" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <input id="joinInput" placeholder="სხვა ოთახის კოდი" maxlength="200" autocapitalize="off" autocomplete="off" spellcheck="false">
       <button type="submit">დამატება</button>
     </form>
     <button class="pill wide" id="newRoom" type="button">ახალი ოთახი</button>
@@ -213,6 +214,7 @@
   <header><b id="vName"></b><span class="sp"></span><a id="vOpen" target="_blank" rel="noopener" class="pill">ახალ ტაბში</a><button id="vDl" class="pill" type="button">გადმოწერა</button><button id="vX" class="pill solid" type="button">დახურვა</button></header>
   <div id="vBody"></div>
 </dialog>
+<script src="/vendor/qrcode.js"></script>
 <script src="/app.js?v=__VERSION__" type="module"></script>
 </body>
 </html>

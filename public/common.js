@@ -56,14 +56,17 @@ async function freeName(h, name) {
 }
 const safeName = (n) => (n || 'file').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 180) || 'file';
 
-export async function saveToDir(h, it) {
+export async function saveToDir(h, it, blob) {
   const name = await freeName(h, safeName(it.name));
   const fh = await h.getFileHandle(name, { create: true });
   const w = await fh.createWritable();
   try {
+    if (blob) { await w.write(blob); await w.close(); } // end-to-end encrypted file: already decrypted in the browser
+    else {
     const r = await fetch(`/f/${it.id}`);
     if (!r.ok) throw new Error('gone');
     await r.body.pipeTo(w); // closes the writer when done
+    }
   } catch (e) { try { await w.abort(); } catch {} throw e; }
   return name;
 }

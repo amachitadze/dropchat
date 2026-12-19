@@ -171,7 +171,9 @@ async function handle(req, res) {
     }
     const real = fs.statSync(file).size;
     fileIndex.set(id, { room: code, name, type, size: real });
-    pushItem(r, { id, kind: 'file', name, type, size: real, did: peer?.did || '', by: peer?.name || 'Device', at: Date.now() });
+    // encrypted rooms: the real name/type/size travel only inside this opaque, client-sealed blob
+    const meta = /^e1:[A-Za-z0-9_-]{10,4000}$/.test(url.searchParams.get('meta') || '') ? url.searchParams.get('meta') : undefined;
+    pushItem(r, { id, kind: 'file', name, type, size: real, ...(meta ? { meta } : {}), did: peer?.did || '', by: peer?.name || 'Device', at: Date.now() });
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ id }));
   }
@@ -300,7 +302,7 @@ wss.on('connection', (ws, req) => {
     } else if (!r) {
       return;
     } else if (m.t === 'text') {
-      const text = String(m.text || '').slice(0, 100_000);
+      const raw = String(m.text || ''), text = raw.startsWith('e1:') ? raw.slice(0, 400_000) : raw.slice(0, 100_000); // e1: = sealed end to end, opaque to the server
       if (!text.trim()) return;
       const p = r.peers.get(me);
       pushItem(r, { id: crypto.randomBytes(8).toString('hex'), kind: 'text', text, did: p.did, by: p.name, at: Date.now() });

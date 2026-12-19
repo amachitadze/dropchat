@@ -1,4 +1,5 @@
 import { fmtSize, idb, getDir, dirPermission, saveToDir } from '/common.js';
+import * as E from '/e2e.js';
 
 const $ = (s) => document.querySelector(s);
 const VERSION = $('meta[name=v]').content;
@@ -42,6 +43,12 @@ function deviceName() {
 }
 const rand = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 const clean = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+// Encrypted rooms: the invite is "code.secret". The secret stays on the devices (link fragment), the server only learns the code.
+const parseInvite = (raw) => { const t = String(raw || '').trim(), h = t.includes('#') ? t.slice(t.lastIndexOf('#') + 1) : t, [c, k] = h.split('.'); return { code: clean(c), secret: E.validSecret(k) ? k : '' }; };
+const secretOf = (code) => localStorage.getItem('sk:' + code) || '';
+const hashOf = (code) => code + (secretOf(code) ? '.' + secretOf(code) : '');
+const freshCode = () => { const c = 's' + rand(14); localStorage.setItem('sk:' + c, E.newSecret()); return c; };
+const labelOf = (code) => (secretOf(code) ? '🔒 ' + code.slice(1, 7) : code);
 
 // per-tab id, so two tabs of one browser still count as two devices
 let did = sessionStorage.getItem('did');
@@ -52,21 +59,23 @@ let myName = localStorage.getItem('name') || deviceName();
 const rooms = new Map();
 let S;
 const ownKey = (code) => { let k = localStorage.getItem('ok:' + code); if (!k) { k = rand(20); localStorage.setItem('ok:' + code, k); } return k; };
-const mk = (code, back = false) => ({ back, stored: back, settings: { autoReturn: true, allowDelete: false, allowJoin: true, approval: false }, asks: [], owner: false, ownerId: null, code, ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
+const mk0 = (code, back = false) => ({ back, stored: back, settings: { autoReturn: true, allowDelete: false, allowJoin: true, approval: false }, asks: [], owner: false, ownerId: null, code, secret: secretOf(code), ctx: null, ready: null, q: Promise.resolve(), ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
+const mk = (code, back = false) => { const rm = mk0(code, back); if (rm.secret) rm.ready = E.open(rm.secret).then((c) => (rm.ctx = c)); return rm; };
 const saveRooms = () => localStorage.setItem('rooms', JSON.stringify([...rooms.keys()]));
 {
   let codes = [];
   try { codes = JSON.parse(localStorage.getItem('rooms') || '[]').map(clean).filter((c) => c.length >= 4); } catch {}
-  const old = clean(localStorage.getItem('room')), hash = clean(location.hash);
+  const old = clean(localStorage.getItem('room')), inv = parseInvite(location.hash), hash = inv.code;
+  if (inv.secret && hash.length >= 4) localStorage.setItem('sk:' + hash, inv.secret);
   // Every new session (a freshly opened tab or app window) starts on a brand-new code, so nobody drifts back into an old
   // chat unasked. Only an invitation link (…#code) carries a code over, and then only that one.
   if (old.length >= 4 && !codes.includes(old)) codes.push(old);
   const stored = new Set(codes); // these are the rooms this device was already in: it comes back to them (the owner's setting decides if it may)
   if (hash.length >= 4 && !codes.includes(hash)) codes.push(hash);
-  if (!codes.length) codes.push(rand(6));
+  if (!codes.length) codes.push(freshCode());
   codes.forEach((c) => rooms.set(c, mk(c, stored.has(c))));
   S = rooms.get(hash.length >= 4 ? hash : rooms.has(old) ? old : codes[0]);
-  saveRooms(); localStorage.setItem('room', S.code); history.replaceState(null, '', '#' + S.code);
+  saveRooms(); localStorage.setItem('room', S.code); history.replaceState(null, '', '#' + hashOf(S.code));
 }
 let pending = 0;
 let tab = 'chat';
@@ -117,13 +126,52 @@ const remove = async (it) => {
 };
 const fileSrc = (it) => (it.local ? it.url : `/f/${it.id}`);
 const dlSrc = (it) => (it.local ? it.url : `/f/${it.id}?dl=1`);
-const download = (it) => { const a = el('a'); a.href = dlSrc(it); a.download = it.name; a.click(); };
+const download = async (it) => { let u; try { u = it.enc ? await ensureUrl(it) : dlSrc(it); } catch { return toast('ვერ გაიხსნა'); } const a = el('a'); a.href = u; a.download = it.name; a.click(); };
 const isVid = (it) => /^video\//.test(it.type) || /\.(mp4|webm|mov|m4v|ogv)$/i.test(it.name);
 const isAud = (it) => /^audio\//.test(it.type);
 const isPdf = (it) => it.type === 'application/pdf' || /\.pdf$/i.test(it.name);
 const canView = (it) => isImg(it) || isVid(it) || isAud(it) || isPdf(it);
 const isImg = (it) => /^image\/(png|jpe?g|gif|webp|avif)/.test(it.type);
 const extOf = (it) => (it.name.includes('.') ? it.name.split('.').pop().slice(0, 4) : 'file');
+
+/* ---------------- end-to-end decrypt layer ---------------- */
+// An item from an encrypted room arrives sealed; whatever cannot be opened with the room secret is dropped, so a stranger who
+// reached the room code can neither read nor forge anything.
+async function prep(rm, it) {
+  if (!rm.secret || it.kind === 'sys') return it;
+  try {
+    await rm.ready;
+    if (it.kind === 'text') it.text = await E.unseal(rm.ctx, it.text);
+    else {
+      const m = JSON.parse(await E.unseal(rm.ctx, it.meta, 'meta'));
+      it.cipher = it.size; it.name = String(m.name || 'file').slice(0, 200); it.type = String(m.type || '').slice(0, 100); it.size = Number(m.size) || 0;
+    }
+    it.enc = true; it.secure = true; it.room = rm.code; delete it.meta;
+    return it;
+  } catch { return null; }
+}
+const encCache = new Map(); // id -> { p: Promise<Blob>, url }
+function ensureBlob(it) {
+  let c = encCache.get(it.id);
+  if (!c) {
+    c = { p: (async () => {
+      const rm = rooms.get(it.room); if (!rm?.ctx) throw new Error('no key');
+      const r = await fetch('/f/' + it.id); if (!r.ok) throw new Error('gone');
+      return E.decryptFile(rm.ctx, r, it.type);
+    })() };
+    encCache.set(it.id, c); c.p.catch(() => encCache.delete(it.id));
+  }
+  return c.p;
+}
+async function ensureUrl(it) {
+  if (!it.enc) return fileSrc(it);
+  const b = await ensureBlob(it), c = encCache.get(it.id);
+  return (c.url ||= URL.createObjectURL(b));
+}
+const setSrc = (node, it, suffix = '') => {
+  if (!it.enc) { node.src = fileSrc(it) + suffix; return; }
+  ensureUrl(it).then((u) => { node.src = u + suffix; }).catch(() => { node.alt = '⚠'; });
+};
 
 document.addEventListener('click', (e) => {
   const d = e.target.closest('[data-close]'); if (d) d.closest('dialog').close();
@@ -138,20 +186,21 @@ let localItems = [];
 const savedIds = new Set();
 async function loadLocal() {
   try {
-    if (!keep) { await idb('readwrite', (s) => s.clear()); return; }
-    const all = await idb('readonly', (s) => s.getAll());
-    all.forEach((r) => savedIds.add(r.id));
-    localItems = all.map((r) => {
-      const it = { ...r, local: true }; if (r.blob) it.url = URL.createObjectURL(r.blob); delete it.blob; return it;
-    });
+    const all = await idb('readonly', (s) => s.getAll()), mine = [];
+    for (const r of all) { if (keep || secretOf(r.room)) mine.push(r); else await idb('readwrite', (s) => s.delete(r.id)); } // encrypted rooms keep their history on this device
+    mine.forEach((r) => savedIds.add(r.id));
+    localItems = mine.map((r) => { const it = { ...r, local: true }; delete it.enc; if (r.blob) it.url = URL.createObjectURL(r.blob); delete it.blob; return it; });
   } catch { /* storage unavailable (private mode): behave as session-only */ }
 }
 async function persist(it, code = S.code) {
-  if (!keep || it.local || savedIds.has(it.id)) return;
+  if (!(keep || it.secure) || it.local || savedIds.has(it.id)) return;
   savedIds.add(it.id);
   try {
-    const rec = { ...it, room: code }; delete rec.url; delete rec.local;
-    if (it.kind === 'file') { const r = await fetch('/f/' + it.id); if (!r.ok) throw new Error('gone'); rec.blob = await r.blob(); }
+    const rec = { ...it, room: code }; delete rec.url; delete rec.local; delete rec.enc;
+    if (it.kind === 'file') {
+      if (it.enc) rec.blob = await ensureBlob(it);
+      else { const r = await fetch('/f/' + it.id); if (!r.ok) throw new Error('gone'); rec.blob = await r.blob(); }
+    }
     await idb('readwrite', (s) => s.put(rec));
   } catch { savedIds.delete(it.id); }
 }
@@ -172,12 +221,12 @@ function card(it) {
   if (it.kind === 'text') {
     const p = el('div', 'txt'); p.append(linkify(it.text)); c.append(p);
   } else {
-    if (isVid(it)) {
+    if (isVid(it) && !it.enc) {
       const v = el('video', 'thumb'); v.src = fileSrc(it) + '#t=0.1'; v.controls = true; v.preload = 'metadata'; v.playsInline = true;
       c.append(v);
     } else if (isImg(it)) {
-      const a = el('a'); a.href = fileSrc(it); a.target = '_blank'; a.onclick = (e) => { e.preventDefault(); openViewer(it); };
-      const img = el('img', 'thumb'); img.src = fileSrc(it); img.loading = 'lazy'; img.alt = it.name;
+      const a = el('a'); a.href = it.enc ? '#' : fileSrc(it); a.target = '_blank'; a.onclick = (e) => { e.preventDefault(); openViewer(it); };
+      const img = el('img', 'thumb'); setSrc(img, it); img.loading = 'lazy'; img.alt = it.name;
       img.onload = () => { if (stick && chatVisible()) scroller.scrollTop = scroller.scrollHeight; };
       a.append(img); c.append(a);
     }
@@ -185,7 +234,7 @@ function card(it) {
     const nm = el('div', 'nm', '<b></b><span></span>');
     nm.firstChild.textContent = it.name; nm.lastChild.textContent = fmtSize(it.size);
     f.append(nm); c.append(f);
-    if (canView(it) && !isImg(it) && !isVid(it)) { f.classList.add('view'); f.title = 'ნახვა'; f.onclick = () => openViewer(it); }
+    if (canView(it) && !isImg(it) && !(isVid(it) && !it.enc)) { f.classList.add('view'); f.title = 'ნახვა'; f.onclick = () => openViewer(it); }
   }
   const foot = el('div', 'foot'), tm = el('span', 'tm'); tm.textContent = fmtTime(it.at); foot.append(acts, tm); c.append(foot);
   return c;
@@ -214,6 +263,7 @@ function delItem(id) {
   const gone = S.items.find((x) => x.id === id);
   if (gone?.local && gone.url) URL.revokeObjectURL(gone.url);
   localItems = localItems.filter((x) => x.id !== id); savedIds.delete(id);
+  { const ec = encCache.get(id); if (ec) { if (ec.url) URL.revokeObjectURL(ec.url); encCache.delete(id); } }
   idb('readwrite', (s) => s.delete(id)).catch(() => {});
   S.items = S.items.filter((x) => x.id !== id);
   document.getElementById('i' + id)?.remove(); syncEmpty(); onItemsChanged();
@@ -238,22 +288,24 @@ let query = '';
 let view = ['groups', 'list', 'grid'].includes(localStorage.getItem('view')) ? localStorage.getItem('view') : 'groups';
 
 function tile(it) {
-  const t = el('a', 'tile' + (isImg(it) || isVid(it) ? '' : ' doc')); t.href = fileSrc(it); t.target = '_blank'; t.title = `${it.name} · ${who(it)}`;
+  const t = el('a', 'tile' + (isImg(it) || (isVid(it) && !it.enc) ? '' : ' doc')); t.href = it.enc ? '#' : fileSrc(it); t.target = '_blank'; t.title = `${it.name} · ${who(it)}`;
   if (canView(it)) { t.classList.add('pv'); t.onclick = (e) => { e.preventDefault(); openViewer(it); }; }
-  if (isVid(it)) { const v = el('video'); v.src = fileSrc(it) + '#t=0.5'; v.preload = 'metadata'; v.muted = true; v.playsInline = true; t.append(v, el('span', 'play', '▶')); } else if (isImg(it)) { const img = el('img'); img.src = fileSrc(it); img.loading = 'lazy'; img.alt = it.name; t.append(img); }
+  if (isVid(it) && !it.enc) { const v = el('video'); v.src = fileSrc(it) + '#t=0.5'; v.preload = 'metadata'; v.muted = true; v.playsInline = true; t.append(v, el('span', 'play', '▶')); } else if (isImg(it)) { const img = el('img'); setSrc(img, it); img.loading = 'lazy'; img.alt = it.name; t.append(img); }
   else { const i = el('div', 'ico'); i.textContent = extOf(it); const b = el('b'); b.textContent = it.name; t.append(i, b); }
   const a = el('div', 'tact');
   a.append(actBtn(I.down, 'გადმოწერა', (e) => { e.preventDefault(); e.stopPropagation(); download(it); }));
   if (canDel(it)) a.append(actBtn(I.trash, 'წაშლა', (e) => { e.preventDefault(); e.stopPropagation(); remove(it); }));
+  if (it.enc && !canView(it)) t.onclick = (e) => { e.preventDefault(); download(it); };
   t.append(a); return t;
 }
 function row(it) {
   const r = el('div', 'row'); const ico = el('div', 'ico');
-  if (isImg(it)) { const img = el('img'); img.src = fileSrc(it); img.loading = 'lazy'; img.alt = ''; ico.append(img); } else ico.textContent = extOf(it);
+  if (isImg(it)) { const img = el('img'); setSrc(img, it); img.loading = 'lazy'; img.alt = ''; ico.append(img); } else ico.textContent = extOf(it);
   r.append(ico);
   const nm = el('div', 'nm', '<a></a><span></span>');
-  nm.firstChild.textContent = it.name; nm.firstChild.href = fileSrc(it); nm.firstChild.target = '_blank';
+  nm.firstChild.textContent = it.name; nm.firstChild.href = it.enc ? '#' : fileSrc(it); nm.firstChild.target = '_blank';
   if (canView(it)) nm.firstChild.onclick = (e) => { e.preventDefault(); openViewer(it); };
+  else if (it.enc) nm.firstChild.onclick = (e) => { e.preventDefault(); download(it); };
   nm.lastChild.textContent = `${fmtSize(it.size)} · ${who(it)} · ${fmtDay(it.at)}`;
   const a = el('div', 'acts');
   a.append(actBtn(I.down, 'გადმოწერა', () => download(it)), !canDel(it) ? el('span') : actBtn(I.trash, 'წაშლა', () => remove(it)));
@@ -367,7 +419,7 @@ function incomingAlert(it, rm = S) {
   document.title = `(${++unread}) ${baseTitle}`;
   if (!notifyOn()) return;
   const opts = { body: it.kind === 'text' ? it.text.slice(0, 140) : '📎 ' + it.name, tag: 'drop', renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png' };
-  const title = (it.by || 'drop') + (rooms.size > 1 ? ' · ' + rm.code : '');
+  const title = (it.by || 'drop') + (rooms.size > 1 ? ' · ' + labelOf(rm.code) : '');
   navigator.serviceWorker?.ready.then((r) => r.showNotification(title, opts)).catch(() => { try { new Notification(title, opts); } catch {} });
 }
 
@@ -383,14 +435,14 @@ const dirReady = getDir().then((h) => (dirH = h || null)).catch(() => {});
 const permBar = $('#permBar');
 
 async function writeToDir(it) {
-  try { toast('შენახულია: ' + await saveToDir(dirH, it)); }
+  try { toast('შენახულია: ' + await saveToDir(dirH, it, it.enc ? await ensureBlob(it) : undefined)); }
   catch { savedAuto.delete(it.id); toast('ვერ შეინახა: ' + it.name); }
 }
 async function autoSave(it) {
   if (!autoOn() || it.kind !== 'file' || it.local || it.did === did || savedAuto.has(it.id) || it.at < autoSince()) return;
   markSaved(it.id);
   await dirReady;
-  if (!dirH) { const a = el('a'); a.href = dlSrc(it); a.download = it.name; a.click(); return; }
+  if (!dirH) { const a = el('a'); a.href = it.enc ? await ensureUrl(it) : dlSrc(it); a.download = it.name; a.click(); return; }
   if (await dirPermission(dirH) === 'granted') return writeToDir(it);
   waiting.push(it); // the browser wants one tap before it lets us write again
   permBar.textContent = `საქაღალდეში შესანახად დააჭირე (${waiting.length})`; permBar.hidden = false;
@@ -416,7 +468,7 @@ function renderRooms() {
     const on = rm === S, wrap = el('div', 'room-item' + (on ? ' on' : ''));
     const b = el('button', 'room-btn'); b.type = 'button';
     const hash = el('span', 'hash'); hash.textContent = '#';
-    const nm = el('span', 'rn'); nm.textContent = rm.code;
+    const nm = el('span', 'rn'); nm.textContent = labelOf(rm.code);
     b.append(hash, nm);
     if (rm.unread) { const u = el('i', 'badge'); u.textContent = rm.unread; b.append(u); }
     b.onclick = () => { activate(rm.code); closeSide(); };
@@ -447,20 +499,22 @@ function renderPeers() {
   else if (n > (S.lastN || 0) && n > 1) tone([660, 990], 0.08);
   S.lastN = n; syncEmpty();
   $('#meSub').textContent = !live ? 'კავშირი არ არის' : n > 1 ? `ონლაინ · ${n} წევრი` : 'ონლაინ';
-  $('#chTitle').textContent = '# ' + S.code;
+  $('#chTitle').textContent = '# ' + labelOf(S.code);
   $('#chSub').textContent = !live ? ('კავშირი არ არის · ვცდილობთ თავიდან…' + (S.failAt && Date.now() - S.failAt > 8000 ? ' სერვერამდე ვერ აღწევს: შეამოწმე, რომ ორივე მოწყობილობა ერთ Wi-Fi-ზეა' : '')) : n > 1 ? [...S.peers].filter(([id]) => id !== S.me).map(([, x]) => x).join(', ') : 'ელოდება სხვა მოწყობილობებს';
   renderRooms();
 }
 function activate(code) {
   const rm = rooms.get(code); if (!rm) return;
   S = rm; rm.unread = 0;
-  localStorage.setItem('room', code); history.replaceState(null, '', '#' + code);
+  localStorage.setItem('room', code); history.replaceState(null, '', '#' + hashOf(code));
   stick = true; setItems(S.items.filter((i) => !i.local));
   renderRooms(); renderPeers(); drawQR(); clearUnread(); applySettings();
 }
-function addRoom(code) {
+function addRoom(code, secret = '') {
   code = clean(code); if (code.length < 4) return toast('კოდი მოკლეა');
-  if (!rooms.has(code)) { const rm = mk(code); rooms.set(code, rm); saveRooms(); connect(rm); }
+  if (secret) localStorage.setItem('sk:' + code, secret);
+  if (!rooms.has(code)) {
+    if (!secretOf(code)) toast('ეს ოთახი დაუშიფრავია (მხოლოდ კოდით)'); const rm = mk(code); rooms.set(code, rm); saveRooms(); connect(rm); }
   activate(code);
 }
 async function leaveRoom(code, { wipe = true, all = false, delMine = false } = {}) {
@@ -470,10 +524,11 @@ async function leaveRoom(code, { wipe = true, all = false, delMine = false } = {
   if (kill) await new Promise((r) => setTimeout(r, 250)); // let the delete messages leave before the socket closes
   rm.gone = true; clearTimeout(rm.timer); try { rm.ws?.close(); } catch {}
   rooms.delete(code);
+  if (wipe) localStorage.removeItem('sk:' + code);
   const mine = wipe ? localItems.filter((i) => i.room === code) : [];
   if (wipe) localItems = localItems.filter((i) => i.room !== code);
   for (const i of mine) { savedIds.delete(i.id); if (i.url) URL.revokeObjectURL(i.url); await idb('readwrite', (st) => st.delete(i.id)).catch(() => {}); }
-  if (!rooms.size) { const n = rand(6), nr = mk(n); rooms.set(n, nr); connect(nr); }
+  if (!rooms.size) { const n = freshCode(), nr = mk(n); rooms.set(n, nr); connect(nr); }
   saveRooms();
   if (S === rm) activate(rooms.keys().next().value); else renderRooms();
 }
@@ -483,11 +538,12 @@ function connect(rm) {
   clearTimeout(rm.timer);
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   const w = (rm.ws = new WebSocket(`${proto}://${location.host}/ws`));
-  w.onopen = () => { rm.retry = 0; rm.failAt = 0; w.send(JSON.stringify({ t: 'join', room: rm.code, did, name: myName, key: ownKey(rm.code), back: rm.back })); };
-  w.onmessage = (e) => {
-    const m = JSON.parse(e.data), live = rm === S;
+  w.onopen = () => { rm.retry = 0; rm.failAt = 0; w.send(JSON.stringify({ t: 'join', room: rm.code, did, name: myName, key: ownKey(rm.code), back: rm.secret ? false : rm.back })); };
+  const handle = async (m) => {
+    const live = rm === S;
     if (m.t === 'hello') {
       if (m.version !== VERSION && reloadForUpdate()) return;
+      m.items = (await Promise.all(m.items.map((x) => prep(rm, x)))).filter(Boolean);
       rm.me = m.you; rm.peers = new Map(m.peers.map((p) => [p.id, p.name])); rm.back = true;
       rm.asks = m.asks || []; if (rm === S) drawAsks(); closeWaitNote();
       rm.owner = !!m.owner; rm.settings = m.settings || rm.settings; rm.ownerId = (m.peers.find((p) => p.owner) || {}).id || null;
@@ -508,13 +564,15 @@ function connect(rm) {
     else if (m.t === 'peer~') { rm.peers.set(m.id, m.name); if (live) renderPeers(); }
     else if (m.t === 'peer-') { rm.peers.delete(m.id); if (rm.ownerId === m.id) rm.ownerId = null; if (live) renderPeers(); }
     else if (m.t === 'item') {
-      if (live) return addItem(m.item);
+      m.item = await prep(rm, m.item); if (!m.item) return;
+      if (rm === S) return addItem(m.item);
       if (rm.items.some((x) => x.id === m.item.id)) return;
       rm.items.push(m.item); persist(m.item, rm.code); autoSave(m.item);
       if (m.item.did !== did) { rm.unread++; renderRooms(); incomingAlert(m.item, rm); }
     }
     else if (m.t === 'del') { if (live) delItem(m.id); else rm.items = rm.items.filter((x) => x.id !== m.id); }
   };
+  w.onmessage = (e) => { rm.q = rm.q.then(() => handle(JSON.parse(e.data))).catch(() => {}); };
   w.onclose = () => {
     rm.failAt ||= Date.now();
     if (rm.gone || rm.ws !== w) return;
@@ -538,7 +596,7 @@ document.addEventListener('visibilitychange', () => {
   reviveAll();
 });
 addEventListener('online', reviveAll);
-addEventListener('hashchange', () => { const c = clean(location.hash); if (c.length >= 4 && c !== S.code) addRoom(c); });
+addEventListener('hashchange', () => { const v = parseInvite(location.hash); if (v.code.length >= 4 && v.code !== S.code) addRoom(v.code, v.secret); });
 
 /* ---------------- new session: offer to clean up ---------------- */
 // A browser can't show its own question while a tab is closing, so we ask when the next session opens.
@@ -554,7 +612,7 @@ function askOnce(rm) {
   setTimeout(() => {
     if (rm !== S) return;
     const n = rm.peers.size, files = rm.items.filter((x) => x.kind === 'file').length, msgs = rm.items.filter((x) => x.kind === 'text').length;
-    $('#backText').textContent = '#' + rm.code + ' · ' + (n > 1 ? n + ' წევრი ოთახშია' : 'ოთახში ახლა მარტო ხარ') + (msgs + files ? ' · ' + msgs + ' შეტყობინება, ' + files + ' ფაილი' : '');
+    $('#backText').textContent = '#' + labelOf(rm.code) + ' · ' + (n > 1 ? n + ' წევრი ოთახშია' : 'ოთახში ახლა მარტო ხარ') + (msgs + files ? ' · ' + msgs + ' შეტყობინება, ' + files + ' ფაილი' : '');
     $('#wipeDlg').showModal();
   }, 500);
 }
@@ -566,7 +624,7 @@ async function wipeEverywhere() { // delete for all devices in my rooms, plus my
 }
 async function startOver() { // leave every old room, start on a fresh code; other devices keep their copy
   await idb('readwrite', (st) => st.clear()).catch(() => {});
-  const n = rand(6), nr = mk(n); rooms.set(n, nr); connect(nr);
+  const n = freshCode(), nr = mk(n); rooms.set(n, nr); connect(nr);
   for (const code of [...rooms.keys()]) if (code !== n) await leaveRoom(code);
   localItems = []; savedIds.clear(); activate(n);
 }
@@ -581,22 +639,37 @@ const touch = matchMedia('(pointer: coarse)').matches;
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !touch && !e.isComposing) { e.preventDefault(); $('#composer').requestSubmit(); }
 });
-$('#composer').addEventListener('submit', (e) => {
+$('#composer').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const text = input.value.trim();
+  const text = input.value.trim(), rm = S;
   if (!text) return;
-  if (!S.ws || S.ws.readyState !== 1) return toast('კავშირი არ არის · ტექსტი შენახულია');
-  S.ws.send(JSON.stringify({ t: 'text', text }));
+  if (!rm.ws || rm.ws.readyState !== 1) return toast('კავშირი არ არის · ტექსტი შენახულია');
+  let payload = text;
+  if (rm.secret) {
+    if (new TextEncoder().encode(text).length > 70000) return toast('ტექსტი ძალიან გრძელია');
+    try { await rm.ready; payload = await E.seal(rm.ctx, text); } catch { return toast('ვერ დაიშიფრა'); }
+  }
+  rm.ws.send(JSON.stringify({ t: 'text', text: payload }));
   input.value = ''; grow(); if (!touch) input.focus();
 });
 
-function upload(file) {
-  if (!S.ws || S.ws.readyState !== 1) return toast('კავშირი არ არის');
+async function upload(file) {
+  const rm = S;
+  if (!rm.ws || rm.ws.readyState !== 1) return toast('კავშირი არ არის');
   const c = el('article', 'card mine', '<div class="file"><div class="ico">↑</div><div class="nm"><b></b><span>იგზავნება…</span></div></div><div class="bar"><i></i></div>');
   c.querySelector('b').textContent = file.name || 'image';
   feed.append(c); pending++; syncEmpty();
   if (chatVisible()) scroller.scrollTop = scroller.scrollHeight;
-  const q = new URLSearchParams({ room: S.code, from: S.me, name: file.name || 'image.png', type: file.type || 'application/octet-stream' });
+  const q = new URLSearchParams({ room: rm.code, from: rm.me, name: file.name || 'image.png', type: file.type || 'application/octet-stream' });
+  let body = file;
+  if (rm.secret) { // sealed here: the server gets opaque bytes and an opaque name/type/size
+    try {
+      await rm.ready; c.querySelector('span').textContent = 'იშიფრება…';
+      body = await E.encryptFile(rm.ctx, file, (p) => { c.querySelector('i').style.width = p * 100 + '%'; });
+      q.set('name', 'enc'); q.set('type', 'application/octet-stream');
+      q.set('meta', await E.seal(rm.ctx, JSON.stringify({ name: file.name || 'image.png', type: file.type || 'application/octet-stream', size: file.size }), 'meta'));
+    } catch { c.remove(); pending--; syncEmpty(); return toast('ვერ დაიშიფრა'); }
+  }
   const x = new XMLHttpRequest();
   x.open('POST', '/upload?' + q);
   x.upload.onprogress = (e) => {
@@ -605,7 +678,7 @@ function upload(file) {
     c.querySelector('span').textContent = `${fmtSize(e.loaded)} / ${fmtSize(e.total)}`;
   };
   x.onloadend = () => { c.remove(); pending--; syncEmpty(); if (x.status !== 200) toast(x.status === 413 ? 'ფაილი ძალიან დიდია' : 'ვერ გაიგზავნა'); };
-  x.send(file);
+  x.send(body);
 }
 const uploadAll = (files) => [...files].forEach(upload);
 
@@ -648,28 +721,30 @@ async function shareUrl() {
       $('#nextAddr').hidden = lanList.a.length < 2;
     } catch {}
   }
-  return `${base}/chat#${S.code}`;
+  return `${base}/chat#${hashOf(S.code)}`;
 }
 $('#nextAddr').onclick = () => { lanIdx++; drawQR(); toast('ბმული შეიცვალა: სცადე ეს მისამართი ტელეფონზე'); };
 // New code on demand: leave this room (copies stay) and start a fresh one, so the old code no longer leads to this chat
 $('#renewBtn').onclick = $('#renewInline').onclick = async () => {
   if ($('#dlg').open) $('#dlg').close();
-  const old = S.code, n = rand(6), nr = mk(n); rooms.set(n, nr); connect(nr);
+  const old = S.code, n = freshCode(), nr = mk(n); rooms.set(n, nr); connect(nr);
   await leaveRoom(old, { wipe: false }); activate(n);
   toast('ახალი კოდი: ' + n);
 };
 async function drawQR() {
   const url = await shareUrl();
-  const svgText = await (await fetch('/qr.svg?t=' + encodeURIComponent(url), { cache: 'no-store' })).text();
+  const svgText = await window.DropQR.svg(url); // drawn here: the invite's secret never goes to the server
   if (!scanning) $('#qrInline').innerHTML = svgText; $('#qrDlg').innerHTML = svgText;
   const short = url.replace(/^https?:\/\//, '');
   $('#bigUrl').textContent = short; $('#bigUrl').onclick = () => copy(url).then(() => toast('მისამართი დაკოპირდა'));
   const chips = $('#addrChips'); chips.replaceChildren();
   if (lanList && lanList.a.length > 1) lanList.a.forEach((a, i) => { const b = el('button', i === lanIdx % lanList.a.length ? 'on' : ''); b.type = 'button'; b.textContent = a; b.onclick = () => { lanIdx = i; drawQR(); }; chips.append(b); });
   $('#urlBtn').textContent = short; $('#urlBtn').onclick = $('#copyUrl').onclick = () => copy(url);
-  $('#code').replaceChildren(...[...S.code].map((ch) => el('b', null, ch)));
-  $('#codeBtn').onclick = $('#codeInlineBtn').onclick = () => copy(S.code);
-  $('#codeInline').replaceChildren(...[...S.code].map((ch) => el('b', null, ch)));
+  const sec = !!S.secret, shown = sec ? '🔒' + S.code.slice(1, 7) : S.code;
+  $('#code').replaceChildren(...[...shown].map((ch) => el('b', null, ch)));
+  $('#codeBtn').onclick = $('#codeInlineBtn').onclick = () => (sec ? copy(url).then(() => toast('ბმული გასაღებთან ერთად დაკოპირდა')) : copy(S.code));
+  $('#codeInline').replaceChildren(...[...shown].map((ch) => el('b', null, ch)));
+  $('#encNote').hidden = !sec;
   if (navigator.share) { $('#shareUrl').hidden = false; $('#shareUrl').onclick = () => navigator.share({ title: 'drop', url }).catch(() => {}); }
 }
 $('#qrBtn').onclick = $('#chQr').onclick = () => { closeSide(); $('#dlg').showModal(); };
@@ -679,15 +754,15 @@ for (const [form, field] of [['#join', '#joinInput'], ['#join2', '#joinInput2']]
   const raw = $(field).value.trim();
   // a whole link (http://192.168.x.x:3000/chat#code) works too: it opens the computer that owns the room
   if (/^https?:\/\//i.test(raw)) { try { const u = new URL(raw); if (u.origin !== location.origin) return void (location.href = u.href); } catch {} }
-  const code = clean(raw.includes('#') ? raw.split('#').pop() : raw);
+  const inv = parseInvite(raw), code = inv.code;
   if (code.length < 4) return toast('კოდი მოკლეა');
   $(field).value = ''; if ($('#dlg').open) $('#dlg').close();
   if (/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)) toast('ოთახი შეიქმნა მხოლოდ ამ კომპიუტერზე. მეორე მოწყობილობაზე გახსენი ზემოთ ნაჩვენები მისამართი');
-  addRoom(code);
+  addRoom(code, inv.secret);
 });
-$('#newRoom').onclick = () => { $('#dlg').close(); addRoom(rand(6)); };
+$('#newRoom').onclick = () => { $('#dlg').close(); addRoom(freshCode()); };
 // close-session dialog
-$('#exitBtn').onclick = () => { $('#exCode').textContent = S.code; $('#exWipe').checked = true; $('#exAll').checked = false; $('#exMine').checked = false; $('#exitDlg').showModal(); };
+$('#exitBtn').onclick = () => { $('#exCode').textContent = labelOf(S.code); $('#exWipe').checked = true; $('#exAll').checked = false; $('#exMine').checked = false; $('#exitDlg').showModal(); };
 $('#exAll').onchange = (e) => { if (e.target.checked) { $('#exWipe').checked = true; $('#exMine').checked = true; } };
 $('#exWipe').onchange = (e) => { if (!e.target.checked) $('#exAll').checked = false; };
 $('#exOk').onclick = async () => {
@@ -800,8 +875,10 @@ $('#qrInline').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.
 
 /* ---------------- viewer: video, PDF, audio, image ---------------- */
 const viewer = $('#viewer');
-function openViewer(it) {
-  const src = fileSrc(it), body = $('#vBody'); body.replaceChildren();
+async function openViewer(it) {
+  let src;
+  try { src = it.enc ? await ensureUrl(it) : fileSrc(it); } catch { return toast('ვერ გაიხსნა'); }
+  const body = $('#vBody'); body.replaceChildren();
   let node;
   if (isImg(it)) { node = el('img'); node.src = src; node.alt = it.name; }
   else if (isVid(it)) { node = el('video'); node.src = src; node.controls = true; node.autoplay = true; node.playsInline = true; }
@@ -828,7 +905,7 @@ function applySettings() {
   $('#rsReturn').checked = s.autoReturn; $('#rsDelete').checked = s.allowDelete; $('#rsJoin').checked = s.allowJoin; $('#rsApprove').checked = !!s.approval;
   for (const id of ['#rsReturn', '#rsDelete', '#rsJoin', '#rsApprove']) $(id).disabled = !own;
   const on = S.ownerId && S.peers.get(S.ownerId);
-  $('#rdCode').textContent = S.code; $('#rdRole').classList.toggle('own', own);
+  $('#rdCode').textContent = labelOf(S.code); $('#rdRole').classList.toggle('own', own);
   $('#rdOwner').textContent = own ? 'შენ ხარ მფლობელი: პარამეტრებს შენ ცვლი' : 'მფლობელი: ' + (on || 'ახლა ოთახში არ არის') + '. პარამეტრებს მხოლოდ ის ცვლის';
   $('#rdNote').textContent = own ? 'ცვლილება მყისიერად ყველას ეცნობება.' : 'პარამეტრებს ხედავ, მაგრამ ვერ ცვლი.';
   $('#rdClose').hidden = !own;
