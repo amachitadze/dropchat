@@ -73,13 +73,13 @@ try {
 
 if (-not $env:DROP_NOFIREWALL -and -not $env:DROP_SHORTCUT_ONLY) {
   Step 'Windows Firewall'
-  Write-Host 'Phones and other computers can only reach drop if Windows Firewall allows Node.js to receive connections (ports 3000-3010).'
+  Write-Host 'Phones and other computers can only reach drop if Windows Firewall allows Node.js to receive connections (web ports 3000-3010, computer discovery UDP 41234, computer-to-computer transfer TCP 41235-41244).'
   Write-Host 'The rule covers Private AND Public Wi-Fi profiles, because Windows marks most home Wi-Fi as Public by default.'
   $ans = Read-Host 'Allow it now? Windows will ask for administrator approval once. [Y/n]'
   if ($ans -eq '' -or $ans -match '^[yY]') {
     try {
-      Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-Command','netsh advfirewall firewall delete rule name="drop" | Out-Null; netsh advfirewall firewall add rule name="drop" dir=in action=allow protocol=TCP localport=3000-3010 profile=any | Out-Null'
-      Write-Host '  firewall rule added (TCP 3000-3010)'
+      Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-Command','foreach ($n in "drop","drop-nearby","drop-nearby-tcp") { netsh advfirewall firewall delete rule name=$n | Out-Null }; netsh advfirewall firewall add rule name="drop" dir=in action=allow protocol=TCP localport=3000-3010 profile=any | Out-Null; netsh advfirewall firewall add rule name="drop-nearby" dir=in action=allow protocol=UDP localport=41234 profile=any | Out-Null; netsh advfirewall firewall add rule name="drop-nearby-tcp" dir=in action=allow protocol=TCP localport=41235-41244 profile=any | Out-Null'
+      Write-Host '  firewall rule added (TCP 3000-3010, UDP 41234, TCP 41235-41244)'
     } catch { Write-Host '  skipped (administrator approval was not given)' -ForegroundColor Yellow }
   }
 }

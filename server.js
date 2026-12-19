@@ -9,11 +9,12 @@ import { Transform } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
+import { startNearby } from './nearby.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const SITE = path.join(ROOT, 'site'); // optional landing page: when present it is served at '/' and the app moves to '/chat'
-const WEB = path.join(ROOT, 'web'); // serverless (P2P) version, served at /chatweb
+const WEB = fs.existsSync(path.join(ROOT, 'web')) ? path.join(ROOT, 'web') : path.join(ROOT, 'p2p-version', 'public'); // serverless (P2P) version, served at /chatweb
 const HAS_SITE = fs.existsSync(path.join(SITE, 'index.html'));
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_FILE = (Number(process.env.MAX_MB) || 2048) * 1024 * 1024;
@@ -113,6 +114,10 @@ const fileIndex = new Map(); // id -> { room, name, type, size }
 /* ---------- http ---------- */
 const noStore = { 'Cache-Control': 'no-store, max-age=0' };
 
+const nearby = (!TRUST_PROXY && process.env.NEARBY !== '0')
+  ? await startNearby({ dataDir: process.env.NEARBY_DIR || path.join(os.homedir(), '.drop'), version: version() }).catch((e) => { console.error('  nearby is off:', e.message); return null; })
+  : null;
+
 let lastRemote = 0; // when a request last arrived from another device (only the time is kept, never the address)
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
@@ -121,6 +126,7 @@ async function handle(req, res) {
 
   // lets start.bat replace an old copy after an update: only from this very computer, only with a header a web page cannot add
   if (p === '/api/quit' && req.method === 'POST' && /^(::1|127\.|::ffff:127\.)/.test(String(req.socket.remoteAddress)) && req.headers['x-drop'] === 'quit') { res.writeHead(200); res.end('bye'); return setTimeout(() => process.exit(0), 200); }
+  if (nearby && await nearby.handleApi(req, res, url)) return;
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
 
   if (p === '/api/info') {
@@ -196,6 +202,7 @@ async function handle(req, res) {
   /* static */
   if (p === '/chat/') { res.writeHead(301, { Location: '/chat' + url.search }); return res.end(); }
   if (p === '/chatweb') { res.writeHead(301, { Location: '/chatweb/' + url.search }); return res.end(); }
+  if (p === '/chatweb/lan.json' && !TRUST_PROXY) { res.writeHead(200, { 'Content-Type': 'application/json', ...noStore }); return res.end(JSON.stringify({ addresses: lanAddresses(), port: PORT })); }
   if (p.startsWith('/chatweb/') && fs.existsSync(WEB)) {
     let f = path.normalize(path.join(WEB, p.slice(8) === '/' ? '/index.html' : p.slice(8)));
     if (f.startsWith(WEB) && fs.existsSync(f) && fs.statSync(f).isFile()) {
@@ -206,8 +213,8 @@ async function handle(req, res) {
     res.writeHead(404); return res.end('not found');
   }
   const home = HAS_SITE ? SITE : PUBLIC;
-  let rel = p === '/chat' ? '/index.html' : p === '/' ? '/index.html' : p;
-  let root = p === '/chat' ? PUBLIC : (p === '/' ? home : PUBLIC);
+  let rel = p === '/chat' ? '/index.html' : p === '/app' ? '/launcher.html' : p === '/nearby' ? '/nearby.html' : p === '/' ? '/index.html' : p;
+  let root = (p === '/chat' || p === '/app' || p === '/nearby') ? PUBLIC : (p === '/' ? home : PUBLIC);
   let file = path.normalize(path.join(root, rel));
   const ok = (f, r) => f.startsWith(r) && fs.existsSync(f) && fs.statSync(f).isFile();
   if (!ok(file, root) && HAS_SITE) { root = SITE; file = path.normalize(path.join(SITE, rel)); } // landing assets: /img/*, /favicon.svg ...
@@ -217,7 +224,9 @@ async function handle(req, res) {
   if (ext === '.html') body = Buffer.from(body.toString().replaceAll('__VERSION__', version()));
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream', ...noStore,
-    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'SAMEORIGIN',
+    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+    // the desktop app window shows /chat inside its own page (served from localhost); nobody else may frame it
+    ...(p === '/chat' ? { 'Content-Security-Policy': "frame-ancestors 'self' http://localhost:* http://127.0.0.1:*" } : { 'X-Frame-Options': 'SAMEORIGIN' }),
   });
   res.end(body);
 }

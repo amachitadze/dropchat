@@ -3,8 +3,9 @@ title drop
 cd /d "%~dp0"
 where node >nul 2>nul || (echo Node.js is not installed. Run install.ps1 or install it from https://nodejs.org & pause & exit /b 1)
 if not exist node_modules call npm.cmd install --omit=dev
-rem phones can only reach this PC if Windows Firewall allows it: ask once (one Yes click), never again
-netsh advfirewall firewall show rule name=drop >nul 2>nul || powershell -NoProfile -Command "Start-Process netsh -Verb RunAs -WindowStyle Hidden -ArgumentList 'advfirewall firewall add rule name=drop dir=in action=allow protocol=TCP localport=3000-3010 profile=any'" >nul 2>nul
+rem other devices can only reach this PC if Windows Firewall allows it: ask once (one Yes click), never again.
+rem rules: the web port (3000-3010), computer discovery (UDP 41234) and encrypted computer-to-computer transfer (TCP 41235-41244)
+netsh advfirewall firewall show rule name=drop-nearby-tcp >nul 2>nul || powershell -NoProfile -Command "Start-Process cmd -Verb RunAs -WindowStyle Hidden -ArgumentList '/c netsh advfirewall firewall delete rule name=drop & netsh advfirewall firewall add rule name=drop dir=in action=allow protocol=TCP localport=3000-3010 profile=any & netsh advfirewall firewall add rule name=drop-nearby dir=in action=allow protocol=UDP localport=41234 profile=any & netsh advfirewall firewall add rule name=drop-nearby-tcp dir=in action=allow protocol=TCP localport=41235-41244 profile=any'" >nul 2>nul
 set FRESH=
 rem get the newest version first (silently skipped when offline); if it changed, restart this file so the new copy is used
 if "%1"=="" ( powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0update.ps1" & if errorlevel 10 ( start "" /min "%~f0" updated & exit /b ) )
@@ -23,10 +24,10 @@ if defined FRESH (
   set FRESH=
   goto check
 )
-start "" http://localhost:%PORT%/chat
+call "%~dp0open-app.bat" %PORT%
 exit /b 0
 :start
-start "" /b cmd /c "timeout /t 2 /nobreak >nul & start http://localhost:%PORT%/chat"
+start "" /b cmd /c "timeout /t 2 /nobreak >nul & call "%~dp0open-app.bat" %PORT%"
 echo drop is running on port %PORT%. Keep this window open; close it to stop.
 node server.js
 pause

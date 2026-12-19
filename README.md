@@ -54,6 +54,10 @@ Live setup: landing page on Vercel (`drop.avma.ge`, never sleeps, sends a wake-u
 
 The same server can run on a host or VPS so people just open a link (HTTPS, installable, works across networks). Docker, Render blueprint and Caddy files are included; see [HOSTING.md](HOSTING.md) (Georgian). Public hosting adds limits: `MAX_TOTAL_MB`, `MAX_ROOMS`, `JOINS_PER_MIN`, `TRUST_PROXY`.
 
+## Desktop app: three modes
+
+The installed program opens as its own window with three cards: **Open chat** (online rooms, needs internet), **Same network only** (browser-to-browser, phones too) and **Encrypted on the local network** (finds other computers running drop, TLS with pinned certificates, files up to 2 GB, nothing leaves the network). Details and security notes: [GUIDE.md](GUIDE.md).
+
 ## Features
 
 - Several independent rooms at once, each with its own code.
