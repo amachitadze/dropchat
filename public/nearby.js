@@ -48,7 +48,7 @@ function renderChat() {
   $('#chAv').textContent = (p.name[0] || '?').toUpperCase(); $('#chName').textContent = p.name;
   $('#chSub').textContent = p.approved ? ` ${osName(p.os)} · ${p.ip} · დაშიფრული კავშირი` : ` ${osName(p.os)} · ${p.ip}`;
   const cn = $('#connect'), comp = $('#composer');
-  cn.hidden = p.approved; comp.classList.toggle('off', !p.approved);
+  cn.hidden = p.approved; comp.classList.toggle('off', !p.approved); $('#endChat').hidden = !p.approved;
   if (!p.approved) {
     const n = notes[p.id], busy = connecting.has(p.id);
     $('#cnTitle').textContent = busy ? 'ველოდებით დადასტურებას…' : (n?.title || 'ჯერ დაუკავშირდი');
@@ -113,16 +113,34 @@ function sendFiles(fs) {
 addEventListener('dragover', (e) => { if (sel) { e.preventDefault(); document.body.classList.add('dropping'); } });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
 addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('dropping'); const p = S.peers.find((x) => x.id === sel); if (p?.approved && e.dataTransfer.files.length) sendFiles([...e.dataTransfer.files]); });
+$('#endChat').onclick = async () => {
+  const p = S.peers.find((x) => x.id === sel); if (!p) return;
+  if (!confirm('დავასრულოთ ჩატი ' + p.name + '-თან? ორივე მხარეს წაიშლება შეტყობინებები და კავშირი. მიღებული ფაილები საქაღალდეში დარჩება.')) return;
+  await api('end', { id: p.id }); delete notes[p.id]; toast('ჩატი დასრულდა, შეტყობინებები წაიშალა'); load();
+};
 $('#toList').onclick = () => { $('#app').dataset.view = 'list'; };
 
 /* ----- settings ----- */
-const sheet = (on) => { $('#sheet').hidden = !on; $('#scrim').hidden = !on; if (on) { $('#vis').checked = !!S.me.visible; $('#nm').value = S.me.name || ''; $('#dlPath').textContent = S.me.downloads || ''; } };
+const sheet = (on) => { if (on) paintSound(); $('#sheet').hidden = !on; $('#scrim').hidden = !on; if (on) { $('#vis').checked = !!S.me.visible; $('#nm').value = S.me.name || ''; $('#dlPath').textContent = S.me.downloads || ''; } };
 $('#gear').onclick = () => sheet(true); $('#sheetX').onclick = () => sheet(false); $('#scrim').onclick = () => sheet(false);
 $('#vis').onchange = async (e) => { S.me = await api('settings', { visible: e.target.checked }); toast(S.me.visible ? 'შენი კომპიუტერი ახლა ჩანს ქსელში' : 'შენი კომპიუტერი ქსელში აღარ ჩანს'); load(); };
 $('#nm').onchange = async (e) => { if (e.target.value.trim()) { S.me = await api('settings', { name: e.target.value }); load(); } };
 $('#turnOn').onclick = async () => { S.me = await api('settings', { visible: true }); toast('შენი კომპიუტერი ახლა ჩანს ქსელში'); load(); };
 
+/* ----- sounds ----- */
+function paintSound() {
+  const s = DropSound.get();
+  $('#sOn').checked = s.on; $('#sVol').value = s.vol; $('#sConn').checked = s.conn; $('#sMsg').checked = s.msg; $('#sFile').checked = s.file;
+  $('#sSub').classList.toggle('off', !s.on);
+}
+for (const [id, k] of [['#sOn', 'on'], ['#sConn', 'conn'], ['#sMsg', 'msg'], ['#sFile', 'file']]) $(id).onchange = (e) => { DropSound.set({ [k]: e.target.checked }); paintSound(); };
+$('#sVol').oninput = (e) => DropSound.set({ vol: Number(e.target.value) });
+$('#sVol').onchange = () => DropSound.play('msg', true);
+document.querySelectorAll('.tests button').forEach((b) => (b.onclick = () => DropSound.play(b.dataset.t, true)));
+paintSound();
+
 /* ----- live updates ----- */
+if (top === window) DropSound.watch((e) => { if (e.t === 'ended') toast(e.name + '-მა ჩატი დაასრულა'); }); // opened on its own: this page plays the sounds itself
 function live() {
   const es = new EventSource('/api/nearby/events');
   es.onmessage = (m) => {

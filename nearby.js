@@ -58,6 +58,7 @@ export async function startNearby({ dataDir, version = '' }) {
   const push = (e) => { const s = `data: ${JSON.stringify(e)}\n\n`; for (const r of sse) r.write(s); };
   const changed = (why) => push({ t: 'changed', why });
   const chat = (id) => { if (!chats.has(id)) chats.set(id, []); return chats.get(id); };
+  const dropChat = (id) => { for (const it of chats.get(id) || []) if (it.kind === 'file') files.delete(it.id); chats.delete(id); approved.delete(id); };
   const addItem = (id, it) => { const c = chat(id); c.push(it); if (c.length > 500) c.shift(); changed('item'); return it; };
 
   /* ---------- discovery (UDP) ---------- */
@@ -148,20 +149,26 @@ export async function startNearby({ dataDir, version = '' }) {
           const done = (v) => { clearTimeout(timer); pending.delete(rid); changed('request'); resolve(v); };
           pending.set(rid, { rid, id, name, ip: req.socket.remoteAddress.replace('::ffff:', ''), at: Date.now(), decide: (ok) => done(ok ? 'accepted' : 'declined') });
           req.on('close', () => { if (pending.has(rid)) done('gone'); });
-          push({ t: 'request', rid }); changed('request');
+          push({ t: 'request', rid, name }); changed('request');
         });
-        if (decision === 'accepted') { approved.add(id); return reply(res, 200, { state: 'accepted', name: cfg.name }); }
+        if (decision === 'accepted') { approved.add(id); push({ t: 'connected', id, name }); return reply(res, 200, { state: 'accepted', name: cfg.name }); }
         return reply(res, decision === 'timeout' ? 408 : 403, { state: decision });
       }
 
       if (!approved.has(from)) return reply(res, 403, { error: 'not-approved' });
       const who = peers.get(from);
 
+      if (url.pathname === '/p/bye') { // the other side ended the chat: it disappears here too
+        dropChat(from); push({ t: 'ended', id: from, name: who?.name || 'Computer' }); changed('peers');
+        return reply(res, 200, { ok: true });
+      }
+
       if (url.pathname === '/p/msg') {
         const b = await readJson(req);
         const text = String(b.text || '').slice(0, 20000);
         if (!text) return reply(res, 400, {});
         addItem(from, { id: rnd(6), dir: 'in', kind: 'text', text, at: Date.now() });
+        push({ t: 'msg', id: from, name: who?.name || 'Computer' });
         return reply(res, 200, { ok: true });
       }
 
@@ -179,6 +186,7 @@ export async function startNearby({ dataDir, version = '' }) {
           fs.renameSync(part, target);
           Object.assign(item, { got, size: got, state: 'done' }); files.set(item.id, target);
           push({ t: 'progress', id: item.id, got, size: got }); changed('item');
+          push({ t: 'file', id: from, name: fname, size: got, from: who?.name || 'Computer' });
           return reply(res, 200, { ok: true });
         } catch (e) {
           fs.rmSync(part, { force: true }); item.state = 'failed'; changed('item');
@@ -249,7 +257,7 @@ export async function startNearby({ dataDir, version = '' }) {
       try {
         const h = jsonBody({ id: cfg.id, name: cfg.name });
         const r = await ask(peer, '/p/hello', { ...h, timeout: 70000 });
-        if (r.status === 200 && r.json.state === 'accepted') { approved.add(peer.id); changed('peers'); reply(res, 200, { state: 'accepted' }); }
+        if (r.status === 200 && r.json.state === 'accepted') { approved.add(peer.id); push({ t: 'connected', id: peer.id, name: peer.name }); changed('peers'); reply(res, 200, { state: 'accepted' }); }
         else reply(res, 200, { state: r.json.state || (r.json.error === 'hidden' ? 'hidden' : 'declined') });
       } catch (e) { reply(res, 200, { state: 'unreachable', detail: String(e.message) }); }
       return true;
@@ -281,6 +289,11 @@ export async function startNearby({ dataDir, version = '' }) {
         reply(res, 200, { state: item.state });
       } catch (e) { item.state = 'failed'; changed('item'); reply(res, 200, { state: 'failed', detail: String(e.message) }); }
       return true;
+    }
+    if (p === 'end') { // finish the chat: messages and the approval are deleted here and on the other computer (received files stay in the folder)
+      const b = await readJson(req); const id = String(b.id), peer = peers.get(id);
+      if (peer && approved.has(id)) { try { const h = jsonBody({}); h.headers['X-Drop-From'] = cfg.id; await ask(peer, '/p/bye', { ...h, timeout: 4000 }); } catch {} }
+      dropChat(id); changed('peers'); reply(res, 200, { ok: true }); return true;
     }
     if (p === 'reveal') {
       const b = await readJson(req); const f = files.get(String(b.id));

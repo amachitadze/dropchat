@@ -104,3 +104,15 @@ svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width:
   .app[data-view=list] .main, .app[data-view=chat] .side { display: none; }
   .only-narrow { display: grid; }
 }
+
+.grow { flex: 1; min-width: 0; }
+.ch .pill { height: 32px; padding: 0 14px; font-size: 13px; flex: none; }
+.privacy { display: flex; gap: 8px; align-items: flex-start; margin: 0 18px; padding: 9px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.privacy svg { width: 15px; height: 15px; flex: none; margin-top: 2px; }
+.sub { padding-left: 8px; border-left: 2px solid var(--line); margin-left: 4px; }
+.sub.off { opacity: .45; pointer-events: none; }
+.row.slim { padding: 10px 4px; cursor: default; align-items: center; }
+.row.slim span:first-child { color: var(--text); font-size: 14px; }
+.row.slim input[type=range] { width: 150px; accent-color: var(--primary); }
+.tests { display: flex; gap: 6px; } .tests .pill { height: 30px; padding: 0 12px; font-size: 12.5px; }
+@media (max-width: 760px) { .ch .pill { padding: 0 10px; } }

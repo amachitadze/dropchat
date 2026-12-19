@@ -36,7 +36,33 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .go { position: absolute; top: 24px; right: 24px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); transition: .2s; }
 .card:hover .go { background: var(--primary); color: var(--on-primary); }
 .go svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.foot { color: var(--muted); font-size: 12.5px; margin-top: 28px; }
+.foot { max-width: 1000px; width: 100%; margin: 28px auto 0; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 13px; position: relative; }
+.foot a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; transition: color .15s; }
+.foot a:hover, .foot button:hover { color: var(--text); }
+.foot .grow { flex: 1; }
+.foot button { color: inherit; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 99px; transition: .15s; }
+.foot button:hover { background: var(--surface); }
+.foot svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.langs { position: absolute; right: 70px; bottom: 44px; min-width: 150px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 6px; box-shadow: 0 14px 34px -14px rgba(0,0,0,.35); z-index: 5; }
+.langs button { width: 100%; justify-content: space-between; height: 34px; border-radius: 10px; color: var(--text); }
+.langs button.on::after { content: "✓"; color: var(--ok); }
+.banner { max-width: 1000px; width: 100%; margin: 22px auto 0; background: var(--primary); color: var(--on-primary); border-radius: var(--r-lg); padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; animation: pop .35s var(--ease); }
+.banner .tx { flex: 1; min-width: 0; font-size: 14px; } .banner b { font-size: 15px; }
+.banner ul { margin: 8px 0 0; padding-left: 18px; opacity: .85; } .banner li { margin: 2px 0; }
+.banner .acts { display: flex; gap: 8px; flex: none; }
+.banner button { height: 36px; padding: 0 16px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--on-primary) 35%, transparent); font-size: 14px; }
+.banner button.solid { background: var(--on-primary); color: var(--primary); border-color: var(--on-primary); font-weight: 500; }
+@keyframes pop { from { transform: translateY(-6px); opacity: 0; } }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center; z-index: 40; padding: 20px; }
+.modal .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 26px; max-width: 460px; width: 100%; animation: pop .3s var(--ease); }
+.modal h3 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 4px; } .modal small { color: var(--muted); }
+.modal ul { margin: 14px 0 20px; padding-left: 20px; } .modal li { margin: 6px 0; }
+.modal .ok { height: 42px; padding: 0 24px; border-radius: 99px; background: var(--primary); color: var(--on-primary); font-weight: 500; }
+.toast { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.toast div { background: var(--primary); color: var(--on-primary); padding: 11px 12px 11px 18px; border-radius: 99px; font-size: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 12px 30px -12px rgba(0,0,0,.5); animation: pop .3s var(--ease); max-width: min(92vw, 460px); }
+.toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast button { height: 28px; padding: 0 12px; border-radius: 99px; background: var(--on-primary); color: var(--primary); font-size: 13px; font-weight: 500; flex: none; }
+[hidden] { display: none !important; }
 
 /* running mode: the app inside the window, only a slim bar with a way back */
 .stage { position: fixed; inset: 0; background: var(--bg); display: none; flex-direction: column; }
@@ -59,58 +85,71 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 <body>
 <main class="home" id="home">
   <div class="brand"><i></i> drop</div>
+  <div class="banner" id="upd" hidden></div>
   <section class="hero">
-    <h1>როგორ გინდა გადაცემა?</h1>
-    <p class="sub">აირჩიე ერთ-ერთი. სამივე ერთ პროგრამაშია და ნებისმიერ დროს შეგიძლია მეორეზე გადასვლა.</p>
+    <h1 data-i18n="home.title"></h1>
+    <p class="sub" data-i18n="home.sub"></p>
     <div class="cards">
       <button class="card" data-mode="online" type="button">
         <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></span>
-        <h2>ღია ჩატი</h2>
-        <p>დაუკავშირდი ნებისმიერს, სადაც არ უნდა იყოს. საკმარისია ოთახის კოდი ან QR.</p>
-        <span class="chips"><span>ინტერნეტით</span><span>200 MB-მდე</span><span>ნებისმიერი მოწყობილობა</span></span>
+        <h2 data-i18n="card.online.title"></h2>
+        <p data-i18n="card.online.text"></p>
+        <span class="chips"><span data-i18n="card.online.c1"></span><span data-i18n="card.online.c2"></span><span data-i18n="card.online.c3"></span></span>
       </button>
       <button class="card" data-mode="lan" type="button">
         <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         <span class="ic"><svg viewBox="0 0 24 24"><path d="M2 9.5a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></svg></span>
-        <h2>მხოლოდ ქსელში</h2>
-        <p>სწრაფი გადაცემა ერთსა და იმავე Wi-Fi-ზე, სერვერის გარეშე. ტელეფონიც ჩაერთვება.</p>
-        <span class="chips"><span>ერთი ქსელი</span><span>ტელეფონიც</span><span>QR სკანირება</span></span>
+        <h2 data-i18n="card.lan.title"></h2>
+        <p data-i18n="card.lan.text"></p>
+        <span class="chips"><span data-i18n="card.lan.c1"></span><span data-i18n="card.lan.c2"></span><span data-i18n="card.lan.c3"></span></span>
       </button>
       <button class="card" data-mode="nearby" type="button">
         <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-        <h2>დაშიფრული შიდა ქსელში</h2>
-        <p>იპოვე ახლომდებარე კომპიუტერები და გადაეცი ფაილები პირდაპირ, დაშიფრულად.</p>
-        <span class="chips"><span>კომპიუტერები</span><span>2 GB-მდე</span><span>დაშიფრული</span></span>
+        <h2 data-i18n="card.nearby.title"></h2>
+        <p data-i18n="card.nearby.text"></p>
+        <span class="chips"><span data-i18n="card.nearby.c1"></span><span data-i18n="card.nearby.c2"></span><span data-i18n="card.nearby.c3"></span></span>
       </button>
     </div>
-    <p class="foot" id="ver"></p>
   </section>
+  <footer class="foot">
+    <a href="https://drop.avma.ge" target="_blank" rel="noopener"><span data-i18n="foot.site"></span><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+    <span id="ver"></span>
+    <span class="grow"></span>
+    <div class="langs" id="langs" hidden></div>
+    <button id="langBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><span id="langName"></span></button>
+    <button id="quit" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><span data-i18n="foot.quit"></span></button>
+  </footer>
 </main>
 
 <section class="stage" id="stage" aria-live="polite">
   <div class="bar">
-    <button class="back" id="back" type="button"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>მთავარი</button>
+    <button class="back" id="back" type="button"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span data-i18n="nav.home"></span></button>
     <b id="stTitle"></b>
   </div>
   <iframe class="frame" id="frame" title="drop" allow="camera; clipboard-read; clipboard-write; fullscreen; microphone" ></iframe>
   <div class="note" id="note"></div>
 </section>
 
+<div class="toast" id="toast"></div>
+<script src="/i18n.js"></script>
+<script src="/sound.js"></script>
 <script>
 const ONLINE = 'https://app.drop.avma.ge';
 const MODES = {
-  online: { title: 'ღია ჩატი', url: ONLINE + '/chat', net: true },
-  lan: { title: 'მხოლოდ ქსელში', url: '/chatweb/' },
-  nearby: { title: 'დაშიფრული შიდა ქსელში', url: '/nearby' },
+  online: { title: 'card.online.title', url: ONLINE + '/chat', net: true },
+  lan: { title: 'card.lan.title', url: '/chatweb/' },
+  nearby: { title: 'card.nearby.title', url: '/nearby' },
 };
 const $ = (s) => document.querySelector(s);
 const frame = $('#frame'), note = $('#note'), stage = $('#stage');
-let token = 0;
+const UI = { 'X-Drop-UI': '1' };
+let token = 0, current = null, hasNearby = false;
 
 const setNote = (html, on = true) => { note.innerHTML = html; note.classList.toggle('on', on); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function reach(url, ms) { // any answer at all counts as "the internet works"; cross-origin, so the reply itself is opaque
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
   try { await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: c.signal }); return true; } catch { return false; } finally { clearTimeout(t); }
@@ -118,22 +157,23 @@ async function reach(url, ms) { // any answer at all counts as "the internet wor
 
 async function open(mode) {
   const m = MODES[mode], my = ++token;
-  $('#stTitle').textContent = m.title;
+  current = mode;
+  $('#stTitle').textContent = t(m.title);
   stage.classList.add('on'); $('#home').style.display = 'none';
   frame.src = 'about:blank';
   if (m.net) {
-    setNote('<div class="spin"></div><h3>ვამოწმებთ ინტერნეტს…</h3>');
+    setNote('<div class="spin"></div><h3>' + t('net.check') + '</h3>');
     let ok = navigator.onLine && await reach(ONLINE + '/healthz', 8000);
     if (my !== token) return;
     if (!ok) { // maybe only the free server is asleep: wake it for up to a minute before giving up on the connection
       if (navigator.onLine && await reach('https://www.gstatic.com/generate_204', 4000)) {
-        setNote('<div class="spin"></div><h3>სერვერს ვაღვიძებთ…</h3><p>პირველი გახსნა 30–60 წამს გრძელდება. მერე ჩატი თავისით გაიხსნება.</p>');
+        setNote('<div class="spin"></div><h3>' + t('net.wake') + '</h3><p>' + t('net.wake.text') + '</p>');
         for (let i = 0; i < 8 && my === token && !ok; i++) ok = await reach(ONLINE + '/healthz', 10000) || (await sleep(1500), false);
       }
     }
     if (my !== token) return;
     if (!ok) {
-      setNote('<h3>ინტერნეტი არ არის</h3><p>ღია ჩატისთვის ინტერნეტი სჭირდება. დაუკავშირდი ქსელს და სცადე ისევ. ქსელში ფაილის გადასაცემად აირჩიე „მხოლოდ ქსელში“ ან „დაშიფრული შიდა ქსელში“: ისინი ინტერნეტის გარეშეც მუშაობს.</p><button class="btn" id="retry" type="button">სცადე ისევ</button>');
+      setNote('<h3>' + t('net.none') + '</h3><p>' + t('net.none.text') + '</p><button class="btn" id="retry" type="button">' + t('net.retry') + '</button>');
       $('#retry').onclick = () => open(mode);
       return;
     }
@@ -141,12 +181,91 @@ async function open(mode) {
   setNote('', false);
   frame.src = m.url;
 }
-function home() { token++; frame.src = 'about:blank'; setNote('', false); stage.classList.remove('on'); $('#home').style.display = ''; }
+function home() { token++; current = null; frame.src = 'about:blank'; setNote('', false); stage.classList.remove('on'); $('#home').style.display = ''; }
 
 document.querySelectorAll('.card').forEach((c) => (c.onclick = () => open(c.dataset.mode)));
 $('#back').onclick = home;
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.classList.contains('on')) home(); });
-fetch('/api/info').then((r) => r.json()).then((i) => ($('#ver').textContent = 'drop · ვერსია ' + i.version)).catch(() => {});
+
+/* ----- footer: languages, version, quit ----- */
+function renderLangs() {
+  const box = $('#langs'); box.replaceChildren();
+  for (const l of DROP_LANGS) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = l.name; if (l.code === dropLang()) b.className = 'on';
+    b.onclick = () => { setLang(l.code); box.hidden = true; paint(); };
+    box.append(b);
+  }
+}
+function paint() {
+  applyI18n(); renderLangs();
+  $('#langName').textContent = (DROP_LANGS.find((l) => l.code === dropLang()) || DROP_LANGS[0]).name;
+  if (current) $('#stTitle').textContent = t(MODES[current].title);
+  if (appInfo) $('#ver').textContent = t('foot.version') + ' ' + appInfo.version;
+}
+$('#langBtn').onclick = (e) => { e.stopPropagation(); $('#langs').hidden = !$('#langs').hidden; };
+addEventListener('click', () => { $('#langs').hidden = true; });
+$('#quit').onclick = async () => {
+  await fetch('/api/app/quit', { method: 'POST', headers: UI }).catch(() => {});
+  document.body.innerHTML = '<div style="height:100%;display:grid;place-items:center;text-align:center;padding:24px"><div><h1 style="font-size:24px;margin-bottom:8px">' + t('quit.done') + '</h1><p style="color:var(--muted)">' + t('quit.text') + '</p></div></div>';
+  try { window.close(); } catch {}
+};
+
+/* ----- toasts ----- */
+function toast(text, action) {
+  const d = document.createElement('div'), s = document.createElement('span'); s.textContent = text; d.append(s);
+  if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t('toast.open'); b.onclick = () => { d.remove(); action(); }; d.append(b); }
+  $('#toast').append(d); setTimeout(() => d.remove(), 7000);
+}
+function onNearby(e) {
+  if (current === 'nearby') return; // that screen shows it itself
+  const go = () => open('nearby');
+  if (e.t === 'request') toast(t('toast.request', { name: e.name }), go);
+  else if (e.t === 'msg') toast(t('toast.msg', { name: e.name }), go);
+  else if (e.t === 'file') toast(t('toast.file', { name: e.from, file: e.name }), go);
+  else if (e.t === 'connected') toast(t('toast.connected', { name: e.name }), go);
+  else if (e.t === 'ended') toast(t('toast.ended', { name: e.name }));
+}
+
+/* ----- the program: keep the server running while this window is open, check for updates ----- */
+let appInfo = null;
+const post = (p) => fetch('/api/app/' + p, { method: 'POST', headers: UI }).then((r) => r.json());
+function notesList(entries) { return '<ul>' + entries.flatMap((e) => e.notes || []).map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul>'; }
+function showUpdate(u) {
+  const box = $('#upd');
+  box.hidden = false;
+  box.innerHTML = '<div class="tx"><b>' + t('upd.title') + ' ' + esc(u.v) + '</b><ul>' + u.entries.flatMap((e) => e.notes || []).map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></div><div class="acts"><button id="updLater" type="button">' + t('upd.later') + '</button><button class="solid" id="updGo" type="button">' + t('upd.go') + '</button></div>';
+  $('#updLater').onclick = () => { box.hidden = true; };
+  $('#updGo').onclick = async () => {
+    box.innerHTML = '<div class="tx"><b>' + t('upd.busy') + '</b><br>' + t('upd.busy.text') + '</div>';
+    const r = await post('update').catch(() => ({ state: 'restarting' })); // the server may drop the connection while restarting
+    if (r.state === 'same' || r.state === 'failed') { box.innerHTML = '<div class="tx">' + t('upd.fail') + '</div><div class="acts"><button id="updX" type="button">OK</button></div>'; $('#updX').onclick = () => { box.hidden = true; }; return; }
+    for (let i = 0; i < 90; i++) { // wait until the new copy answers, then reload this window
+      await sleep(1500);
+      try { const s = await (await fetch('/api/app/state', { cache: 'no-store' })).json(); if (s.version !== appInfo.version) return location.reload(); } catch {}
+    }
+    location.reload();
+  };
+}
+function showNew(entries, v) {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="box"><h3>' + t('new.title') + ' · ' + esc(v) + '</h3><small>' + t('upd.notes') + '</small>' + notesList(entries) + '<button class="ok" type="button">' + t('new.ok') + '</button></div>';
+  m.querySelector('.ok').onclick = () => { m.remove(); post('seen').catch(() => {}); };
+  document.body.append(m);
+}
+async function boot() {
+  try { appInfo = await (await fetch('/api/app/state', { cache: 'no-store' })).json(); } catch { return; }
+  paint();
+  const ping = () => post('alive').catch(() => {});
+  ping(); setInterval(ping, 20000);
+  addEventListener('pagehide', () => { navigator.sendBeacon('/api/app/bye', appInfo.token); });
+  if (appInfo.whatsNew?.length) showNew(appInfo.whatsNew, appInfo.version);
+  if (appInfo.update) showUpdate(appInfo.update);
+  else setTimeout(async () => { try { const s = await post('check'); if (s.update) showUpdate(s.update); } catch {} }, 6000);
+  setInterval(async () => { try { const s = await (await fetch('/api/app/state', { cache: 'no-store' })).json(); if (s.update && $('#upd').hidden) showUpdate(s.update); } catch {} }, 600000);
+  try { if ((await fetch('/api/nearby/state')).ok) { hasNearby = true; DropSound.watch(onNearby); } } catch {}
+}
+paint();
+boot();
 if (location.hash.slice(1) in MODES) open(location.hash.slice(1));
 </script>
 </body>

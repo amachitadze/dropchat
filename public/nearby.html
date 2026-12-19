@@ -34,8 +34,10 @@
       <header class="ch">
         <button class="icon only-narrow" id="toList" type="button" aria-label="უკან"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
         <div class="av" id="chAv"></div>
-        <div><b id="chName"></b><span class="muted" id="chSub"></span></div>
+        <div class="grow"><b id="chName"></b><span class="muted" id="chSub"></span></div>
+        <button class="pill danger" id="endChat" type="button" title="ორივე მხარეს წაიშლება შეტყობინებები და კავშირი">ჩატის დასრულება</button>
       </header>
+      <p class="privacy" id="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>ჩატი არსად ინახება, მხოლოდ პროგრამის მეხსიერებაშია. „ჩატის დასრულებით“ ან პროგრამის დახურვით შეტყობინებები და კავშირი იშლება. მიღებული ფაილები რჩება საქაღალდეში.</span></p>
       <div class="msgs" id="msgs"></div>
       <div class="connect" id="connect" hidden>
         <b id="cnTitle"></b><span id="cnText"></span>
@@ -57,9 +59,18 @@
   <label class="row"><div><b>ჩემი კომპიუტერის გამოჩენა ქსელში</b><span>როცა ჩართულია, ამავე ქსელში მყოფი სხვა drop-ები გხედავენ და შეუძლიათ დაგიკავშირდნენ. ყოველ ახალ მოწყობილობას შენ ხელით ადასტურებ. გამორთვისას კომპიუტერი ქრება ქსელიდან და არავის პასუხობს.</span></div><span class="switch"><input type="checkbox" id="vis"><i></i></span></label>
   <div class="row col"><div><b>ჩემი კომპიუტერის სახელი</b><span>ასე დაგინახავენ სხვები.</span></div><input id="nm" maxlength="30"></div>
   <div class="row col"><div><b>მიღებული ფაილები ინახება</b><span id="dlPath" class="mono"></span></div></div>
+  <div class="row"><div><b>ხმები</b><span>სიგნალი დაკავშირების მოთხოვნაზე, შეტყობინებაზე და ფაილზე. მუშაობს მაშინაც, როცა სხვა რეჟიმი გაქვს გახსნილი.</span></div><span class="switch"><input type="checkbox" id="sOn"><i></i></span></div>
+  <div class="sub" id="sSub">
+    <label class="row slim"><span>ხმის სიმაღლე</span><input type="range" id="sVol" min="0.1" max="1" step="0.05"></label>
+    <label class="row slim"><span>დაკავშირების სიგნალი</span><span class="switch"><input type="checkbox" id="sConn"><i></i></span></label>
+    <label class="row slim"><span>შეტყობინებები</span><span class="switch"><input type="checkbox" id="sMsg"><i></i></span></label>
+    <label class="row slim"><span>ფაილები</span><span class="switch"><input type="checkbox" id="sFile"><i></i></span></label>
+    <div class="row slim"><span>მოსმენა</span><span class="tests"><button class="pill" type="button" data-t="request">მოთხოვნა</button><button class="pill" type="button" data-t="msg">შეტყ.</button><button class="pill" type="button" data-t="file">ფაილი</button></span></div>
+  </div>
   <p class="fine">გადაცემა დაშიფრულია (TLS), ყოველი კომპიუტერი მხოლოდ იმ მოწყობილობას ესაუბრება, რომლის სერტიფიკატიც ქსელში გამოაცხადა. ფაილი არასდროს გადის ინტერნეტში.</p>
 </aside>
 <div class="toast" id="toast"></div>
+<script src="/sound.js"></script>
 <script src="/nearby.js"></script>
 </body>
 </html>

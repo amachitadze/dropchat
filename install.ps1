@@ -42,8 +42,8 @@ if (-not $env:DROP_NOSHORTCUT) {
     try {
       $lnk = Join-Path $place 'drop.lnk'
       $s = $shell.CreateShortcut($lnk)
-      $s.TargetPath = Join-Path $dir 'start.bat'; $s.WorkingDirectory = $dir; $s.Description = 'drop: send text and files between your devices'
-      $s.IconLocation = "$icon,0"; $s.WindowStyle = 7  # 7 = starts minimized; closing that window stops drop
+      $s.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'; $s.Arguments = '//nologo "' + (Join-Path $dir 'drop.vbs') + '"'; $s.WorkingDirectory = $dir; $s.Description = 'drop: send text and files between your devices'
+      $s.IconLocation = "$icon,0"; $s.WindowStyle = 1  # drop runs in the background (no console window); closing its program window stops it
       $s.Save()
       if (Test-Path $lnk) { Write-Host "  shortcut: $lnk" } else { Write-Host "  could not create: $lnk" -ForegroundColor Yellow }
     } catch { Write-Host "  could not create a shortcut in $place ($($_.Exception.Message))" -ForegroundColor Yellow }
@@ -62,7 +62,7 @@ finally { Pop-Location }
 $deskDir = [Environment]::GetFolderPath('Desktop')
 Write-Host "  Desktop folder: $deskDir"
 if (-not $env:DROP_NOSHORTCUT -and -not (Test-Path (Join-Path $deskDir 'drop.lnk'))) {
-  try { Set-Content (Join-Path $deskDir 'drop.cmd') ('@start "" /min "' + (Join-Path $dir 'start.bat') + '"') -Encoding ASCII; Write-Host "  fallback launcher: $(Join-Path $deskDir 'drop.cmd')" } catch {}
+  try { Set-Content (Join-Path $deskDir 'drop.cmd') ('@start "" wscript.exe //nologo "' + (Join-Path $dir 'drop.vbs') + '"') -Encoding ASCII; Write-Host "  fallback launcher: $(Join-Path $deskDir 'drop.cmd')" } catch {}
 }
 
 # make Explorer notice the new shortcuts right away (otherwise they can stay invisible until F5)
@@ -90,4 +90,4 @@ Write-Host 'If a phone still cannot open the address: a guest Wi-Fi or router "A
 $desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'drop.lnk'
 if (Test-Path $desk) { Write-Host "Shortcut is here: $desk"; Start-Process explorer.exe -ArgumentList "/select,`"$desk`"" }
 if (-not $env:DROP_NOSTART) {
-  Start-Process -FilePath (Join-Path $dir 'start.bat') -WorkingDirectory $dir }
+  Start-Process -FilePath (Join-Path $env:WINDIR 'System32\wscript.exe') -ArgumentList '//nologo', ('"' + (Join-Path $dir 'drop.vbs') + '"') -WorkingDirectory $dir }

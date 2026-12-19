@@ -1,0 +1,66 @@
+/* Languages of the program window.
+   To add a language: 1) add it to DROP_LANGS, 2) copy the "ka" block in DROP_I18N under the new code and translate the values.
+   A missing key falls back to Georgian, so a language can be added gradually. */
+window.DROP_LANGS = [
+  { code: 'ka', name: 'ქართული' },
+  // { code: 'en', name: 'English' },
+];
+window.DROP_I18N = {
+  ka: {
+    'home.title': 'როგორ გინდა გადაცემა?',
+    'home.sub': 'აირჩიე გზა. სამივე ერთ პროგრამაშია და მეორეზე ნებისმიერ დროს გადახვალ.',
+    'card.online.title': 'ღია ჩატი',
+    'card.online.text': 'შექმენი ოთახი და გაუგზავნე მეორე მხარეს კოდი ან QR. მუშაობს ინტერნეტით, ტელეფონზეც და კომპიუტერზეც.',
+    'card.online.c1': 'ინტერნეტით', 'card.online.c2': '200 MB-მდე', 'card.online.c3': 'ანგარიშის გარეშე',
+    'card.lan.title': 'მხოლოდ ქსელში',
+    'card.lan.text': 'ტელეფონი და კომპიუტერი ერთ Wi-Fi-ზე QR-ით პირდაპირ უკავშირდება. ფაილი ინტერნეტში არ გადის, ამიტომ დიდიც სწრაფად მიდის.',
+    'card.lan.c1': 'ერთი Wi-Fi', 'card.lan.c2': 'ტელეფონიც', 'card.lan.c3': 'ინტერნეტის გარეშე',
+    'card.nearby.title': 'დაშიფრული შიდა ქსელში',
+    'card.nearby.text': 'კომპიუტერები ერთმანეთს თავად პოულობენ, QR-ის გარეშე. გადაცემას მეორე მხარე ადასტურებს, გზაში კი ყველაფერი დაშიფრულია.',
+    'card.nearby.c1': 'ავტომატური ძიება', 'card.nearby.c2': '2 GB-მდე', 'card.nearby.c3': 'დაშიფრული',
+    'nav.home': 'მთავარი',
+    'foot.site': 'drop.avma.ge',
+    'foot.version': 'ვერსია',
+    'foot.lang': 'ენა',
+    'foot.quit': 'გასვლა',
+    'quit.done': 'drop გამოირთო',
+    'quit.text': 'ფანჯრის დახურვა შეგიძლია. ხელახლა გასახსნელად გამოიყენე drop-ის ხატულა.',
+    'net.check': 'ვამოწმებთ ინტერნეტს…',
+    'net.wake': 'სერვერს ვაღვიძებთ…',
+    'net.wake.text': 'პირველი გახსნა 30–60 წამს გრძელდება. მერე ჩატი თავისით გაიხსნება.',
+    'net.none': 'ინტერნეტი არ არის',
+    'net.none.text': 'ღია ჩატისთვის ინტერნეტი სჭირდება. დაუკავშირდი ქსელს და სცადე ისევ. ქსელში ფაილის გადასაცემად აირჩიე „მხოლოდ ქსელში“ ან „დაშიფრული შიდა ქსელში“: ისინი ინტერნეტის გარეშეც მუშაობს.',
+    'net.retry': 'სცადე ისევ',
+    'upd.title': 'ახალი ვერსია',
+    'upd.notes': 'რა არის ახალი',
+    'upd.go': 'განახლება',
+    'upd.later': 'მოგვიანებით',
+    'upd.busy': 'ვანახლებთ…',
+    'upd.busy.text': 'პროგრამა თავად გადაიტვირთება. ფანჯარა არ დახურო.',
+    'upd.fail': 'განახლება ვერ მოხერხდა. შეამოწმე ინტერნეტი და სცადე მოგვიანებით.',
+    'new.title': 'drop განახლდა',
+    'new.ok': 'გასაგებია',
+    'toast.open': 'გახსნა',
+    'toast.request': '{name} ითხოვს დაკავშირებას',
+    'toast.msg': '{name}: ახალი შეტყობინება',
+    'toast.file': '{name}-მა ფაილი გამოგიგზავნა: {file}',
+    'toast.connected': 'დაკავშირდა: {name}',
+    'toast.ended': '{name}-მა ჩატი დაასრულა',
+  },
+};
+(() => {
+  const LS = 'drop.lang', has = (c) => window.DROP_LANGS.some((l) => l.code === c);
+  let lang = 'ka';
+  try { const s = localStorage.getItem(LS); if (s && has(s)) lang = s; } catch {}
+  window.dropLang = () => lang;
+  window.t = (key, vars) => {
+    let s = (window.DROP_I18N[lang] || {})[key] ?? window.DROP_I18N.ka[key] ?? key;
+    if (vars) for (const k in vars) s = s.replaceAll('{' + k + '}', vars[k]);
+    return s;
+  };
+  window.applyI18n = () => {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = window.t(e.dataset.i18n); });
+  };
+  window.setLang = (c) => { if (!has(c)) return; lang = c; try { localStorage.setItem(LS, c); } catch {} window.applyI18n(); };
+})();

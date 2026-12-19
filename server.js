@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import { startNearby } from './nearby.js';
+import { createAppControl } from './appctl.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -118,6 +119,9 @@ const nearby = (!TRUST_PROXY && process.env.NEARBY !== '0')
   ? await startNearby({ dataDir: process.env.NEARBY_DIR || path.join(os.homedir(), '.drop'), version: version() }).catch((e) => { console.error('  nearby is off:', e.message); return null; })
   : null;
 
+const quit = () => { try { nearby?.stop(); } catch {} setTimeout(() => process.exit(0), 300); };
+const appctl = TRUST_PROXY ? null : createAppControl({ root: ROOT, dataDir: process.env.NEARBY_DIR || path.join(os.homedir(), '.drop'), onQuit: quit });
+
 let lastRemote = 0; // when a request last arrived from another device (only the time is kept, never the address)
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
@@ -125,8 +129,9 @@ async function handle(req, res) {
   { const ra = String(req.socket.remoteAddress || ''); if (ra && !/^(::1|127\.|::ffff:127\.)/.test(ra) && p !== '/api/info') lastRemote = Date.now(); }
 
   // lets start.bat replace an old copy after an update: only from this very computer, only with a header a web page cannot add
-  if (p === '/api/quit' && req.method === 'POST' && /^(::1|127\.|::ffff:127\.)/.test(String(req.socket.remoteAddress)) && req.headers['x-drop'] === 'quit') { res.writeHead(200); res.end('bye'); return setTimeout(() => process.exit(0), 200); }
+  if (p === '/api/quit' && req.method === 'POST' && /^(::1|127\.|::ffff:127\.)/.test(String(req.socket.remoteAddress)) && req.headers['x-drop'] === 'quit') { res.writeHead(200); res.end('bye'); return quit(); }
   if (nearby && await nearby.handleApi(req, res, url)) return;
+  if (appctl && await appctl.handle(req, res, url)) return;
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
 
   if (p === '/api/info') {
