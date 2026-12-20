@@ -440,10 +440,11 @@ function handleCode(text) {
 }
 
 /* ---------------- pair panel ---------------- */
-function pairBody() {
+function pairBody(withVideo = true) { // the camera <video> is a single node: only one of the two copies (page / dialog) may hold it
+  const showCam = scanning && withVideo;
   const box = el('div', 'pair');
-  const qr = el('div', 'qr big' + (pendingOffer?.url ? '' : ' wait') + (scanning ? ' scan' : ' scanable'));
-  if (scanning) qr.append(camVideo); else if (pendingOffer?.url) qr.innerHTML = qrSvg(pendingOffer.url); else qr.textContent = 'მზადდება…';
+  const qr = el('div', 'qr big' + (pendingOffer?.url ? '' : ' wait') + (showCam ? ' scan' : ' scanable'));
+  if (showCam) qr.append(camVideo); else if (pendingOffer?.url) qr.innerHTML = qrSvg(pendingOffer.url); else qr.textContent = 'მზადდება…';
   const h = el('h1'); h.textContent = 'დაამატე მოწყობილობა';
   const steps = el('ol', 'steps', '<li>ტელეფონით დაასკანირე ეს QR, ან დააკოპირე კოდი და გაუგზავნე მეორე მოწყობილობას</li><li>იქ გამოჩნდება პასუხის კოდი: დაასკანირე ან ჩასვი ქვემოთ</li>');
   const code = el('div', 'codebox2');
@@ -456,15 +457,16 @@ function pairBody() {
   const inp = el('input'); inp.placeholder = 'ჩასვი მეორე მოწყობილობის კოდი'; inp.spellcheck = false; inp.setAttribute('aria-label', 'მეორე მოწყობილობის კოდი');
   const go = el('button', 'pill solid'); go.type = 'submit'; go.textContent = 'დაკავშირება';
   form.append(inp, go); form.onsubmit = (e) => { e.preventDefault(); if (inp.value.trim()) handleCode(inp.value); };
-  const flip = el('button', 'flipbtn' + (scanning ? ' on' : '')); flip.type = 'button'; flip.innerHTML = I.cam; flip.title = scanning ? 'უკან QR-ზე დაბრუნება' : 'კამერით დასკანირება'; flip.setAttribute('aria-label', flip.title);
+  const flip = el('button', 'flipbtn' + (showCam ? ' on' : '')); flip.type = 'button'; flip.innerHTML = I.cam; flip.title = showCam ? 'უკან QR-ზე დაბრუნება' : 'კამერით დასკანირება'; flip.setAttribute('aria-label', flip.title);
   flip.onclick = toggleScan; qr.onclick = () => { if (qr.classList.contains('scanable')) toggleScan(); };
   const card = el('div', 'qrcard'); card.append(qr, flip);
   box.append(card, h, steps, code, form);
   return box;
 }
 function renderPair() {
-  $('#pair').replaceChildren(pairBody());
-  $('#pairDlg').replaceChildren(pairBody());
+  const inDlg = $('#dlg').open;
+  $('#pair').replaceChildren(pairBody(!inDlg));
+  $('#pairDlg').replaceChildren(pairBody(inDlg));
 }
 $('#qrBtn').onclick = $('#chQr').onclick = $('#addRoomBtn').onclick = () => { closeSide(); $('#dlg').showModal(); };
 
@@ -473,12 +475,13 @@ let scanStream = null, scanRaf = 0, scanning = false;
 const camVideo = document.createElement('video'); camVideo.muted = true; camVideo.playsInline = true;
 async function toggleScan() {
   if (scanning) return stopScan();
-  if (!navigator.mediaDevices?.getUserMedia) return toast('კამერა მიუწვდომელია · ჩასვი კოდი ველში');
+  if (!navigator.mediaDevices?.getUserMedia) return toast(isSecureContext ? 'კამერა მიუწვდომელია · ჩასვი კოდი ველში' : 'კამერას დაცული (https) გვერდი სჭირდება · ჩასვი კოდი ველში');
   try {
     scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
   } catch { return toast('კამერაზე წვდომა არ არის · ჩასვი კოდი ველში'); }
-  camVideo.srcObject = scanStream; await camVideo.play();
-  scanning = true; renderPair();
+  camVideo.srcObject = scanStream;
+  scanning = true; renderPair(); // the video must sit in the page before it plays (iOS)
+  await camVideo.play().catch(() => {});
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
   const tick = () => {
     if (!scanStream) return;
