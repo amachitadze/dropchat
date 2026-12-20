@@ -54,14 +54,14 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .banner button { height: 36px; padding: 0 16px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--on-primary) 35%, transparent); font-size: 14px; }
 .banner button.solid { background: var(--on-primary); color: var(--primary); border-color: var(--on-primary); font-weight: 500; }
 @keyframes pop { from { transform: translateY(-6px); opacity: 0; } }
-.modal { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center; z-index: 40; padding: 20px; }
-.modal .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 26px; max-width: 460px; width: 100%; animation: pop .3s var(--ease); }
+.modal { position: fixed; inset: 0; overflow-y: auto; background: rgba(0,0,0,.4); display: grid; place-items: center; z-index: 40; padding: 20px; }
+.modal .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 26px; max-width: 680px; width: 100%; max-height: calc(100vh - 40px); overflow-y: auto; overscroll-behavior: contain; animation: pop .3s var(--ease); }
 .modal h3 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 4px; } .modal small { color: var(--muted); }
 .modal ul { margin: 14px 0 20px; padding-left: 20px; } .modal li { margin: 6px 0; }
 .modal .opt { display: block; width: 100%; text-align: left; margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-lg, 16px); background: var(--surface); transition: border-color .15s, transform .15s; }
 .modal .opt:hover { border-color: var(--primary); transform: translateY(-1px); }
 .modal .opt b { display: block; font-size: 16px; margin-bottom: 4px; } .modal .opt small { display: block; line-height: 1.45; }
-.modal .ok { height: 42px; padding: 0 24px; border-radius: 99px; background: var(--primary); color: var(--on-primary); font-weight: 500; }
+.modal .ok { position: sticky; bottom: 0; box-shadow: 0 0 0 10px var(--surface); height: 42px; padding: 0 24px; border-radius: 99px; background: var(--primary); color: var(--on-primary); font-weight: 500; }
 .toast { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .toast div { background: var(--primary); color: var(--on-primary); padding: 11px 12px 11px 18px; border-radius: 99px; font-size: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 12px 30px -12px rgba(0,0,0,.5); animation: pop .3s var(--ease); max-width: min(92vw, 460px); }
 .toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -276,7 +276,11 @@ function showUpdate(u) {
 function showNew(entries, v) {
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = '<div class="box"><h3>' + t('new.title') + ' · ' + esc(v) + '</h3><small>' + t('upd.notes') + '</small>' + notesList(entries) + '<button class="ok" type="button">' + t('new.ok') + '</button></div>';
-  m.querySelector('.ok').onclick = () => { m.remove(); post('seen').catch(() => {}); };
+  const close = () => { m.remove(); removeEventListener('keydown', esc2); post('seen').catch(() => {}); };
+  const esc2 = (e) => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', esc2);
+  m.querySelector('.ok').onclick = close;
+  m.onclick = (e) => { if (e.target === m) close(); };
   document.body.append(m);
 }
 async function boot() {
