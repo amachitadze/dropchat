@@ -665,7 +665,7 @@ $('#composer').addEventListener('submit', async (e) => {
 
 async function upload(file) {
   const rm = S;
-  if (rm.secret && file.size > 50 * 1024 * 1024) return toast('დაშიფრულ ჩატში ფაილი 50 MB-მდეა. დიდისთვის გამოიყენე ღია ჩატი');
+  if (rm.secret && file.size > 50 * 1024 * 1024) return toast('დაშიფრულ ონლაინ ჩატში ფაილი 50 MB-მდეა. დიდისთვის გამოიყენე ონლაინ ჩატი');
   if (!rm.ws || rm.ws.readyState !== 1) return toast('კავშირი არ არის');
   const c = el('article', 'card mine', '<div class="file"><div class="ico">↑</div><div class="nm"><b></b><span>იგზავნება…</span></div></div><div class="bar"><i></i></div>');
   c.querySelector('b').textContent = file.name || 'image';
@@ -767,7 +767,7 @@ for (const [form, field] of [['#join', '#joinInput'], ['#join2', '#joinInput2']]
   if (/^https?:\/\//i.test(raw)) { try { const u = new URL(raw); if (u.origin !== location.origin) return void (location.href = u.href); } catch {} }
   const inv = parseInvite(raw), code = inv.code;
   if (!SECURE && inv.secret) return void (location.href = '/secure#' + code + '.' + inv.secret);
-  if (SECURE && !inv.secret) return toast('დაშიფრულ ჩატში ოთახში შესასვლელად სრული ბმული ან QR გჭირდება');
+  if (SECURE && !inv.secret) return toast('დაშიფრულ ონლაინ ჩატში ოთახში შესასვლელად სრული ბმული ან QR გჭირდება');
   if (code.length < 4) return toast('კოდი მოკლეა');
   $(field).value = ''; if ($('#dlg').open) $('#dlg').close();
   if (/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)) toast('ოთახი შეიქმნა მხოლოდ ამ კომპიუტერზე. მეორე მოწყობილობაზე გახსენი ზემოთ ნაჩვენები მისამართი');

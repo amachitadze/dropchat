@@ -34,6 +34,11 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .card p { color: var(--muted); font-size: 14.5px; flex: 1; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chips span { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; } .top .ic { margin-bottom: 0; }
+.net { font-size: 12px; font-weight: 600; padding: 4px 11px 4px 9px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.net::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.net.on { color: #14804a; border-color: rgba(20,128,74,.35); } .net.off { color: var(--muted); }
+.modal .box.wide { max-width: 760px; } .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; } .picks .card { min-height: 240px; } @media (max-width: 640px) { .picks { grid-template-columns: 1fr; } .picks .card { min-height: 0; } }
 .go { position: absolute; top: 24px; right: 24px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); transition: .2s; }
 .card:hover .go { background: var(--primary); color: var(--on-primary); }
 .go svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -97,21 +102,21 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
     <div class="cards">
       <button class="card" data-mode="online" type="button">
         <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></span>
+        <span class="top"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></span><span class="net on" data-i18n="net.on"></span></span>
         <h2 data-i18n="card.online.title"></h2>
         <p data-i18n="card.online.text"></p>
         <span class="chips"><span data-i18n="card.online.c1"></span><span data-i18n="card.online.c2"></span><span data-i18n="card.online.c3"></span></span>
       </button>
       <button class="card" data-mode="lan" type="button">
         <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        <span class="ic"><svg viewBox="0 0 24 24"><path d="M2 9.5a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></svg></span>
+        <span class="top"><span class="ic"><svg viewBox="0 0 24 24"><path d="M2 9.5a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></svg></span><span class="net off" data-i18n="net.off"></span></span>
         <h2 data-i18n="card.lan.title"></h2>
         <p data-i18n="card.lan.text"></p>
         <span class="chips"><span data-i18n="card.lan.c1"></span><span data-i18n="card.lan.c2"></span><span data-i18n="card.lan.c3"></span></span>
       </button>
       <button class="card" data-mode="nearby" type="button">
         <span class="unr" id="unr" hidden></span><span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <span class="top"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span class="net off" data-i18n="net.off"></span></span>
         <h2 data-i18n="card.nearby.title"></h2>
         <p data-i18n="card.nearby.text"></p>
         <span class="chips"><span data-i18n="card.nearby.c1"></span><span data-i18n="card.nearby.c2"></span><span data-i18n="card.nearby.c3"></span></span>
@@ -137,10 +142,12 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
   <div class="note" id="note"></div>
 </section>
 
-<div class="modal" id="choose" style="display:none;z-index:60"><div class="box">
+<div class="modal" id="choose" style="display:none;z-index:60"><div class="box wide">
   <h3 data-i18n="choose.title"></h3>
-  <button class="opt" type="button" data-go="online"><b data-i18n="choose.open"></b><small data-i18n="choose.open.text"></small></button>
-  <button class="opt" type="button" data-go="secure"><b data-i18n="choose.secure"></b><small data-i18n="choose.secure.text"></small></button>
+  <div class="picks">
+  <button class="card ch" type="button" data-go="online"><span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="top"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></span><span class="net on" data-i18n="net.on"></span></span><h2 data-i18n="card.online.title"></h2><p data-i18n="card.online.text"></p><span class="chips"><span data-i18n="card.online.c1"></span><span data-i18n="card.online.c2"></span><span data-i18n="card.online.c3"></span></span></button>
+  <button class="card ch" type="button" data-go="secure"><span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="top"><span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="net on" data-i18n="net.on"></span></span><h2 data-i18n="card.secure.title"></h2><p data-i18n="card.secure.text"></p><span class="chips"><span data-i18n="card.secure.c1"></span><span data-i18n="card.secure.c2"></span><span data-i18n="card.secure.c3"></span></span></button>
+  </div>
 </div></div>
 <div class="toast" id="toast"></div>
 <script src="/i18n.js"></script>
@@ -196,7 +203,7 @@ function home() { token++; current = null; frame.src = 'about:blank'; setNote(''
 
 const pick = $('#choose'); // the online card first asks: open chat (big files) or encrypted chat
 const closePick = () => (pick.style.display = 'none');
-document.querySelectorAll('.card').forEach((c) => (c.onclick = () => (c.dataset.mode === 'online' ? (pick.style.display = 'grid') : open(c.dataset.mode))));
+document.querySelectorAll('.card[data-mode]').forEach((c) => (c.onclick = () => (c.dataset.mode === 'online' ? (pick.style.display = 'grid') : open(c.dataset.mode))));
 pick.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { closePick(); open(b.dataset.go); }));
 pick.onclick = (e) => { if (e.target === pick) closePick(); };
 $('#back').onclick = home;
