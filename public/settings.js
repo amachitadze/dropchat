@@ -134,14 +134,14 @@ const isLocalHost = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.
 function paintInstall() {
   const b = $('#instBtn'), sub = $('#instSub');
   b.hidden = true;
-  if (isLocalHost) { const g = b.closest('.s-group'); g.hidden = true; if (g.previousElementSibling?.matches('.sec')) g.previousElementSibling.hidden = true; return; }
+  if (true) { const g = b.closest('.s-group'); // install is offered only on /hub g.hidden = true; if (g.previousElementSibling?.matches('.sec')) g.previousElementSibling.hidden = true; return; }
   if (standalone) sub.textContent = 'უკვე დაყენებულია ამ მოწყობილობაზე';
   else if (deferred) { b.hidden = false; sub.textContent = 'გაიხსნება ცალკე ფანჯრად, ბრაუზერის გარეშე'; }
   else if (isIOS) sub.textContent = 'Safari: გაზიარება → „საწყის ეკრანზე დამატება“';
   else if (!isSecureContext) sub.textContent = 'სჭირდება HTTPS ან localhost მისამართი';
   else sub.textContent = 'ბრაუზერი ახლა ინსტალაციას არ გვთავაზობს';
 }
-if (!isLocalHost) addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; paintInstall(); });
+
 addEventListener('appinstalled', () => { deferred = null; paintInstall(); toast('დაყენდა'); });
 $('#instBtn').onclick = async () => { if (!deferred) return; const p = deferred; deferred = null; p.prompt(); await p.userChoice; paintInstall(); };
 paintInstall();

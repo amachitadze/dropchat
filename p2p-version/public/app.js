@@ -659,12 +659,9 @@ async function doInstall() {
   if (deferred) { const p = deferred; deferred = null; installBtn.hidden = true; offer.hidden = true; p.prompt(); await p.userChoice; return; }
   if (ios) { $('#instDlg').showModal(); }
 }
-addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault(); deferred = e; installBtn.hidden = false;
-  if (Number(localStorage.getItem('offerSnooze') || 0) < Date.now() && !standalone) offer.hidden = false;
-});
+// installing is offered only on the hub page (/hub)
 addEventListener('appinstalled', () => { deferred = null; installBtn.hidden = true; offer.hidden = true; toast('დაყენდა'); });
-if (ios && !standalone) installBtn.hidden = false; // iOS has no install API; Safari's share sheet is the only way
+// (no install button here) // iOS has no install API; Safari's share sheet is the only way
 installBtn.onclick = doInstall;
 $('#offerYes').onclick = doInstall;
 $('#offerNo').onclick = () => { offer.hidden = true; localStorage.setItem('offerSnooze', Date.now() + 7 * 864e5); };

@@ -790,9 +790,9 @@ const snooze = () => { offer.hidden = true; localStorage.setItem('offerSnooze', 
 // Installing a shortcut to a server that runs on this very computer (localhost / home network) makes no sense:
 // the shortcut would open an empty page whenever the server is not running.
 const isLocalHost = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\]|.*\.local$)/.test(location.hostname);
-if (!isLocalHost) addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; if (!standalone && !snoozed()) setTimeout(() => (offer.hidden = false), 2500); });
+// installing is offered only on the hub page (/hub): no install prompt here
 addEventListener('appinstalled', () => { deferred = null; offer.hidden = true; toast('დაყენდა'); });
-if (isIOS && !standalone && !snoozed() && !isLocalHost) {
+if (false) {
   $('#offerSub').textContent = 'Safari: გაზიარება → „საწყის ეკრანზე დამატება“';
   $('#offerYes').textContent = 'გასაგებია'; $('#offerNo').hidden = true;
   setTimeout(() => (offer.hidden = false), 4000);

@@ -88,6 +88,8 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--primary); animation: sp 0.9s linear infinite; }
 @keyframes sp { to { transform: rotate(360deg); } }
 
+.banner .tx b { display: block; margin-bottom: 3px; }
+.banner ol { margin: 8px 0 0; padding-left: 20px; opacity: .9; } .banner ol li { margin: 3px 0; }
 .hint { max-width: 1000px; width: 100%; margin: 18px auto 0; border: 1px dashed var(--line); border-radius: var(--r-lg); padding: 16px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .hint .tx { flex: 1; min-width: 220px; font-size: 14px; color: var(--muted); } .hint b { color: var(--text); display: block; font-size: 15px; margin-bottom: 2px; }
 .hint a, .hint .lnk { height: 38px; padding: 0 18px; border-radius: 99px; background: var(--primary); color: var(--on-primary); display: inline-flex; align-items: center; text-decoration: none; font-size: 14px; font-weight: 500; }
@@ -97,6 +99,11 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 <body>
 <main class="home" id="home">
   <div class="brand"><i></i> drop</div>
+  <div class="banner" id="instCard" hidden>
+    <div class="tx"><b data-i18n="hub.card.title"></b><span data-i18n="hub.card.text"></span>
+      <ol id="iosSteps" hidden><li data-i18n="hub.ios.1"></li><li data-i18n="hub.ios.2"></li><li data-i18n="hub.ios.3"></li></ol></div>
+    <div class="acts"><button id="instNo" type="button" data-i18n="hub.card.later"></button><button class="solid" id="instYes" type="button"></button></div>
+  </div>
   <section class="hero">
     <h1 data-i18n="home.title"></h1>
     <p class="sub" data-i18n="hub.sub"></p>
@@ -205,23 +212,34 @@ function renderLangs() {
   }
 }
 function paint() {
-  applyI18n(); renderLangs();
+  applyI18n(); renderLangs(); if (!$('#instCard').hidden) $('#instYes').textContent = t($('#iosSteps').hidden ? 'hub.card.install' : 'hub.card.ok');
   $('#langName').textContent = (DROP_LANGS.find((l) => l.code === dropLang()) || DROP_LANGS[0]).name;
   if (current) $('#stTitle').textContent = t(MODES[current].title);
 }
 $('#langBtn').onclick = (e) => { e.stopPropagation(); $('#langs').hidden = !$('#langs').hidden; };
 addEventListener('click', () => { $('#langs').hidden = true; });
 
-/* install as an app */
+/* install as an app: a card on this page only (the other pages never offer it) */
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const iosDev = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let deferred = null;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; if (!standalone) $('#inst').hidden = false; });
-addEventListener('appinstalled', () => { $('#inst').hidden = true; });
-if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('#inst').hidden = false;
-$('#inst').onclick = async () => {
-  if (deferred) { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; $('#inst').hidden = true; }
-  else { const d = document.createElement('div'), s = document.createElement('span'); s.textContent = t('hub.install.ios'); d.append(s); $('#toast').append(d); setTimeout(() => d.remove(), 9000); }
+const snoozed = () => Number(localStorage.getItem('hubInst') || 0) > Date.now();
+const snooze = () => { $('#instCard').hidden = true; localStorage.setItem('hubInst', Date.now() + 7 * 864e5); };
+function showCard() {
+  if (standalone) return;
+  const ios = iosDev && !deferred;
+  $('#iosSteps').hidden = !ios; $('#instNo').hidden = ios;
+  $('#instYes').textContent = t(ios ? 'hub.card.ok' : 'hub.card.install');
+  $('#instCard').hidden = false;
+}
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; if (!standalone) { $('#inst').hidden = false; if (!snoozed()) showCard(); } });
+addEventListener('appinstalled', () => { deferred = null; $('#instCard').hidden = true; $('#inst').hidden = true; });
+if (iosDev && !standalone) { $('#inst').hidden = false; if (!snoozed()) showCard(); }
+$('#instYes').onclick = async () => {
+  if (deferred) { const p = deferred; deferred = null; $('#instCard').hidden = true; p.prompt(); await p.userChoice.catch(() => {}); } else snooze();
 };
+$('#instNo').onclick = snooze;
+$('#inst').onclick = () => (deferred ? $('#instYes').click() : showCard());
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
 
 paint();
