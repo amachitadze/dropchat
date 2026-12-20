@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<title>drop</title>
+<link rel="manifest" href="/hub.webmanifest">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root {
+  --bg: #f6f6f4; --surface: #fff; --line: #e7e7e3; --text: #121212; --muted: #8b8b86; --primary: #121212; --on-primary: #fff; --ok: #2fb344; --danger: #d6322b;
+  --r-md: 14px; --r-lg: 20px; --r-xl: 28px; --ease: cubic-bezier(.2,.8,.2,1);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) { :root { --bg: #0b0b0c; --surface: #141416; --line: #242427; --text: #f1f1ee; --muted: #7d7d83; --primary: #f1f1ee; --on-primary: #0b0b0c; --danger: #ff6b6b; } }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font: 15px/1.5 "Google Sans", "Noto Sans Georgian", system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.home { height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: 28px 24px 36px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 19px; letter-spacing: -.02em; align-self: flex-start; max-width: 1000px; width: 100%; margin: 0 auto; }
+.brand i { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
+.hero { max-width: 1000px; width: 100%; margin: auto; padding: 36px 0 12px; }
+h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1.15; margin-bottom: 10px; }
+.sub { color: var(--muted); font-size: 16px; max-width: 560px; margin-bottom: 34px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.card { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 24px; display: flex; flex-direction: column; gap: 10px; min-height: 270px; transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s; position: relative; }
+.card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -18px rgba(0,0,0,.35); border-color: var(--muted); }
+.card:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.card .unr { position: absolute; top: 20px; right: 64px; min-width: 24px; height: 24px; padding: 0 8px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 13px; font-weight: 600; display: grid; place-items: center; }
+.ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line); margin-bottom: 8px; }
+.ic svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.card h2 { font-size: 20px; letter-spacing: -.02em; }
+.card p { color: var(--muted); font-size: 14.5px; flex: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chips span { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.go { position: absolute; top: 24px; right: 24px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); transition: .2s; }
+.card:hover .go { background: var(--primary); color: var(--on-primary); }
+.go svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.foot { max-width: 1000px; width: 100%; margin: 28px auto 0; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 13px; position: relative; }
+.foot a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; transition: color .15s; }
+.foot a:hover, .foot button:hover { color: var(--text); }
+.foot .grow { flex: 1; }
+.foot button { color: inherit; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 99px; transition: .15s; }
+.foot button:hover { background: var(--surface); }
+.foot svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.langs { position: absolute; right: 70px; bottom: 44px; min-width: 150px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 6px; box-shadow: 0 14px 34px -14px rgba(0,0,0,.35); z-index: 5; }
+.langs button { width: 100%; justify-content: space-between; height: 34px; border-radius: 10px; color: var(--text); }
+.langs button.on::after { content: "✓"; color: var(--ok); }
+.banner { max-width: 1000px; width: 100%; margin: 22px auto 0; background: var(--primary); color: var(--on-primary); border-radius: var(--r-lg); padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; animation: pop .35s var(--ease); }
+.banner .tx { flex: 1; min-width: 0; font-size: 14px; } .banner b { font-size: 15px; }
+.banner ul { margin: 8px 0 0; padding-left: 18px; opacity: .85; } .banner li { margin: 2px 0; }
+.banner .acts { display: flex; gap: 8px; flex: none; }
+.banner button { height: 36px; padding: 0 16px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--on-primary) 35%, transparent); font-size: 14px; }
+.banner button.solid { background: var(--on-primary); color: var(--primary); border-color: var(--on-primary); font-weight: 500; }
+@keyframes pop { from { transform: translateY(-6px); opacity: 0; } }
+.modal { position: fixed; inset: 0; overflow-y: auto; background: rgba(0,0,0,.4); display: grid; place-items: center; z-index: 40; padding: 20px; }
+.modal .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 26px; max-width: 680px; width: 100%; max-height: calc(100vh - 40px); overflow-y: auto; overscroll-behavior: contain; animation: pop .3s var(--ease); }
+.modal h3 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 4px; } .modal small { color: var(--muted); }
+.modal ul { margin: 14px 0 20px; padding-left: 20px; } .modal li { margin: 6px 0; }
+.modal .opt { display: block; width: 100%; text-align: left; margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-lg, 16px); background: var(--surface); transition: border-color .15s, transform .15s; }
+.modal .opt:hover { border-color: var(--primary); transform: translateY(-1px); }
+.modal .opt b { display: block; font-size: 16px; margin-bottom: 4px; } .modal .opt small { display: block; line-height: 1.45; }
+.modal .ok { position: sticky; bottom: 0; box-shadow: 0 0 0 10px var(--surface); height: 42px; padding: 0 24px; border-radius: 99px; background: var(--primary); color: var(--on-primary); font-weight: 500; }
+.toast { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.toast div { background: var(--primary); color: var(--on-primary); padding: 11px 12px 11px 18px; border-radius: 99px; font-size: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 12px 30px -12px rgba(0,0,0,.5); animation: pop .3s var(--ease); max-width: min(92vw, 460px); }
+.toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast button { height: 28px; padding: 0 12px; border-radius: 99px; background: var(--on-primary); color: var(--primary); font-size: 13px; font-weight: 500; flex: none; }
+[hidden] { display: none !important; }
+
+/* running mode: the app inside the window, only a slim bar with a way back */
+.stage { position: fixed; inset: 0; background: var(--bg); display: none; flex-direction: column; }
+.stage.on { display: flex; }
+.bar { height: 46px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.back { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 8px; border-radius: 99px; font-size: 14px; color: var(--muted); transition: .15s; }
+.back:hover { background: var(--bg); color: var(--text); }
+.back svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bar b { font-weight: 600; font-size: 14px; }
+.frame { flex: 1; border: 0; width: 100%; background: var(--bg); }
+.note { position: absolute; inset: 46px 0 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; background: var(--bg); }
+.note.on { display: flex; }
+.note h3 { font-size: 20px; letter-spacing: -.02em; }
+.note p { color: var(--muted); max-width: 380px; }
+.note .btn { height: 40px; padding: 0 20px; border-radius: 99px; background: var(--primary); color: var(--on-primary); font-weight: 500; }
+.spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--primary); animation: sp 0.9s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+
+.hint { max-width: 1000px; width: 100%; margin: 18px auto 0; border: 1px dashed var(--line); border-radius: var(--r-lg); padding: 16px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.hint .tx { flex: 1; min-width: 220px; font-size: 14px; color: var(--muted); } .hint b { color: var(--text); display: block; font-size: 15px; margin-bottom: 2px; }
+.hint a, .hint .lnk { height: 38px; padding: 0 18px; border-radius: 99px; background: var(--primary); color: var(--on-primary); display: inline-flex; align-items: center; text-decoration: none; font-size: 14px; font-weight: 500; }
+.home .cards { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); } .card { position: relative; min-height: 250px; }
+</style>
+</head>
+<body>
+<main class="home" id="home">
+  <div class="brand"><i></i> drop</div>
+  <section class="hero">
+    <h1 data-i18n="home.title"></h1>
+    <p class="sub" data-i18n="hub.sub"></p>
+    <div class="cards">
+      <button class="card" data-mode="online" type="button">
+        <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></span>
+        <h2 data-i18n="card.online.title"></h2>
+        <p data-i18n="card.online.text"></p>
+        <span class="chips"><span data-i18n="card.online.c1"></span><span data-i18n="card.online.c2"></span><span data-i18n="card.online.c3"></span></span>
+      </button>
+      <button class="card" data-mode="secure" type="button">
+        <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+        <h2 data-i18n="card.secure.title"></h2>
+        <p data-i18n="card.secure.text"></p>
+        <span class="chips"><span data-i18n="card.secure.c1"></span><span data-i18n="card.secure.c2"></span><span data-i18n="card.secure.c3"></span></span>
+      </button>
+      <button class="card" data-mode="lan" type="button">
+        <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M2 9.5a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></svg></span>
+        <h2 data-i18n="card.lan.title"></h2>
+        <p data-i18n="card.lan.text"></p>
+        <span class="chips"><span data-i18n="card.lan.c1"></span><span data-i18n="card.lan.c2"></span><span data-i18n="card.lan.c3"></span></span>
+      </button>
+    </div>
+    <div class="hint">
+      <div class="tx"><b data-i18n="hub.local.title"></b><span data-i18n="hub.local.text"></span></div>
+      <a href="https://drop.avma.ge/#download" target="_blank" rel="noopener" data-i18n="hub.local.btn"></a>
+    </div>
+  </section>
+  <footer class="foot">
+    <a href="https://drop.avma.ge" target="_blank" rel="noopener"><span data-i18n="foot.site"></span><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+    <span class="grow"></span>
+    <div class="langs" id="langs" hidden></div>
+    <button id="inst" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span data-i18n="hub.install"></span></button>
+    <button id="langBtn" type="button" aria-haspopup="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><span id="langName"></span></button>
+  </footer>
+</main>
+
+<section class="stage" id="stage" aria-live="polite">
+  <div class="bar">
+    <button class="back" id="back" type="button"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span data-i18n="nav.home"></span></button>
+    <b id="stTitle"></b>
+  </div>
+  <iframe class="frame" id="frame" title="drop" allow="camera; clipboard-read; clipboard-write; fullscreen; microphone; notifications"></iframe>
+  <div class="note" id="note"></div>
+</section>
+<div class="toast" id="toast"></div>
+<script src="/i18n.js"></script>
+<script>
+// The hub: one window that holds all online modes. It is the page you install as an app on a phone (PWA) and the same page works in a browser tab.
+const MODES = {
+  online: { title: 'card.online.title', url: '/chat', net: true },
+  secure: { title: 'card.secure.title', url: '/secure', net: true },
+  lan: { title: 'card.lan.title', url: '/chatweb/' },
+};
+const $ = (s) => document.querySelector(s);
+const frame = $('#frame'), note = $('#note'), stage = $('#stage');
+let token = 0, current = null;
+const setNote = (html, on = true) => { note.innerHTML = html; note.classList.toggle('on', on); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function reach(ms) { // the server answers /healthz; a sleeping free server needs up to a minute
+  const c = new AbortController(), tm = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch('/healthz', { cache: 'no-store', signal: c.signal }); return r.ok; } catch { return false; } finally { clearTimeout(tm); }
+}
+// replace(), not src=: an iframe load would otherwise add a history entry and the phone's back button would undo it instead of returning home
+const load = (u) => { try { frame.contentWindow.location.replace(u); } catch { frame.src = u; } };
+async function open(mode, push = true) {
+  const m = MODES[mode], my = ++token;
+  current = mode;
+  if (push) history.pushState({ m: mode }, '', '#' + mode);
+  $('#stTitle').textContent = t(m.title);
+  stage.classList.add('on'); $('#home').style.display = 'none';
+  load('about:blank');
+  if (m.net) {
+    setNote('<div class="spin"></div><h3>' + t('net.check') + '</h3>');
+    let ok = navigator.onLine && await reach(8000);
+    if (my !== token) return;
+    if (!ok && navigator.onLine) {
+      setNote('<div class="spin"></div><h3>' + t('net.wake') + '</h3><p>' + t('net.wake.text') + '</p>');
+      for (let i = 0; i < 8 && my === token && !ok; i++) ok = await reach(10000) || (await sleep(1500), false);
+    }
+    if (my !== token) return;
+    if (!ok) {
+      setNote('<h3>' + t('net.none') + '</h3><p>' + t('net.none.text') + '</p><button class="btn" id="retry" type="button">' + t('net.retry') + '</button>');
+      $('#retry').onclick = () => open(mode, false);
+      return;
+    }
+  }
+  setNote('', false);
+  load(m.url);
+}
+function home() { token++; current = null; load('about:blank'); setNote('', false); stage.classList.remove('on'); $('#home').style.display = ''; }
+document.querySelectorAll('.card').forEach((c) => (c.onclick = () => open(c.dataset.mode)));
+$('#back').onclick = () => (history.state?.m ? history.back() : (home(), history.replaceState(null, '', location.pathname)));
+addEventListener('popstate', (e) => { if (e.state?.m) open(e.state.m, false); else home(); }); // the phone's back button returns to the cards
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.classList.contains('on')) $('#back').click(); });
+
+function renderLangs() {
+  const box = $('#langs'); box.replaceChildren();
+  for (const l of DROP_LANGS) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = l.name; if (l.code === dropLang()) b.className = 'on';
+    b.onclick = () => { setLang(l.code); box.hidden = true; paint(); };
+    box.append(b);
+  }
+}
+function paint() {
+  applyI18n(); renderLangs();
+  $('#langName').textContent = (DROP_LANGS.find((l) => l.code === dropLang()) || DROP_LANGS[0]).name;
+  if (current) $('#stTitle').textContent = t(MODES[current].title);
+}
+$('#langBtn').onclick = (e) => { e.stopPropagation(); $('#langs').hidden = !$('#langs').hidden; };
+addEventListener('click', () => { $('#langs').hidden = true; });
+
+/* install as an app */
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let deferred = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; if (!standalone) $('#inst').hidden = false; });
+addEventListener('appinstalled', () => { $('#inst').hidden = true; });
+if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('#inst').hidden = false;
+$('#inst').onclick = async () => {
+  if (deferred) { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; $('#inst').hidden = true; }
+  else { const d = document.createElement('div'), s = document.createElement('span'); s.textContent = t('hub.install.ios'); d.append(s); $('#toast').append(d); setTimeout(() => d.remove(), 9000); }
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
+
+paint();
+const first = location.hash.slice(1);
+if (first in MODES) { history.replaceState(null, '', location.pathname); open(first); }
+</script>
+</body>
+</html>

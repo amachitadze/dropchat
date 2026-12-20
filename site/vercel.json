@@ -21,6 +21,16 @@
       "source": "/chatweb/:path*",
       "destination": "https://app.drop.avma.ge/chatweb/:path*",
       "permanent": false
+    },
+    {
+      "source": "/secure",
+      "destination": "https://app.drop.avma.ge/secure",
+      "permanent": false
+    },
+    {
+      "source": "/hub",
+      "destination": "https://app.drop.avma.ge/hub",
+      "permanent": false
     }
   ],
   "headers": [

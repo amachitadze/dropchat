@@ -223,8 +223,8 @@ async function handle(req, res) {
     res.writeHead(404); return res.end('not found');
   }
   const home = HAS_SITE ? SITE : PUBLIC;
-  let rel = (p === '/chat' || p === '/secure') ? '/index.html' : p === '/app' ? '/launcher.html' : p === '/nearby' ? '/nearby.html' : p === '/' ? '/index.html' : p;
-  let root = (p === '/chat' || p === '/secure' || p === '/app' || p === '/nearby') ? PUBLIC : (p === '/' ? home : PUBLIC);
+  let rel = (p === '/chat' || p === '/secure') ? '/index.html' : p === '/app' ? '/launcher.html' : p === '/hub' ? '/hub.html' : p === '/nearby' ? '/nearby.html' : p === '/' ? '/index.html' : p;
+  let root = (p === '/chat' || p === '/secure' || p === '/app' || p === '/hub' || p === '/nearby') ? PUBLIC : (p === '/' ? home : PUBLIC);
   let file = path.normalize(path.join(root, rel));
   const ok = (f, r) => f.startsWith(r) && fs.existsSync(f) && fs.statSync(f).isFile();
   if (!ok(file, root) && HAS_SITE) { root = SITE; file = path.normalize(path.join(SITE, rel)); } // landing assets: /img/*, /favicon.svg ...

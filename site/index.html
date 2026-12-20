@@ -361,6 +361,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
         <div class="actions">
           <a class="btn block" data-app href="/chat">გახსენი ონლაინ</a>
         <a class="btn ghost block" data-secure href="/secure">დაშიფრული ჩატი (50 MB-მდე)</a>
+        <a class="btn ghost block" data-hub href="/hub">აპი ტელეფონისთვის (PWA)</a>
           <span class="note">გახსნისას ბრაუზერის მენიუდან შეგიძლია „აპად დაყენება“.</span>
         </div>
       </article>
@@ -582,6 +583,7 @@ const APP_ORIGIN = 'https://app.drop.avma.ge';
 const SAME = /^(localhost|127\.|.*\.onrender\.com$|app\.drop\.avma\.ge$)/.test(location.hostname);
 const APP = SAME ? '' : APP_ORIGIN;
 document.querySelectorAll('a[data-app]').forEach((a) => (a.href = APP + '/chat'));
+document.querySelectorAll('a[data-hub]').forEach((a) => (a.href = APP + '/hub'));
 document.querySelectorAll('a[data-secure]').forEach((a) => (a.href = APP + '/secure'));
 document.querySelectorAll('a[data-web]').forEach((a) => (a.href = APP + '/chatweb/'));
 // wake-up signal: a free Render server sleeps when idle and needs ~30-60 s to start. Poking it as soon as someone opens this page
