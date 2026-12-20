@@ -50,13 +50,13 @@ It is built from `p2p-version/` by `.github/workflows/pages.yml`. To publish you
 
 ## Run it online (own domain)
 
-Live setup: landing page on Vercel (`drop.avma.ge`, never sleeps, sends a wake-up ping), chat and serverless version on Render (`app.drop.avma.ge/chat`, `/chatweb/`). Full guide in Georgian: [GUIDE.md](GUIDE.md).
+Live setup: landing page on Vercel (`drop.avma.ge`, never sleeps, sends a wake-up ping), chat and serverless version on Render (`app.drop.avma.ge/chat` open chat, `/secure` encrypted chat, `/chatweb/` serverless, `/hub` all of them in one installable window). Full guide in Georgian: [GUIDE.md](GUIDE.md).
 
 The same server can run on a host or VPS so people just open a link (HTTPS, installable, works across networks). Docker, Render blueprint and Caddy files are included; see [HOSTING.md](HOSTING.md) (Georgian). Public hosting adds limits: `MAX_TOTAL_MB`, `MAX_ROOMS`, `JOINS_PER_MIN`, `TRUST_PROXY`.
 
 ## Desktop app: three modes
 
-The installed program opens as its own window with three cards: **Open chat** (online rooms, needs internet), **Same network only** (browser-to-browser, phones too) and **Encrypted on the local network** (finds other computers running drop, TLS with pinned certificates, files up to 2 GB, nothing leaves the network). Details and security notes: [GUIDE.md](GUIDE.md).
+The installed program (it also offers the choice between the open and the encrypted online chat) opens as its own window with three cards: **Open chat** (online rooms, needs internet), **Same network only** (browser-to-browser, phones too) and **Encrypted on the local network** (finds other computers running drop, TLS with pinned certificates, files up to 2 GB, nothing leaves the network). Details and security notes: [GUIDE.md](GUIDE.md).
 
 ## Features
 

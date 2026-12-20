@@ -53,6 +53,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .banner .acts { display: flex; gap: 8px; flex: none; }
 .banner button { height: 36px; padding: 0 16px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--on-primary) 35%, transparent); font-size: 14px; }
 .banner button.solid { background: var(--on-primary); color: var(--primary); border-color: var(--on-primary); font-weight: 500; }
+@media (max-width: 640px) { .banner { flex-direction: column; align-items: stretch; } .banner .acts { width: 100%; } .banner .acts button { flex: 1; } }
 @keyframes pop { from { transform: translateY(-6px); opacity: 0; } }
 .modal { position: fixed; inset: 0; overflow-y: auto; background: rgba(0,0,0,.4); display: grid; place-items: center; z-index: 40; padding: 20px; }
 .modal .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 26px; max-width: 680px; width: 100%; max-height: calc(100vh - 40px); overflow-y: auto; overscroll-behavior: contain; animation: pop .3s var(--ease); }
