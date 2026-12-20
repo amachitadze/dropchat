@@ -22,6 +22,8 @@ const MAX_FILE = (Number(process.env.MAX_MB) || 2048) * 1024 * 1024;
 const TTL = (Number(process.env.TTL_MIN) || 0) * 60 * 1000; // 0 = keep for the whole session
 const EMPTY_TTL = (Number(process.env.EMPTY_MIN) || 10) * 60 * 1000; // session ends when nobody has been in the room this long
 const MAX_TEXTS = 300;
+const SECURE_RE = /^s[a-z0-9]{14}$/; // codes of end-to-end encrypted rooms (/secure)
+const MAX_SECURE = 51 * 1024 * 1024; // 50 MB of file + a little room for the encryption overhead
 // Limits that matter when the server is reachable from the internet (all overridable):
 const MAX_TOTAL = (Number(process.env.MAX_TOTAL_MB) || 10240) * 1024 * 1024; // all files together
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 500;
@@ -153,8 +155,9 @@ async function handle(req, res) {
     const r = rooms.get(code);
     const peer = r?.peers.get(url.searchParams.get('from') || '');
     if (!r || !peer || !ROOM_RE.test(code)) { res.writeHead(404); return res.end(); } // only devices that are in the room may upload
+    const cap0 = SECURE_RE.test(code) ? MAX_SECURE : MAX_FILE; // encrypted rooms: smaller files (50 MB), the open chat: MAX_MB
     const size = Number(req.headers['content-length'] || 0);
-    if (size > MAX_FILE) { res.writeHead(413); return res.end('too large'); }
+    if (size > cap0) { res.writeHead(413); return res.end('too large'); }
     let used = 0; for (const f of fileIndex.values()) used += f.size;
     if (used + size > MAX_TOTAL) { res.writeHead(507); return res.end('server storage is full'); }
     const id = crypto.randomBytes(12).toString('hex');
@@ -162,7 +165,7 @@ async function handle(req, res) {
     const type = (url.searchParams.get('type') || 'application/octet-stream').slice(0, 100);
     const file = path.join(UPLOADS, id);
     let got = 0, tooBig = false;
-    const cap = new Transform({ transform(chunk, _e, cb) { got += chunk.length; if (got > MAX_FILE) { tooBig = true; return cb(new Error('too large')); } cb(null, chunk); } });
+    const cap = new Transform({ transform(chunk, _e, cb) { got += chunk.length; if (got > cap0) { tooBig = true; return cb(new Error('too large')); } cb(null, chunk); } });
     try {
       await pipeline(req, cap, fs.createWriteStream(file)); // the cap also holds when the client sends no Content-Length
     } catch {
@@ -220,8 +223,8 @@ async function handle(req, res) {
     res.writeHead(404); return res.end('not found');
   }
   const home = HAS_SITE ? SITE : PUBLIC;
-  let rel = p === '/chat' ? '/index.html' : p === '/app' ? '/launcher.html' : p === '/nearby' ? '/nearby.html' : p === '/' ? '/index.html' : p;
-  let root = (p === '/chat' || p === '/app' || p === '/nearby') ? PUBLIC : (p === '/' ? home : PUBLIC);
+  let rel = (p === '/chat' || p === '/secure') ? '/index.html' : p === '/app' ? '/launcher.html' : p === '/nearby' ? '/nearby.html' : p === '/' ? '/index.html' : p;
+  let root = (p === '/chat' || p === '/secure' || p === '/app' || p === '/nearby') ? PUBLIC : (p === '/' ? home : PUBLIC);
   let file = path.normalize(path.join(root, rel));
   const ok = (f, r) => f.startsWith(r) && fs.existsSync(f) && fs.statSync(f).isFile();
   if (!ok(file, root) && HAS_SITE) { root = SITE; file = path.normalize(path.join(SITE, rel)); } // landing assets: /img/*, /favicon.svg ...
@@ -233,7 +236,7 @@ async function handle(req, res) {
     'Content-Type': MIME[ext] || 'application/octet-stream', ...noStore,
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
     // the desktop app window shows /chat inside its own page (served from localhost); nobody else may frame it
-    ...(p === '/chat' ? { 'Content-Security-Policy': "frame-ancestors 'self' http://localhost:* http://127.0.0.1:*" } : { 'X-Frame-Options': 'SAMEORIGIN' }),
+    ...(p === '/chat' || p === '/secure' ? { 'Content-Security-Policy': "frame-ancestors 'self' http://localhost:* http://127.0.0.1:*" } : { 'X-Frame-Options': 'SAMEORIGIN' }),
   });
   res.end(body);
 }

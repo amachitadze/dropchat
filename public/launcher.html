@@ -58,6 +58,9 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .modal .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 26px; max-width: 460px; width: 100%; animation: pop .3s var(--ease); }
 .modal h3 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 4px; } .modal small { color: var(--muted); }
 .modal ul { margin: 14px 0 20px; padding-left: 20px; } .modal li { margin: 6px 0; }
+.modal .opt { display: block; width: 100%; text-align: left; margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-lg, 16px); background: var(--surface); transition: border-color .15s, transform .15s; }
+.modal .opt:hover { border-color: var(--primary); transform: translateY(-1px); }
+.modal .opt b { display: block; font-size: 16px; margin-bottom: 4px; } .modal .opt small { display: block; line-height: 1.45; }
 .modal .ok { height: 42px; padding: 0 24px; border-radius: 99px; background: var(--primary); color: var(--on-primary); font-weight: 500; }
 .toast { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .toast div { background: var(--primary); color: var(--on-primary); padding: 11px 12px 11px 18px; border-radius: 99px; font-size: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 12px 30px -12px rgba(0,0,0,.5); animation: pop .3s var(--ease); max-width: min(92vw, 460px); }
@@ -133,6 +136,11 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
   <div class="note" id="note"></div>
 </section>
 
+<div class="modal" id="choose" style="display:none;z-index:60"><div class="box">
+  <h3 data-i18n="choose.title"></h3>
+  <button class="opt" type="button" data-go="online"><b data-i18n="choose.open"></b><small data-i18n="choose.open.text"></small></button>
+  <button class="opt" type="button" data-go="secure"><b data-i18n="choose.secure"></b><small data-i18n="choose.secure.text"></small></button>
+</div></div>
 <div class="toast" id="toast"></div>
 <script src="/i18n.js"></script>
 <script src="/sound.js"></script>
@@ -140,6 +148,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 const ONLINE = 'https://app.drop.avma.ge';
 const MODES = {
   online: { title: 'card.online.title', url: ONLINE + '/chat', net: true },
+  secure: { title: 'card.secure.title', url: ONLINE + '/secure', net: true },
   lan: { title: 'card.lan.title', url: '/chatweb/' },
   nearby: { title: 'card.nearby.title', url: '/nearby' },
 };
@@ -184,9 +193,13 @@ async function open(mode, arg) {
 }
 function home() { token++; current = null; frame.src = 'about:blank'; setNote('', false); stage.classList.remove('on'); $('#home').style.display = ''; }
 
-document.querySelectorAll('.card').forEach((c) => (c.onclick = () => open(c.dataset.mode)));
+const pick = $('#choose'); // the online card first asks: open chat (big files) or encrypted chat
+const closePick = () => (pick.style.display = 'none');
+document.querySelectorAll('.card').forEach((c) => (c.onclick = () => (c.dataset.mode === 'online' ? (pick.style.display = 'grid') : open(c.dataset.mode))));
+pick.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { closePick(); open(b.dataset.go); }));
+pick.onclick = (e) => { if (e.target === pick) closePick(); };
 $('#back').onclick = home;
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.classList.contains('on')) home(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && pick.style.display === 'grid') return closePick(); if (e.key === 'Escape' && stage.classList.contains('on')) home(); });
 
 /* ----- footer: languages, version, quit ----- */
 function renderLangs() {

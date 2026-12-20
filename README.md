@@ -66,7 +66,7 @@ The installed program opens as its own window with three cards: **Open chat** (o
 - A settings page explains privacy and security.
 
 ## End-to-end encrypted rooms
-New rooms in `/chat` are encrypted in the browser (AES-256-GCM). The invite is `/chat#code.secret`: the secret sits after `#`, so it is never sent to the server, and the QR code is drawn in the browser. The server relays and briefly stores only ciphertext (file names, types and sizes are sealed too). Each device keeps the chat history locally and can re-open the same room next day with the same code and secret. Limits: no delivery to offline devices, history lives only on the devices, and the server still sees metadata (room code, IP, sizes, timing). Short legacy codes still work and are unencrypted.
+`/chat` is the open chat (no encryption, files up to 500 MB, wiped 10 minutes after the last device leaves). `/secure` is the encrypted chat (files up to 50 MB). New rooms in `/secure` are encrypted in the browser (AES-256-GCM). The invite is `/chat#code.secret`: the secret sits after `#`, so it is never sent to the server, and the QR code is drawn in the browser. The server relays and briefly stores only ciphertext (file names, types and sizes are sealed too). Each device keeps the chat history locally and can re-open the same room next day with the same code and secret. Limits: no delivery to offline devices, history lives only on the devices, and the server still sees metadata (room code, IP, sizes, timing). Short legacy codes still work and are unencrypted.
 
 ## Configuration (environment variables)
 

@@ -42,13 +42,18 @@ function deviceName() {
   return [os, br].filter(Boolean).join(' · ');
 }
 const rand = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+const SECURE = location.pathname.startsWith('/secure'); // /chat = open chat (no encryption, big files), /secure = end-to-end encrypted chat
+const RK = SECURE ? 'rooms.s' : 'rooms', CK = SECURE ? 'room.s' : 'room';
 const clean = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
 // Encrypted rooms: the invite is "code.secret". The secret stays on the devices (link fragment), the server only learns the code.
 const parseInvite = (raw) => { const t = String(raw || '').trim(), h = t.includes('#') ? t.slice(t.lastIndexOf('#') + 1) : t, [c, k] = h.split('.'); return { code: clean(c), secret: E.validSecret(k) ? k : '' }; };
 const secretOf = (code) => localStorage.getItem('sk:' + code) || '';
 const hashOf = (code) => code + (secretOf(code) ? '.' + secretOf(code) : '');
-const freshCode = () => { const c = 's' + rand(14); localStorage.setItem('sk:' + c, E.newSecret()); return c; };
+const freshCode = () => { if (!SECURE) return rand(6); const c = 's' + rand(14); localStorage.setItem('sk:' + c, E.newSecret()); return c; };
 const labelOf = (code) => (secretOf(code) ? '🔒 ' + code.slice(1, 7) : code);
+const inMode = (c) => (SECURE ? !!secretOf(c) : !secretOf(c));
+if (SECURE) document.title = document.title.replace('drop', 'drop 🔒');
+if (!SECURE && parseInvite(location.hash).secret) location.replace('/secure' + location.hash); // an encrypted invite belongs on the encrypted page
 
 // per-tab id, so two tabs of one browser still count as two devices
 let did = sessionStorage.getItem('did');
@@ -61,12 +66,14 @@ let S;
 const ownKey = (code) => { let k = localStorage.getItem('ok:' + code); if (!k) { k = rand(20); localStorage.setItem('ok:' + code, k); } return k; };
 const mk0 = (code, back = false) => ({ back, stored: back, settings: { autoReturn: true, allowDelete: false, allowJoin: true, approval: false }, asks: [], owner: false, ownerId: null, code, secret: secretOf(code), ctx: null, ready: null, q: Promise.resolve(), ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
 const mk = (code, back = false) => { const rm = mk0(code, back); if (rm.secret) rm.ready = E.open(rm.secret).then((c) => (rm.ctx = c)); return rm; };
-const saveRooms = () => localStorage.setItem('rooms', JSON.stringify([...rooms.keys()]));
+const saveRooms = () => localStorage.setItem(RK, JSON.stringify([...rooms.keys()]));
 {
   let codes = [];
-  try { codes = JSON.parse(localStorage.getItem('rooms') || '[]').map(clean).filter((c) => c.length >= 4); } catch {}
-  const old = clean(localStorage.getItem('room')), inv = parseInvite(location.hash), hash = inv.code;
-  if (inv.secret && hash.length >= 4) localStorage.setItem('sk:' + hash, inv.secret);
+  try { codes = JSON.parse(localStorage.getItem(RK) || (SECURE ? localStorage.getItem('rooms') : null) || '[]').map(clean).filter((c) => c.length >= 4); } catch {}
+  const old0 = clean(localStorage.getItem(CK) || (SECURE ? localStorage.getItem('room') : '')), inv = parseInvite(location.hash);
+  if (SECURE && inv.secret && inv.code.length >= 4) localStorage.setItem('sk:' + inv.code, inv.secret);
+  codes = codes.filter(inMode);
+  const old = inMode(old0) ? old0 : '', hash = inMode(inv.code) ? inv.code : '';
   // Every new session (a freshly opened tab or app window) starts on a brand-new code, so nobody drifts back into an old
   // chat unasked. Only an invitation link (…#code) carries a code over, and then only that one.
   if (old.length >= 4 && !codes.includes(old)) codes.push(old);
@@ -75,7 +82,7 @@ const saveRooms = () => localStorage.setItem('rooms', JSON.stringify([...rooms.k
   if (!codes.length) codes.push(freshCode());
   codes.forEach((c) => rooms.set(c, mk(c, stored.has(c))));
   S = rooms.get(hash.length >= 4 ? hash : rooms.has(old) ? old : codes[0]);
-  saveRooms(); localStorage.setItem('room', S.code); history.replaceState(null, '', '#' + hashOf(S.code));
+  saveRooms(); localStorage.setItem(CK, S.code); history.replaceState(null, '', '#' + hashOf(S.code));
 }
 let pending = 0;
 let tab = 'chat';
@@ -506,15 +513,14 @@ function renderPeers() {
 function activate(code) {
   const rm = rooms.get(code); if (!rm) return;
   S = rm; rm.unread = 0;
-  localStorage.setItem('room', code); history.replaceState(null, '', '#' + hashOf(code));
+  localStorage.setItem(CK, code); history.replaceState(null, '', '#' + hashOf(code));
   stick = true; setItems(S.items.filter((i) => !i.local));
   renderRooms(); renderPeers(); drawQR(); clearUnread(); applySettings();
 }
 function addRoom(code, secret = '') {
   code = clean(code); if (code.length < 4) return toast('კოდი მოკლეა');
   if (secret) localStorage.setItem('sk:' + code, secret);
-  if (!rooms.has(code)) {
-    if (!secretOf(code)) toast('ეს ოთახი დაუშიფრავია (მხოლოდ კოდით)'); const rm = mk(code); rooms.set(code, rm); saveRooms(); connect(rm); }
+  if (!rooms.has(code)) { const rm = mk(code); rooms.set(code, rm); saveRooms(); connect(rm); }
   activate(code);
 }
 async function leaveRoom(code, { wipe = true, all = false, delMine = false } = {}) {
@@ -596,7 +602,7 @@ document.addEventListener('visibilitychange', () => {
   reviveAll();
 });
 addEventListener('online', reviveAll);
-addEventListener('hashchange', () => { const v = parseInvite(location.hash); if (v.code.length >= 4 && v.code !== S.code) addRoom(v.code, v.secret); });
+addEventListener('hashchange', () => { const v = parseInvite(location.hash); if (!SECURE && v.secret) return void location.replace('/secure' + location.hash); if (v.code.length >= 4 && v.code !== S.code && (SECURE ? !!v.secret : true)) addRoom(v.code, v.secret); });
 
 /* ---------------- new session: offer to clean up ---------------- */
 // A browser can't show its own question while a tab is closing, so we ask when the next session opens.
@@ -655,6 +661,7 @@ $('#composer').addEventListener('submit', async (e) => {
 
 async function upload(file) {
   const rm = S;
+  if (rm.secret && file.size > 50 * 1024 * 1024) return toast('დაშიფრულ ჩატში ფაილი 50 MB-მდეა. დიდისთვის გამოიყენე ღია ჩატი');
   if (!rm.ws || rm.ws.readyState !== 1) return toast('კავშირი არ არის');
   const c = el('article', 'card mine', '<div class="file"><div class="ico">↑</div><div class="nm"><b></b><span>იგზავნება…</span></div></div><div class="bar"><i></i></div>');
   c.querySelector('b').textContent = file.name || 'image';
@@ -744,7 +751,7 @@ async function drawQR() {
   $('#code').replaceChildren(...[...shown].map((ch) => el('b', null, ch)));
   $('#codeBtn').onclick = $('#codeInlineBtn').onclick = () => (sec ? copy(url).then(() => toast('ბმული გასაღებთან ერთად დაკოპირდა')) : copy(S.code));
   $('#codeInline').replaceChildren(...[...shown].map((ch) => el('b', null, ch)));
-  $('#encNote').hidden = !sec;
+  $('#encNote').hidden = !sec; $('#openNote').hidden = sec;
   if (navigator.share) { $('#shareUrl').hidden = false; $('#shareUrl').onclick = () => navigator.share({ title: 'drop', url }).catch(() => {}); }
 }
 $('#qrBtn').onclick = $('#chQr').onclick = () => { closeSide(); $('#dlg').showModal(); };
@@ -755,6 +762,8 @@ for (const [form, field] of [['#join', '#joinInput'], ['#join2', '#joinInput2']]
   // a whole link (http://192.168.x.x:3000/chat#code) works too: it opens the computer that owns the room
   if (/^https?:\/\//i.test(raw)) { try { const u = new URL(raw); if (u.origin !== location.origin) return void (location.href = u.href); } catch {} }
   const inv = parseInvite(raw), code = inv.code;
+  if (!SECURE && inv.secret) return void (location.href = '/secure#' + code + '.' + inv.secret);
+  if (SECURE && !inv.secret) return toast('დაშიფრულ ჩატში ოთახში შესასვლელად სრული ბმული ან QR გჭირდება');
   if (code.length < 4) return toast('კოდი მოკლეა');
   $(field).value = ''; if ($('#dlg').open) $('#dlg').close();
   if (/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)) toast('ოთახი შეიქმნა მხოლოდ ამ კომპიუტერზე. მეორე მოწყობილობაზე გახსენი ზემოთ ნაჩვენები მისამართი');

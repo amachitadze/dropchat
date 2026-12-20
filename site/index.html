@@ -360,6 +360,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
         </ul>
         <div class="actions">
           <a class="btn block" data-app href="/chat">გახსენი ონლაინ</a>
+        <a class="btn ghost block" data-secure href="/secure">დაშიფრული ჩატი (50 MB-მდე)</a>
           <span class="note">გახსნისას ბრაუზერის მენიუდან შეგიძლია „აპად დაყენება“.</span>
         </div>
       </article>
@@ -530,7 +531,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
       <details><summary>რატომ ითხოვს Windows Firewall წვდომას?</summary><p>სხვა მოწყობილობას რომ კომპიუტერთან დაკავშირება შეეძლოს (ტელეფონს ან სხვა კომპიუტერს, რომელიც ახლომდებარე კომპიუტერებს ეძებს), Node.js-ს ქსელში შემომავალი კავშირის მიღება უნდა შეეძლოს. მიეცი წვდომა მხოლოდ „კერძო“ ქსელში.</p></details>
       <details><summary>როგორ ვიპოვო სხვა კომპიუტერი ჩემს ქსელში?</summary><p>დაყენებულ პროგრამაში აირჩიე „დაშიფრული შიდა ქსელში“. მეორე კომპიუტერზეც უნდა იყოს გაშვებული drop და პარამეტრებში ჩართული „ჩემი კომპიუტერის გამოჩენა ქსელში“. ის ნაგულისხმევად გამორთულია, ამიტომ ვინც არ ჩართავს, ქსელში ვერავინ დაინახავს. კომპიუტერი სიაში გამოჩნდება, დააჭირე „დაკავშირებას“, მეორე მხარე დაადასტურებს და შეგიძლია გაგზავნო ტექსტი და ფაილი (2 GB-მდე). გადაცემა დაშიფრულია და ინტერნეტში არ გადის.</p></details>
       <details><summary>როგორ განვაახლო drop?</summary><p>ბრაუზერში ახალი ვერსია ავტომატურად იტვირთება. Windows-ზე კომპიუტერის ვერსიის განახლებისთვის ისევ გაუშვი დამყენებლის ბრძანება.</p></details>
-      <details><summary>შეიძლება თუ არა ონლაინ ჩატის შენახვა და მეორე დღეს დაბრუნება?</summary><p>კი. ონლაინ ჩატი ბოლომდე დაშიფრულია: შეტყობინებებსა და ფაილებს სერვერი ვერ კითხულობს და არაფერს ინახავს. ისტორია რჩება შენს მოწყობილობაზე, მეორე დღეს იმავე ბმულით ან აპის გახსნით იმავე ოთახში ბრუნდები. გაითვალისწინე: ვინც ოფლაინ იყო, იმ დროის შეტყობინებებს ვერ მიიღებს, და ბმული გასაღებთანაა, ამიტომ მხოლოდ იმას გაუგზავნე, ვისაც ენდობი.</p></details>
+      <details><summary>შეიძლება თუ არა ონლაინ ჩატის შენახვა და მეორე დღეს დაბრუნება?</summary><p>კი, დაშიფრულ ჩატში (app.drop.avma.ge/secure, ფაილი 50 MB-მდე; ღია ჩატში ფაილი 500 MB-მდეა, მაგრამ დაუშიფრავია). დაშიფრული ჩატი ბოლომდე დაშიფრულია: შეტყობინებებსა და ფაილებს სერვერი ვერ კითხულობს და არაფერს ინახავს. ისტორია რჩება შენს მოწყობილობაზე, მეორე დღეს იმავე ბმულით ან აპის გახსნით იმავე ოთახში ბრუნდები. გაითვალისწინე: ვინც ოფლაინ იყო, იმ დროის შეტყობინებებს ვერ მიიღებს, და ბმული გასაღებთანაა, ამიტომ მხოლოდ იმას გაუგზავნე, ვისაც ენდობი.</p></details>
       <details><summary>ღია კოდია? შემიძლია საკუთარი გავუშვა?</summary><p>კი, კოდი MIT ლიცენზიითაა GitHub-ზე. შეგიძლია გამოიყენო, შეცვალო და საკუთარ სერვერზე გაუშვა (Docker და Render-ის კონფიგურაცია მზადაა).</p></details>
     </div>
   </div>
@@ -581,6 +582,7 @@ const APP_ORIGIN = 'https://app.drop.avma.ge';
 const SAME = /^(localhost|127\.|.*\.onrender\.com$|app\.drop\.avma\.ge$)/.test(location.hostname);
 const APP = SAME ? '' : APP_ORIGIN;
 document.querySelectorAll('a[data-app]').forEach((a) => (a.href = APP + '/chat'));
+document.querySelectorAll('a[data-secure]').forEach((a) => (a.href = APP + '/secure'));
 document.querySelectorAll('a[data-web]').forEach((a) => (a.href = APP + '/chatweb/'));
 // wake-up signal: a free Render server sleeps when idle and needs ~30-60 s to start. Poking it as soon as someone opens this page
 // (and again while the page stays open, and when the pointer reaches a link) means it is already awake when they press "open".
