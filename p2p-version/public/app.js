@@ -11,6 +11,7 @@ const I = {
   copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>'),
   trash: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
   down: svg('<path d="M12 4v12M6 11l6 6 6-6M5 20h14"/>'),
+  cam: svg('<path d="M3 9a2 2 0 0 1 2-2h2l1.5-2h7L17 7h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z"/><circle cx="12" cy="13" r="3.2"/>'),
   qr: svg('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3M20 14v.01M14 20h.01M17 20h3v-3"/>'),
 };
 Object.assign(I, {
@@ -98,9 +99,9 @@ const extOf = (it) => (it.name.includes('.') ? it.name.split('.').pop().slice(0,
 /* dialogs */
 document.addEventListener('click', (e) => {
   const d = e.target.closest('[data-close]'); if (d) d.closest('dialog').close();
-  if (e.target instanceof HTMLDialogElement) { const r = e.target.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { if (e.target.id === 'scanDlg') stopScan(); e.target.close(); } }
+  if (e.target instanceof HTMLDialogElement) { const r = e.target.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { e.target.close(); } }
 });
-document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => { if (d.id === 'scanDlg') stopScan(); }));
+document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => stopScan()));
 
 /* ---------------- codec: SDP <-> short base64url ---------------- */
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -405,7 +406,7 @@ async function applyAnswer(code) {
   try {
     await pendingOffer.pc.setRemoteDescription({ type: 'answer', sdp: await unpack(code) });
     toast('ვუკავშირდებით…');
-    $('#dlg').close(); $('#pasteDlg').close();
+    $('#dlg').close();
   } catch { toast('კოდი არასწორია'); }
 }
 
@@ -423,8 +424,8 @@ async function joinOffer(code) {
     const answer = 'drop1:' + (await pack(pc.localDescription.sdp));
     $('#ansQr').innerHTML = qrSvg(answer);
     $('#ansCopy').onclick = () => copy(answer).then(() => toast('კოპირებულია'));
-    $('#ansCode').value = answer;
-    $('#dlg').close(); $('#pasteDlg').close(); $('#scanDlg').close();
+    $('#ansCode').value = answer; $('#ansCopy').innerHTML = I.copy;
+    stopScan(); $('#dlg').close();
     $('#ansDlg').showModal();
     setTimeout(() => { if (!up && guestPc === pc) { toast('ვერ დაუკავშირდა · სცადე თავიდან'); $('#ansDlg').close(); if (!pendingOffer) newOffer(); } }, 90_000);
   } catch (e) { console.error(e); toast('კოდი არასწორია'); if (!pendingOffer) newOffer(); }
@@ -441,25 +442,24 @@ function handleCode(text) {
 /* ---------------- pair panel ---------------- */
 function pairBody() {
   const box = el('div', 'pair');
-  const qr = el('div', 'qr big' + (pendingOffer?.url ? '' : ' wait'));
-  if (pendingOffer?.url) qr.innerHTML = qrSvg(pendingOffer.url); else qr.textContent = 'მზადდება…';
+  const qr = el('div', 'qr big' + (pendingOffer?.url ? '' : ' wait') + (scanning ? ' scan' : ' scanable'));
+  if (scanning) qr.append(camVideo); else if (pendingOffer?.url) qr.innerHTML = qrSvg(pendingOffer.url); else qr.textContent = 'მზადდება…';
   const h = el('h1'); h.textContent = 'დაამატე მოწყობილობა';
   const steps = el('ol', 'steps', '<li>ტელეფონით დაასკანირე ეს QR, ან დააკოპირე კოდი და გაუგზავნე მეორე მოწყობილობას</li><li>იქ გამოჩნდება პასუხის კოდი: დაასკანირე ან ჩასვი ქვემოთ</li>');
-  const row = el('div', 'btnrow');
-  const scan = el('button', 'pill solid'); scan.type = 'button'; scan.textContent = 'სკანირება'; scan.onclick = () => startScan();
-  const paste = el('button', 'pill'); paste.type = 'button'; paste.textContent = 'კოდის ჩასმა'; paste.onclick = () => { $('#pasteInput').value = ''; $('#pasteDlg').showModal(); };
-  row.append(scan, paste);
   const code = el('div', 'codebox2');
   code.append(el('label', null, 'შენი კოდი (გაუგზავნე მეორე მოწყობილობას)'));
-  const ta = el('textarea'); ta.readOnly = true; ta.rows = 3; ta.spellcheck = false; ta.value = pendingOffer?.url || 'მზადდება…'; ta.onfocus = () => ta.select();
-  const cp = el('button', 'pill'); cp.type = 'button'; cp.textContent = 'კოდის კოპირება'; cp.disabled = !pendingOffer?.url; cp.onclick = () => copy(pendingOffer.url).then(() => toast('კოპირებულია'));
-  code.append(ta, cp);
+  const line = el('div', 'codeline');
+  const ci = el('input'); ci.readOnly = true; ci.spellcheck = false; ci.value = pendingOffer?.url || 'მზადდება…'; ci.setAttribute('aria-label', 'შენი კოდი'); ci.onfocus = () => ci.select();
+  const cp = el('button', 'icon copyi'); cp.type = 'button'; cp.innerHTML = I.copy; cp.title = 'კოდის კოპირება'; cp.setAttribute('aria-label', 'კოდის კოპირება'); cp.disabled = !pendingOffer?.url; cp.onclick = () => copy(pendingOffer.url).then(() => toast('კოპირებულია'));
+  line.append(ci, cp); code.append(line);
   const form = el('form', 'codein'); form.autocomplete = 'off';
   const inp = el('input'); inp.placeholder = 'ჩასვი მეორე მოწყობილობის კოდი'; inp.spellcheck = false; inp.setAttribute('aria-label', 'მეორე მოწყობილობის კოდი');
   const go = el('button', 'pill solid'); go.type = 'submit'; go.textContent = 'დაკავშირება';
   form.append(inp, go); form.onsubmit = (e) => { e.preventDefault(); if (inp.value.trim()) handleCode(inp.value); };
-  const card = el('div', 'qrcard', '<i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>'); card.prepend(qr);
-  box.append(card, h, steps, row, code, form);
+  const flip = el('button', 'flipbtn' + (scanning ? ' on' : '')); flip.type = 'button'; flip.innerHTML = I.cam; flip.title = scanning ? 'უკან QR-ზე დაბრუნება' : 'კამერით დასკანირება'; flip.setAttribute('aria-label', flip.title);
+  flip.onclick = toggleScan; qr.onclick = () => { if (qr.classList.contains('scanable')) toggleScan(); };
+  const card = el('div', 'qrcard'); card.append(qr, flip);
+  box.append(card, h, steps, code, form);
   return box;
 }
 function renderPair() {
@@ -467,36 +467,38 @@ function renderPair() {
   $('#pairDlg').replaceChildren(pairBody());
 }
 $('#qrBtn').onclick = $('#chQr').onclick = $('#addRoomBtn').onclick = () => { closeSide(); $('#dlg').showModal(); };
-$('#pasteForm').addEventListener('submit', (e) => { e.preventDefault(); handleCode($('#pasteInput').value); });
 
-/* ---------------- camera scan ---------------- */
-let scanStream = null, scanRaf = 0;
-async function startScan() {
-  if (!navigator.mediaDevices?.getUserMedia) return toast('კამერა მიუწვდომელია · გამოიყენე კოდის ჩასმა');
+/* ---------------- camera scan (inline, in place of the QR) ---------------- */
+let scanStream = null, scanRaf = 0, scanning = false;
+const camVideo = document.createElement('video'); camVideo.muted = true; camVideo.playsInline = true;
+async function toggleScan() {
+  if (scanning) return stopScan();
+  if (!navigator.mediaDevices?.getUserMedia) return toast('კამერა მიუწვდომელია · ჩასვი კოდი ველში');
   try {
     scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-  } catch { return toast('კამერაზე წვდომა არ არის · გამოიყენე კოდის ჩასმა'); }
-  const video = $('#cam'); video.srcObject = scanStream; await video.play();
-  $('#scanDlg').showModal();
+  } catch { return toast('კამერაზე წვდომა არ არის · ჩასვი კოდი ველში'); }
+  camVideo.srcObject = scanStream; await camVideo.play();
+  scanning = true; renderPair();
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
   const tick = () => {
     if (!scanStream) return;
-    if (video.readyState >= 2 && video.videoWidth) {
-      const s = Math.min(1, 720 / video.videoWidth);
-      canvas.width = video.videoWidth * s; canvas.height = video.videoHeight * s;
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    if (camVideo.readyState >= 2 && camVideo.videoWidth) {
+      const s = Math.min(1, 720 / camVideo.videoWidth);
+      canvas.width = camVideo.videoWidth * s; canvas.height = camVideo.videoHeight * s;
+      ctx.drawImage(camVideo, 0, 0, canvas.width, canvas.height);
       const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const hit = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-      if (hit?.data) { const text = hit.data; $('#scanDlg').close(); return handleCode(text); }
+      if (hit?.data) { const text = hit.data; stopScan(); return handleCode(text); }
     }
     scanRaf = requestAnimationFrame(tick);
   };
   tick();
 }
 function stopScan() {
+  if (!scanning && !scanStream) return;
   cancelAnimationFrame(scanRaf);
-  scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null;
-  $('#cam').srcObject = null;
+  scanStream?.getTracks().forEach((t) => t.stop()); scanStream = null; camVideo.srcObject = null;
+  scanning = false; renderPair();
 }
 
 /* ---------------- peers line + rename ---------------- */

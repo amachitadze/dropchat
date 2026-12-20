@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="drop">
-<title>drop · სერვერის გარეშე</title>
+<title>drop · ჩატი ერთ Wi-Fi-ზე</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -113,23 +113,7 @@
   <h2>ახლა კომპიუტერზე</h2>
   <p class="sub">პირველ მოწყობილობაზე დააჭირე „სკანირებას“ და მიუშვირე კამერა ამ კოდს, ან დააკოპირე კოდი და იქ ჩასვი</p>
   <div class="qr big" id="ansQr"></div>
-  <textarea id="ansCode" class="ansCode" readonly rows="3" spellcheck="false" aria-label="პასუხის კოდი" onfocus="this.select()"></textarea>
-  <button class="pill" id="ansCopy" type="button">კოდის კოპირება</button>
-  <button class="close" data-close type="button">გაუქმება</button>
-</dialog>
-
-<dialog id="pasteDlg">
-  <h2>კოდის ჩასმა</h2>
-  <form id="pasteForm" class="stack-form">
-    <textarea id="pasteInput" rows="4" placeholder="ჩასვი კოდი ან ბმული…" spellcheck="false"></textarea>
-    <button class="pill solid" type="submit">დაკავშირება</button>
-  </form>
-  <button class="close" data-close type="button">გაუქმება</button>
-</dialog>
-
-<dialog id="scanDlg">
-  <div class="cam"><video id="cam" playsinline muted></video><i></i></div>
-  <p class="sub" id="scanHint">მიუშვირე კამერა QR კოდს</p>
+  <div class="codeline ansline"><input id="ansCode" readonly spellcheck="false" aria-label="პასუხის კოდი" onfocus="this.select()"><button class="icon copyi" id="ansCopy" type="button" title="კოდის კოპირება" aria-label="კოდის კოპირება"></button></div>
   <button class="close" data-close type="button">გაუქმება</button>
 </dialog>
 

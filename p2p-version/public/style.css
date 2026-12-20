@@ -284,11 +284,6 @@ dialog[open]::backdrop { animation: fade var(--t-med) ease; }
 .qrdlg h2 { font-size: 21px; letter-spacing: -.02em; margin: 4px 0 18px; }
 .qrcard { position: relative; width: 236px; margin: 0 auto; padding: 12px; border-radius: var(--r-lg); background: #fff; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line); }
 .qrcard .qr { width: 100%; height: auto; aspect-ratio: 1; border: 0; padding: 0; border-radius: var(--r-md); }
-.qrcard .cn { position: absolute; width: 22px; height: 22px; border: 3px solid var(--ok); }
-.qrcard .tl { top: -5px; left: -5px; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
-.qrcard .tr { top: -5px; right: -5px; border-left: 0; border-bottom: 0; border-top-right-radius: 14px; }
-.qrcard .bl { bottom: -5px; left: -5px; border-right: 0; border-top: 0; border-bottom-left-radius: 14px; }
-.qrcard .br { bottom: -5px; right: -5px; border-left: 0; border-top: 0; border-bottom-right-radius: 14px; }
 .codebox { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding: 10px 12px 10px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); font-size: 13px; }
 .chars { display: flex; }
 .chars span { display: flex; gap: 4px; }
@@ -474,3 +469,20 @@ input:focus-visible, textarea:focus-visible { outline: 0; }
 .codein { width: 100%; display: flex; gap: 8px; margin-top: 14px; }
 .codein input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 9px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: inherit; }
 .codein .pill { flex: none; }
+
+/* QR card: round camera button in the corner (like the online chat); the QR flips to the camera view in place */
+.qrcard { overflow: visible; }
+.flipbtn { position: absolute; right: -10px; bottom: -10px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-2); transition: transform .2s; }
+.flipbtn:hover { transform: scale(1.08) rotate(-8deg); }
+.flipbtn svg { width: 19px; height: 19px; }
+.qr.scanable { cursor: pointer; }
+.qr.scan { overflow: hidden; background: #000; padding: 0; }
+.qr.scan video { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+/* one-line code field with a copy icon in the right corner */
+.codeline { position: relative; }
+.codeline input { width: 100%; height: 42px; padding: 0 46px 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: inherit; font: 13px ui-monospace, Consolas, monospace; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; outline: 0; }
+.codeline input:focus { border-color: var(--muted); }
+.codeline .copyi { position: absolute; right: 5px; top: 5px; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; }
+.codeline .copyi svg { width: 18px; height: 18px; }
+.codeline .copyi:disabled { opacity: .4; }
+.ansline { margin: 10px 0; }
