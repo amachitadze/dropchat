@@ -196,7 +196,7 @@ async function handle(req, res) {
       'Content-Type': meta.type,
       'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(meta.name)}`,
       'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': meta.type === 'application/pdf' ? "frame-ancestors 'self'" : 'sandbox',
+      'Content-Security-Policy': meta.type === 'application/pdf' ? "frame-ancestors 'self' http://localhost:* http://127.0.0.1:*" : 'sandbox',
       'Accept-Ranges': 'bytes',
       ...noStore,
     };

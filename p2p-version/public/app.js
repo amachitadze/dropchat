@@ -342,7 +342,7 @@ function onChunk(dc, buf) {
 
 function attach(dc, role, g) {
   dc.binaryType = 'arraybuffer';
-  dc.bufferedAmountLowThreshold = 256 * 1024;
+  dc.bufferedAmountLowThreshold = 1024 * 1024;
   dc.onmessage = (ev) => onMessage(dc, ev);
   dc.onopen = () => {
     if (role === 'host') { guests.add(g); pendingOffer = null; newOffer(); }
@@ -551,13 +551,21 @@ $('#composer').addEventListener('submit', (e) => {
 });
 
 const CHUNK = 64 * 1024;
-async function drain(dc) {
-  if (dc.bufferedAmount < 1024 * 1024) return;
-  await new Promise((res) => { dc.onbufferedamountlow = () => { dc.onbufferedamountlow = null; res(); }; });
+// back-pressure: wait until the channel's send buffer has drained. Safe for several waiters at once; the timer also covers a missed event
+const HIGH_WATER = 4 * 1024 * 1024, LOW_WATER = 1024 * 1024;
+function drain(dc) {
+  if (dc.bufferedAmount < HIGH_WATER) return;
+  return new Promise((res) => {
+    const done = () => { clearInterval(t); dc.removeEventListener('bufferedamountlow', done); res(); };
+    const t = setInterval(() => { if (dc.readyState !== 'open' || dc.bufferedAmount < LOW_WATER) done(); }, 250);
+    dc.addEventListener('bufferedamountlow', done);
+  });
 }
+let wake = null;
 async function sendFile(file) {
   const targets = links();
   if (!targets.length) return toast('ჯერ დააკავშირე მოწყობილობა');
+  try { wake = await navigator.wakeLock?.request('screen'); } catch { /* optional: keeps the phone screen on while sending */ }
   const id = hex(4), idNum = parseInt(id, 16);
   const name = file.name || 'image.png', type = file.type || 'application/octet-stream';
   const at = Date.now();
@@ -574,9 +582,10 @@ async function sendFile(file) {
     broadcast({ t: 'file-end', id });
     addItem({ id, kind: 'file', name, type, size: file.size, did, by: myName, at, url: URL.createObjectURL(file) });
   } catch { toast('ვერ გაიგზავნა'); }
-  card.done();
+  card.done(); wake?.release().catch(() => {}); wake = null;
 }
-const sendAll = (files) => [...files].forEach(sendFile);
+let sendChain = Promise.resolve(); // files go one after another: several at once would fight over the same channel
+const sendAll = (files) => [...files].forEach((f) => { sendChain = sendChain.then(() => sendFile(f)).catch(() => {}); });
 function removeItem(it) { delItem(it.id); broadcast({ t: 'del', id: it.id }); }
 
 const aMenu = $('#aMenu');
