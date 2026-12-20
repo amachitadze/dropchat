@@ -26,6 +26,7 @@ const SECURE_EMPTY = 10 * 60 * 1000; // an encrypted room is one-shot: gone 10 m
 const SECURE_RE = /^s[a-z0-9]{14}$/; // codes of end-to-end encrypted rooms (/secure)
 const MAX_SECURE = 51 * 1024 * 1024; // 50 MB of file + a little room for the encryption overhead
 // Limits that matter when the server is reachable from the internet (all overridable):
+const MAX_ROOM = (Number(process.env.MAX_ROOM_MB) || 300) * 1024 * 1024; // all files of one open room together
 const MAX_TOTAL = (Number(process.env.MAX_TOTAL_MB) || 10240) * 1024 * 1024; // all files together
 const MAX_ROOMS = Number(process.env.MAX_ROOMS) || 500;
 const JOINS_PER_MIN = Number(process.env.JOINS_PER_MIN) || 120; // per IP: makes guessing room codes pointless
@@ -160,6 +161,8 @@ async function handle(req, res) {
     const size = Number(req.headers['content-length'] || 0);
     if (size > cap0) { res.writeHead(413); return res.end('too large'); }
     let used = 0; for (const f of fileIndex.values()) used += f.size;
+    let inRoom = 0; for (const f of fileIndex.values()) if (f.room === code) inRoom += f.size;
+    if (!SECURE_RE.test(code) && inRoom + size > MAX_ROOM) { res.writeHead(413, { 'X-Drop-Why': 'room-full' }); return res.end('room file total reached'); }
     if (used + size > MAX_TOTAL) { res.writeHead(507); return res.end('server storage is full'); }
     const id = crypto.randomBytes(12).toString('hex');
     const name = (url.searchParams.get('name') || 'file').replace(/[\\/\0]/g, '_').slice(0, 200);

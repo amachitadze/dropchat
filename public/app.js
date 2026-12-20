@@ -688,7 +688,7 @@ async function upload(file) {
     c.querySelector('i').style.width = (e.loaded / e.total) * 100 + '%';
     c.querySelector('span').textContent = `${fmtSize(e.loaded)} / ${fmtSize(e.total)}`;
   };
-  x.onloadend = () => { c.remove(); pending--; syncEmpty(); if (x.status !== 200) toast(x.status === 413 ? 'ფაილი ძალიან დიდია' : 'ვერ გაიგზავნა'); };
+  x.onloadend = () => { c.remove(); pending--; syncEmpty(); if (x.status !== 200) toast(x.status === 413 ? (x.getResponseHeader('X-Drop-Why') === 'room-full' ? 'ოთახში ფაილების ჯამი 300 MB-ს მიაღწია' : 'ფაილი ძალიან დიდია') : 'ვერ გაიგზავნა'); };
   x.send(body);
 }
 const uploadAll = (files) => [...files].forEach(upload);

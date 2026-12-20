@@ -9,4 +9,6 @@ services:
       - { key: TRUST_PROXY, value: "1" }
       - { key: MAX_MB, value: "200" }
       - { key: MAX_TOTAL_MB, value: "1024" }
+      - { key: MAX_ROOM_MB, value: "300" }
+      - { key: EMPTY_MIN, value: "1440" }
       - { key: MAX_ROOMS, value: "300" }
