@@ -559,7 +559,9 @@ function connect(rm) {
       askOnce(rm);
     } else if (m.t === 'gone') {
       const why = { closed: ['ოთახი დახურულია', 'მფლობელმა ეს ოთახი ყველასთვის დახურა. ახალ ოთახში გადაგიყვანთ.'], ended: ['სესია დასრულდა', 'ამ ოთახში აღარავინ დარჩა და დრო გავიდა, ამიტომ ის წაიშალა. შეიქმნა ახალი ოთახი.'], denied: ['შესვლა არ დაგიდასტურდა', 'ოთახის მფლობელმა შენი შესვლა არ დაადასტურა.'], timeout: ['პასუხი არ მოვიდა', 'მფლობელმა დროულად არ უპასუხა. სცადე ხელახლა.'], noreturn: ['დაბრუნება გამორთულია', 'ოთახის მფლობელმა გამორთო ავტომატური დაბრუნება. შესასვლელად ახალი მოწვევა გჭირდება.'], locked: ['ოთახი ახალ მოწყობილობებს არ იღებს', 'მფლობელმა ახალი მოწყობილობების შემოსვლა გამორთო.'] }[m.why] || ['ოთახი მიუწვდომელია', ''];
-      leaveRoom(rm.code, { wipe: false }); notice(why[0], why[1]);
+      // an "ended" room this device never used (nothing was ever seen in it) is dropped quietly: there is no session to report as over
+      const unused = m.why === 'ended' && !rm.items.length && !localItems.some((i) => i.room === rm.code);
+      leaveRoom(rm.code, { wipe: false }); if (!unused) notice(why[0], why[1]);
     } else if (m.t === 'wait') { notice('ელოდები დადასტურებას', 'ოთახის მფლობელმა უნდა დაადასტუროს შენი შესვლა. ფანჯარა თავისით დაიხურება, როცა შეგიშვებენ.'); $('#ntOk').hidden = true;
     } else if (m.t === 'ask') { rm.asks.push({ id: m.id, name: m.name }); if (rm === S) drawAsks(); tone([440, 660], 0.1);
     } else if (m.t === 'ask-') { rm.asks = rm.asks.filter((a) => a.id !== m.id); if (rm === S) drawAsks();
@@ -960,3 +962,9 @@ function closeWaitNote() { if ($('#noteDlg').open && $('#ntOk').hidden) $('#note
   document.addEventListener('focusin', () => setTimeout(sync, 300));
   sync();
 })();
+
+/* inside the hub (/hub?…): the hub's own bar is hidden on phones, so the way back to the cards lives in this menu */
+if (new URLSearchParams(location.search).has('hub') && parent !== window) {
+  const hb = document.querySelector('#hubBack');
+  hb.hidden = false; hb.onclick = () => parent.postMessage({ drop: 'home' }, location.origin);
+}

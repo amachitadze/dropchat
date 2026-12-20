@@ -686,3 +686,9 @@ addEventListener('hashchange', () => {
   const m = location.hash.match(/^#o=([\w-]+)/);
   if (m) { history.replaceState(null, '', location.pathname + location.search); joinOffer(m[1]); }
 });
+
+/* inside the hub (/hub?…): the hub's own bar is hidden on phones, so the way back to the cards lives in this menu */
+if (new URLSearchParams(location.search).has('hub') && parent !== window) {
+  const hb = document.querySelector('#hubBack');
+  hb.hidden = false; hb.onclick = () => parent.postMessage({ drop: 'home' }, location.origin);
+}

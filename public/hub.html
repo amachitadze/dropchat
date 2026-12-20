@@ -90,6 +90,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 
 .banner .tx b { display: block; margin-bottom: 3px; }
 .banner ol { margin: 8px 0 0; padding-left: 20px; opacity: .9; } .banner ol li { margin: 3px 0; }
+@media (max-width: 760px) { .bar { display: none; } .note { inset: 0; } } /* phones: the chat has its own header; the way back is in its menu */
 .hint { max-width: 1000px; width: 100%; margin: 18px auto 0; border: 1px dashed var(--line); border-radius: var(--r-lg); padding: 16px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .hint .tx { flex: 1; min-width: 220px; font-size: 14px; color: var(--muted); } .hint b { color: var(--text); display: block; font-size: 15px; margin-bottom: 2px; }
 .hint a, .hint .lnk { height: 38px; padding: 0 18px; border-radius: 99px; background: var(--primary); color: var(--on-primary); display: inline-flex; align-items: center; text-decoration: none; font-size: 14px; font-weight: 500; }
@@ -164,7 +165,7 @@ const MODES = {
 const $ = (s) => document.querySelector(s);
 const frame = $('#frame'), note = $('#note'), stage = $('#stage');
 let token = 0, current = null;
-const setNote = (html, on = true) => { note.innerHTML = html; note.classList.toggle('on', on); };
+const setNote = (html, on = true) => { note.innerHTML = html + (on ? '<button class="btn" id="noteBack" type="button" style="background:transparent;color:var(--muted);border:1px solid var(--line)">' + t('nav.home') + '</button>' : ''); note.classList.toggle('on', on); if (on) $('#noteBack').onclick = () => $('#back').click(); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function reach(ms) { // the server answers /healthz; a sleeping free server needs up to a minute
   const c = new AbortController(), tm = setTimeout(() => c.abort(), ms);
@@ -195,12 +196,13 @@ async function open(mode, push = true) {
     }
   }
   setNote('', false);
-  load(m.url);
+  load(m.url + '?hub=1');
 }
 function home() { token++; current = null; load('about:blank'); setNote('', false); stage.classList.remove('on'); $('#home').style.display = ''; }
 document.querySelectorAll('.card').forEach((c) => (c.onclick = () => open(c.dataset.mode)));
 $('#back').onclick = () => (history.state?.m ? history.back() : (home(), history.replaceState(null, '', location.pathname)));
 addEventListener('popstate', (e) => { if (e.state?.m) open(e.state.m, false); else home(); }); // the phone's back button returns to the cards
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.drop === 'home' && stage.classList.contains('on')) $('#back').click(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.classList.contains('on')) $('#back').click(); });
 
 function renderLangs() {
