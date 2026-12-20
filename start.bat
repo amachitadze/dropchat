@@ -9,8 +9,7 @@ rem other devices can only reach this PC if Windows Firewall allows it: ask once
 rem rules: the web port (3000-3010), computer discovery (UDP 41234) and encrypted computer-to-computer transfer (TCP 41235-41244)
 netsh advfirewall firewall show rule name=drop-nearby-tcp >nul 2>nul || powershell -NoProfile -Command "Start-Process cmd -Verb RunAs -WindowStyle Hidden -ArgumentList '/c netsh advfirewall firewall delete rule name=drop & netsh advfirewall firewall add rule name=drop dir=in action=allow protocol=TCP localport=3000-3010 profile=any & netsh advfirewall firewall add rule name=drop-nearby dir=in action=allow protocol=UDP localport=41234 profile=any & netsh advfirewall firewall add rule name=drop-nearby-tcp dir=in action=allow protocol=TCP localport=41235-41244 profile=any'" >nul 2>nul
 set FRESH=
-rem get the newest version first (silently skipped when offline); if it changed, restart this file so the new copy is used
-if "%1"=="" ( powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0update.ps1" & if errorlevel 10 ( start "" /min "%~f0" updated & exit /b ) )
+rem no update check here: the program opens at once, and the open window offers the new version itself (banner with "update" / "later"; see appctl.js)
 if "%1"=="updated" set FRESH=1
 if not defined DROP_PORT set DROP_PORT=3000
 set PORT=%DROP_PORT%

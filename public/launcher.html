@@ -265,11 +265,13 @@ function onNearby(e) {
 let appInfo = null;
 const post = (p) => fetch('/api/app/' + p, { method: 'POST', headers: UI }).then((r) => r.json());
 function notesList(entries) { return '<ul>' + entries.flatMap((e) => e.notes || []).map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul>'; }
+let laterV = '';
 function showUpdate(u) {
+  if (u.v === laterV) return;
   const box = $('#upd');
   box.hidden = false;
   box.innerHTML = '<div class="tx"><b>' + t('upd.title') + ' ' + esc(u.v) + '</b><ul>' + u.entries.flatMap((e) => e.notes || []).map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></div><div class="acts"><button id="updLater" type="button">' + t('upd.later') + '</button><button class="solid" id="updGo" type="button">' + t('upd.go') + '</button></div>';
-  $('#updLater').onclick = () => { box.hidden = true; };
+  $('#updLater').onclick = () => { laterV = u.v; box.hidden = true; };
   $('#updGo').onclick = async () => {
     box.innerHTML = '<div class="tx"><b>' + t('upd.busy') + '</b><br>' + t('upd.busy.text') + '</div>';
     const r = await post('update').catch(() => ({ state: 'restarting' })); // the server may drop the connection while restarting
