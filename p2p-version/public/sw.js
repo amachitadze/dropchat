@@ -1,6 +1,6 @@
 // Network-first: every launch loads the newest code from the host.
 // The cache is only a fallback, so the app still opens with no internet and no host.
-const CACHE = 'drop-shell-v5';
+const CACHE = 'drop-shell-v6';
 const SHELL = ['./', 'index.html', 'settings.html', 'settings.js', 'app.js', 'style.css', 'manifest.webmanifest', 'vendor/qrcode.js', 'vendor/jsqr.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.svg', 'icons/apple-touch-icon.png'];
 

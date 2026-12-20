@@ -459,6 +459,7 @@ function pairBody(withVideo = true) { // the camera <video> is a single node: on
   form.append(inp, go); form.onsubmit = (e) => { e.preventDefault(); if (inp.value.trim()) handleCode(inp.value); };
   const flip = el('button', 'flipbtn' + (showCam ? ' on' : '')); flip.type = 'button'; flip.innerHTML = I.cam; flip.title = showCam ? 'უკან QR-ზე დაბრუნება' : 'კამერით დასკანირება'; flip.setAttribute('aria-label', flip.title);
   flip.onclick = toggleScan; qr.onclick = () => { if (qr.classList.contains('scanable')) toggleScan(); };
+  if (noCam) { flip.hidden = true; qr.classList.remove('scanable'); }
   const card = el('div', 'qrcard'); card.append(qr, flip);
   box.append(card, h, steps, code, form);
   return box;
@@ -473,12 +474,21 @@ $('#qrBtn').onclick = $('#chQr').onclick = $('#addRoomBtn').onclick = () => { cl
 /* ---------------- camera scan (inline, in place of the QR) ---------------- */
 let scanStream = null, scanRaf = 0, scanning = false;
 const camVideo = document.createElement('video'); camVideo.muted = true; camVideo.playsInline = true;
+// why the camera did not open: a PC without a webcam gives no permission prompt at all, which looked like "no access"
+const camMsg = (e) => {
+  const n = e?.name || '';
+  if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'ამ მოწყობილობაზე კამერა ვერ მოიძებნა. ჩასვი კოდი ველში';
+  if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') return 'კამერაზე ნებართვა დაბლოკილია. ჩართე ბრაუზერის (ან პროგრამის) პარამეტრებში, ან ჩასვი კოდი ველში';
+  if (n === 'NotReadableError' || n === 'AbortError') return 'კამერა სხვა პროგრამას უკავია. ჩასვი კოდი ველში';
+  return 'კამერა ვერ გაიხსნა. ჩასვი კოდი ველში';
+};
+const getCam = async () => { try { return await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); } catch (e) { if (e?.name === 'OverconstrainedError') return navigator.mediaDevices.getUserMedia({ video: true, audio: false }); throw e; } };
+let noCam = false; // no camera on this device (typical PC): the camera button is not offered
+navigator.mediaDevices?.enumerateDevices?.().then((d) => { noCam = !d.some((x) => x.kind === 'videoinput'); if (noCam) renderPair(); }).catch(() => {});
 async function toggleScan() {
   if (scanning) return stopScan();
   if (!navigator.mediaDevices?.getUserMedia) return toast(isSecureContext ? 'კამერა მიუწვდომელია · ჩასვი კოდი ველში' : 'კამერას დაცული (https) გვერდი სჭირდება · ჩასვი კოდი ველში');
-  try {
-    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-  } catch { return toast('კამერაზე წვდომა არ არის · ჩასვი კოდი ველში'); }
+  try { scanStream = await getCam(); } catch (e) { return toast(camMsg(e)); }
   camVideo.srcObject = scanStream;
   scanning = true; renderPair(); // the video must sit in the page before it plays (iOS)
   await camVideo.play().catch(() => {});

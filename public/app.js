@@ -860,8 +860,8 @@ async function toggleInlineScan() {
   if (scanning) return stopInlineScan();
   if (!navigator.mediaDevices?.getUserMedia) return toast('კამერა ამ მისამართზე მიუწვდომელია. ჩაწერე კოდი ხელით');
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
-  catch { return toast('კამერაზე წვდომა არ არის. ჩაწერე კოდი ხელით'); }
+  try { stream = await getCam(); }
+  catch (e) { return toast(camMsg(e)); }
   try { await loadJsQR(); } catch { stream.getTracks().forEach((t) => t.stop()); return toast('სკანერი ვერ ჩაიტვირთა'); }
   const box = $('#qrInline'), video = el('video'); video.muted = true; video.playsInline = true; video.srcObject = stream;
   box.replaceChildren(video); box.classList.remove('flip'); void box.offsetWidth; box.classList.add('flip', 'scan');
@@ -883,6 +883,17 @@ async function toggleInlineScan() {
   };
   tick();
 }
+// why the camera did not open: a PC without a webcam gives no permission prompt at all, which looked like "no access"
+const camMsg = (e) => {
+  const n = e?.name || '';
+  if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'ამ მოწყობილობაზე კამერა ვერ მოიძებნა. ჩაწერე კოდი ხელით';
+  if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') return 'კამერაზე ნებართვა დაბლოკილია. ჩართე ბრაუზერის (ან პროგრამის) პარამეტრებში, ან ჩაწერე კოდი ხელით';
+  if (n === 'NotReadableError' || n === 'AbortError') return 'კამერა სხვა პროგრამას უკავია. ჩაწერე კოდი ხელით';
+  return 'კამერა ვერ გაიხსნა. ჩაწერე კოდი ხელით';
+};
+const getCam = async () => { try { return await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); } catch (e) { if (e?.name === 'OverconstrainedError') return navigator.mediaDevices.getUserMedia({ video: true, audio: false }); throw e; } };
+// no camera on this device (typical PC): do not offer scanning at all
+navigator.mediaDevices?.enumerateDevices?.().then((d) => { if (!d.some((x) => x.kind === 'videoinput')) { $('#flipBtn').hidden = true; $('#qrInline').classList.remove('scanable'); $('#qrInline').removeAttribute('role'); $('#qrInline').title = ''; } }).catch(() => {});
 $('#qrInline').onclick = $('#flipBtn').onclick = toggleInlineScan;
 $('#qrInline').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleInlineScan(); } };
 
