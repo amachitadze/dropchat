@@ -42,16 +42,18 @@ function deviceName() {
   return [os, br].filter(Boolean).join(' · ');
 }
 const rand = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
-const SECURE = location.pathname.startsWith('/secure'); // /chat = open chat (no encryption, big files), /secure = end-to-end encrypted chat
+const SECURE = location.pathname.startsWith('/secure');
+const mem = SECURE ? sessionStorage : localStorage; // encrypted chat: room list and keys live only as long as this tab (one-shot), nothing is kept on the device // /chat = open chat (no encryption, big files), /secure = end-to-end encrypted chat
 const RK = SECURE ? 'rooms.s' : 'rooms', CK = SECURE ? 'room.s' : 'room';
 const clean = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
 // Encrypted rooms: the invite is "code.secret". The secret stays on the devices (link fragment), the server only learns the code.
 const parseInvite = (raw) => { const t = String(raw || '').trim(), h = t.includes('#') ? t.slice(t.lastIndexOf('#') + 1) : t, [c, k] = h.split('.'); return { code: clean(c), secret: E.validSecret(k) ? k : '' }; };
-const secretOf = (code) => localStorage.getItem('sk:' + code) || '';
+const secureShape = /^s[a-z0-9]{14}$/;
+const secretOf = (code) => mem.getItem('sk:' + code) || '';
 const hashOf = (code) => code + (secretOf(code) ? '.' + secretOf(code) : '');
-const freshCode = () => { if (!SECURE) return rand(6); const c = 's' + rand(14); localStorage.setItem('sk:' + c, E.newSecret()); return c; };
+const freshCode = () => { if (!SECURE) return rand(6); const c = 's' + rand(14); mem.setItem('sk:' + c, E.newSecret()); return c; };
 const labelOf = (code) => (secretOf(code) ? '🔒 ' + code.slice(1, 7) : code);
-const inMode = (c) => (SECURE ? !!secretOf(c) : !secretOf(c));
+const inMode = (c) => (SECURE ? !!secretOf(c) : !secretOf(c) && !secureShape.test(c));
 if (SECURE) document.title = document.title.replace('drop', 'drop 🔒');
 if (!SECURE && parseInvite(location.hash).secret) location.replace('/secure' + location.hash); // an encrypted invite belongs on the encrypted page
 
@@ -63,15 +65,15 @@ let myName = localStorage.getItem('name') || deviceName();
 // Several independent rooms at once: each has its own code, socket, devices and items. S = the one on screen.
 const rooms = new Map();
 let S;
-const ownKey = (code) => { let k = localStorage.getItem('ok:' + code); if (!k) { k = rand(20); localStorage.setItem('ok:' + code, k); } return k; };
+const ownKey = (code) => { let k = mem.getItem('ok:' + code); if (!k) { k = rand(20); mem.setItem('ok:' + code, k); } return k; };
 const mk0 = (code, back = false) => ({ back, stored: back, settings: { autoReturn: true, allowDelete: false, allowJoin: true, approval: false }, asks: [], owner: false, ownerId: null, code, secret: secretOf(code), ctx: null, ready: null, q: Promise.resolve(), ws: null, me: null, peers: new Map(), items: [], retry: 0, timer: null, unread: 0 });
 const mk = (code, back = false) => { const rm = mk0(code, back); if (rm.secret) rm.ready = E.open(rm.secret).then((c) => (rm.ctx = c)); return rm; };
-const saveRooms = () => localStorage.setItem(RK, JSON.stringify([...rooms.keys()]));
+const saveRooms = () => mem.setItem(RK, JSON.stringify([...rooms.keys()]));
 {
   let codes = [];
-  try { codes = JSON.parse(localStorage.getItem(RK) || (SECURE ? localStorage.getItem('rooms') : null) || '[]').map(clean).filter((c) => c.length >= 4); } catch {}
-  const old0 = clean(localStorage.getItem(CK) || (SECURE ? localStorage.getItem('room') : '')), inv = parseInvite(location.hash);
-  if (SECURE && inv.secret && inv.code.length >= 4) localStorage.setItem('sk:' + inv.code, inv.secret);
+  try { codes = JSON.parse(mem.getItem(RK) || '[]').map(clean).filter((c) => c.length >= 4); } catch {}
+  const old0 = clean(mem.getItem(CK)), inv = parseInvite(location.hash);
+  if (SECURE && inv.secret && inv.code.length >= 4) mem.setItem('sk:' + inv.code, inv.secret);
   codes = codes.filter(inMode);
   const old = inMode(old0) ? old0 : '', hash = inMode(inv.code) ? inv.code : '';
   // Every new session (a freshly opened tab or app window) starts on a brand-new code, so nobody drifts back into an old
@@ -82,7 +84,7 @@ const saveRooms = () => localStorage.setItem(RK, JSON.stringify([...rooms.keys()
   if (!codes.length) codes.push(freshCode());
   codes.forEach((c) => rooms.set(c, mk(c, stored.has(c))));
   S = rooms.get(hash.length >= 4 ? hash : rooms.has(old) ? old : codes[0]);
-  saveRooms(); localStorage.setItem(CK, S.code); history.replaceState(null, '', '#' + hashOf(S.code));
+  saveRooms(); mem.setItem(CK, S.code); history.replaceState(null, '', '#' + hashOf(S.code));
 }
 let pending = 0;
 let tab = 'chat';
@@ -194,13 +196,13 @@ const savedIds = new Set();
 async function loadLocal() {
   try {
     const all = await idb('readonly', (s) => s.getAll()), mine = [];
-    for (const r of all) { if (keep || secretOf(r.room)) mine.push(r); else await idb('readwrite', (s) => s.delete(r.id)); } // encrypted rooms keep their history on this device
+    for (const r of all) { if (keep && !secureShape.test(r.room)) mine.push(r); else await idb('readwrite', (s) => s.delete(r.id)); } // copies of encrypted rooms are always removed
     mine.forEach((r) => savedIds.add(r.id));
     localItems = mine.map((r) => { const it = { ...r, local: true }; delete it.enc; if (r.blob) it.url = URL.createObjectURL(r.blob); delete it.blob; return it; });
   } catch { /* storage unavailable (private mode): behave as session-only */ }
 }
 async function persist(it, code = S.code) {
-  if (!(keep || it.secure) || it.local || savedIds.has(it.id)) return;
+  if (!keep || it.secure || it.local || savedIds.has(it.id)) return; // an encrypted chat is one-shot: nothing of it is saved
   savedIds.add(it.id);
   try {
     const rec = { ...it, room: code }; delete rec.url; delete rec.local; delete rec.enc;
@@ -513,13 +515,13 @@ function renderPeers() {
 function activate(code) {
   const rm = rooms.get(code); if (!rm) return;
   S = rm; rm.unread = 0;
-  localStorage.setItem(CK, code); history.replaceState(null, '', '#' + hashOf(code));
+  mem.setItem(CK, code); history.replaceState(null, '', '#' + hashOf(code));
   stick = true; setItems(S.items.filter((i) => !i.local));
   renderRooms(); renderPeers(); drawQR(); clearUnread(); applySettings();
 }
 function addRoom(code, secret = '') {
   code = clean(code); if (code.length < 4) return toast('კოდი მოკლეა');
-  if (secret) localStorage.setItem('sk:' + code, secret);
+  if (secret) mem.setItem('sk:' + code, secret);
   if (!rooms.has(code)) { const rm = mk(code); rooms.set(code, rm); saveRooms(); connect(rm); }
   activate(code);
 }
@@ -530,7 +532,7 @@ async function leaveRoom(code, { wipe = true, all = false, delMine = false } = {
   if (kill) await new Promise((r) => setTimeout(r, 250)); // let the delete messages leave before the socket closes
   rm.gone = true; clearTimeout(rm.timer); try { rm.ws?.close(); } catch {}
   rooms.delete(code);
-  if (wipe) localStorage.removeItem('sk:' + code);
+  if (wipe) mem.removeItem('sk:' + code);
   const mine = wipe ? localItems.filter((i) => i.room === code) : [];
   if (wipe) localItems = localItems.filter((i) => i.room !== code);
   for (const i of mine) { savedIds.delete(i.id); if (i.url) URL.revokeObjectURL(i.url); await idb('readwrite', (st) => st.delete(i.id)).catch(() => {}); }
@@ -544,7 +546,7 @@ function connect(rm) {
   clearTimeout(rm.timer);
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   const w = (rm.ws = new WebSocket(`${proto}://${location.host}/ws`));
-  w.onopen = () => { rm.retry = 0; rm.failAt = 0; w.send(JSON.stringify({ t: 'join', room: rm.code, did, name: myName, key: ownKey(rm.code), back: rm.secret ? false : rm.back })); };
+  w.onopen = () => { rm.retry = 0; rm.failAt = 0; w.send(JSON.stringify({ t: 'join', room: rm.code, did, name: myName, key: ownKey(rm.code), back: rm.back })); };
   const handle = async (m) => {
     const live = rm === S;
     if (m.t === 'hello') {

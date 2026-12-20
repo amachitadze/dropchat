@@ -69,7 +69,7 @@ The installed program (it also offers the choice between the open and the encryp
 `/hub` is one window with three cards (open chat, encrypted chat, same-network). Install it from the browser menu (Android: "Install app", iPhone: Share, Add to Home Screen). The encrypted nearby-computers mode needs the desktop program and is only mentioned there.
 
 ## End-to-end encrypted rooms
-`/chat` is the open chat (no encryption, files up to 200 MB, wiped 10 minutes after the last device leaves). `/secure` is the encrypted chat (files up to 50 MB). New rooms in `/secure` are encrypted in the browser (AES-256-GCM). The invite is `/chat#code.secret`: the secret sits after `#`, so it is never sent to the server, and the QR code is drawn in the browser. The server relays and briefly stores only ciphertext (file names, types and sizes are sealed too). Each device keeps the chat history locally and can re-open the same room next day with the same code and secret. Limits: no delivery to offline devices, history lives only on the devices, and the server still sees metadata (room code, IP, sizes, timing). Short legacy codes still work and are unencrypted.
+`/chat` is the open chat (no encryption, files up to 200 MB, kept 3 days after the last activity so you can come back). `/secure` is the encrypted chat (files up to 50 MB). New rooms in `/secure` are encrypted in the browser (AES-256-GCM). The invite is `/chat#code.secret`: the secret sits after `#`, so it is never sent to the server, and the QR code is drawn in the browser. The server relays and briefly stores only ciphertext (file names, types and sizes are sealed too). The encrypted chat is deliberately one-shot: nothing is kept on the server (the room is forgotten 10 minutes after the last device leaves) or on the devices (the key lives in the tab only). The open chat is the one you can return to: its rooms (with files) are kept for 3 days after the last activity (`EMPTY_MIN`) unless the owner deletes or closes them; a server restart wipes them. The server still sees metadata of encrypted rooms (room code, IP, sizes, timing). Short legacy codes still work and are unencrypted.
 
 ## Configuration (environment variables)
 
@@ -78,7 +78,7 @@ The installed program (it also offers the choice between the open and the encryp
 | `PORT` | 3000 | listening port |
 | `MAX_MB` | 2048 | largest single file |
 | `TTL_MIN` | 0 | expire items after N minutes (0 = keep for the session) |
-| `EMPTY_MIN` | 10 | wipe a room N minutes after the last device leaves |
+| `EMPTY_MIN` | 10 (4320 in Docker) | keep an open-chat room N minutes after the last device leaves (encrypted rooms are always 10) |
 
 ## Security notes
 

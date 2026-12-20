@@ -22,6 +22,7 @@ const MAX_FILE = (Number(process.env.MAX_MB) || 2048) * 1024 * 1024;
 const TTL = (Number(process.env.TTL_MIN) || 0) * 60 * 1000; // 0 = keep for the whole session
 const EMPTY_TTL = (Number(process.env.EMPTY_MIN) || 10) * 60 * 1000; // session ends when nobody has been in the room this long
 const MAX_TEXTS = 300;
+const SECURE_EMPTY = 10 * 60 * 1000; // an encrypted room is one-shot: gone 10 minutes after the last device leaves
 const SECURE_RE = /^s[a-z0-9]{14}$/; // codes of end-to-end encrypted rooms (/secure)
 const MAX_SECURE = 51 * 1024 * 1024; // 50 MB of file + a little room for the encryption overhead
 // Limits that matter when the server is reachable from the internet (all overridable):
@@ -107,8 +108,8 @@ setInterval(() => {
   for (const [code, r] of rooms) {
     if (TTL) for (const it of [...r.items]) if (now - it.at > TTL) dropItem(r, it.id);
     // the session is over once the room has stood empty for a while: wipe its files too
-    for (const [c, at] of closedRooms) if (now - at > 864e5) closedRooms.delete(c);
-    if (!r.peers.size && now - r.emptyAt > EMPTY_TTL) { for (const it of [...r.items]) dropItem(r, it.id); rooms.delete(code); }
+    for (const [c, at] of closedRooms) if (now - at > Math.max(864e5, EMPTY_TTL)) closedRooms.delete(c);
+    if (!r.peers.size && now - r.emptyAt > (SECURE_RE.test(code) ? SECURE_EMPTY : EMPTY_TTL)) { for (const it of [...r.items]) dropItem(r, it.id); rooms.delete(code); }
   }
 }, 30_000).unref();
 
