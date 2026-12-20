@@ -50,13 +50,13 @@ It is built from `p2p-version/` by `.github/workflows/pages.yml`. To publish you
 
 ## Run it online (own domain)
 
-Live setup: landing page on Vercel (`drop.avma.ge`, never sleeps, sends a wake-up ping), chat and serverless version on Render (`app.drop.avma.ge/chat` open chat, `/secure` encrypted chat, `/chatweb/` serverless, `/hub` all of them in one installable window). Full guide in Georgian: [GUIDE.md](GUIDE.md).
+Live setup: landing page on Vercel (`drop.avma.ge`, never sleeps, sends a wake-up ping), chat and serverless version on Render (`app.drop.avma.ge/chat` online chat, `/secure` encrypted online chat, `/chatweb/` chat on one Wi-Fi, `/hub` all of them in one installable window). Full guide in Georgian: [GUIDE.md](GUIDE.md).
 
 The same server can run on a host or VPS so people just open a link (HTTPS, installable, works across networks). Docker, Render blueprint and Caddy files are included; see [HOSTING.md](HOSTING.md) (Georgian). Public hosting adds limits: `MAX_TOTAL_MB`, `MAX_ROOMS`, `JOINS_PER_MIN`, `TRUST_PROXY`.
 
 ## Desktop app: three modes
 
-The installed program (it also offers the choice between the open and the encrypted online chat) opens as its own window with three cards: **Open chat** (online rooms, needs internet), **Same network only** (browser-to-browser, phones too) and **Encrypted on the local network** (finds other computers running drop, TLS with pinned certificates, files up to 2 GB, nothing leaves the network). Details and security notes: [GUIDE.md](GUIDE.md).
+The installed program (its first card offers the choice between the online chat and the encrypted online chat) opens as its own window with three cards: **Online chat** (online rooms, needs internet), **Chat on one Wi-Fi** (browser-to-browser, phones too) and **Encrypted chat between computers** (finds other computers running drop, TLS with pinned certificates, files up to 2 GB, nothing leaves the network). Details and security notes: [GUIDE.md](GUIDE.md).
 
 ## Features
 
@@ -66,10 +66,10 @@ The installed program (it also offers the choice between the open and the encryp
 - A settings page explains privacy and security.
 
 ## Phone app (PWA)
-`/hub` is one window with three cards (open chat, encrypted chat, same-network). Install it from the browser menu (Android: "Install app", iPhone: Share, Add to Home Screen). The encrypted nearby-computers mode needs the desktop program and is only mentioned there.
+`/hub` is one window with three cards (online chat, encrypted online chat, chat on one Wi-Fi). Install it from the browser menu (Android: "Install app", iPhone: Share, Add to Home Screen). The encrypted nearby-computers mode needs the desktop program and is only mentioned there.
 
 ## End-to-end encrypted rooms
-`/chat` is the open chat (no encryption, files up to 200 MB (300 MB per room in total), kept 24 hours after the last device leaves so you can come back). `/secure` is the encrypted chat (files up to 50 MB). New rooms in `/secure` are encrypted in the browser (AES-256-GCM). The invite is `/chat#code.secret`: the secret sits after `#`, so it is never sent to the server, and the QR code is drawn in the browser. The server relays and briefly stores only ciphertext (file names, types and sizes are sealed too). The encrypted chat is deliberately one-shot: nothing is kept on the server (the room is forgotten 10 minutes after the last device leaves) or on the devices (the key lives in the tab only). The open chat is the one you can return to: its rooms (with files) are kept for 24 hours after the last device leaves (`EMPTY_MIN`) unless the owner deletes or closes them; a server restart wipes them. The server still sees metadata of encrypted rooms (room code, IP, sizes, timing). Short legacy codes still work and are unencrypted.
+`/chat` is the online chat (no encryption, files up to 200 MB (300 MB per room in total), kept 24 hours after the last device leaves so you can come back). `/secure` is the encrypted online chat (files up to 50 MB). New rooms in `/secure` are encrypted in the browser (AES-256-GCM). The invite is `/secure#code.secret`: the secret sits after `#`, so it is never sent to the server, and the QR code is drawn in the browser. The server relays and briefly stores only ciphertext (file names, types and sizes are sealed too). The encrypted chat is deliberately one-shot: nothing is kept on the server (the room is forgotten 10 minutes after the last device leaves) or on the devices (the key lives in the tab only). The open chat is the one you can return to: its rooms (with files) are kept for 24 hours after the last device leaves (`EMPTY_MIN`) unless the owner deletes or closes them; a server restart wipes them. The server still sees metadata of encrypted rooms (room code, IP, sizes, timing). Short legacy codes still work and are unencrypted.
 
 ## Configuration (environment variables)
 
