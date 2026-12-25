@@ -49,7 +49,32 @@ input[type=text] { width: 100%; height: 44px; padding: 0 14px; border-radius: 12
 .code { font: 600 22px ui-monospace, Consolas, monospace; text-align: center; letter-spacing: .04em; user-select: all; }
 label.sw { display: flex; gap: 12px; align-items: flex-start; } label.sw input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
 .me { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
-.actions { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.actions { margin-top: auto; display: flex; gap: 10px; position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); }
+.actions .big { flex: 1; min-width: 0; padding: 0 10px; font-size: 15px; }
+.group.talk { border-color: var(--ok); box-shadow: 0 0 0 3px rgba(47,179,68,.25); } .group.talk .muted { color: var(--ok); font-weight: 600; }
+.people .talk { background: var(--ok); color: #fff; animation: glow 1.1s ease-in-out infinite; }
+.people .talk.mine { background: var(--danger); border-color: var(--danger); animation-name: glowMe; }
+.status.live { color: var(--ok); font-size: 22px; } .status.me { color: var(--danger); }
+.ptt.listen { animation: glow 1.1s ease-in-out infinite; }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 2px rgba(47,179,68,.35); } 50% { box-shadow: 0 0 0 10px rgba(47,179,68,.12), 0 0 24px rgba(47,179,68,.7); } }
+@keyframes glowMe { 0%, 100% { box-shadow: 0 0 0 2px rgba(214,50,43,.35); } 50% { box-shadow: 0 0 0 10px rgba(214,50,43,.12), 0 0 24px rgba(214,50,43,.6); } }
+.signal { position: fixed; left: 12px; right: 12px; top: calc(8px + env(safe-area-inset-top)); z-index: 25; min-height: 48px; border-radius: 16px; background: var(--ok); color: #fff; font-weight: 600; max-width: 520px; margin: 0 auto; padding: 8px 16px; }
+.wide, .pick { display: none; }
+/* computer: groups on the left, the open group on the right */
+@media (min-width: 820px) {
+  body { display: grid; grid-template-columns: 320px minmax(0, 1fr); height: 100vh; overflow: hidden; }
+  #list, #list[hidden] { display: flex !important; grid-column: 1; grid-row: 1; width: 100%; max-width: none; height: 100vh; min-height: 0; margin: 0; overflow: auto; border-right: 1px solid var(--line); }
+  #room { grid-column: 2; grid-row: 1; width: 100%; max-width: 680px; height: 100vh; min-height: 0; margin: 0 auto; overflow: auto; }
+  .pick { display: flex; grid-column: 2; grid-row: 1; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  body.in .pick { display: none; }
+  .group.sel { border-color: var(--primary); }
+  .actions .big { min-height: 44px; font-size: 14px; }
+  #back, #darkBtn, #home { display: none !important; }
+  .stage { min-height: 0; flex: none; padding: 16px 0; }
+  .ptt { width: 220px; }
+  .wide { display: block; }
+  .signal { left: auto; right: 20px; }
+}
 .big { min-height: 52px; font-size: 16px; width: 100%; }
 .empty { text-align: center; margin: auto 0 0; }
 dialog { border: 1px solid var(--line); border-radius: 22px; padding: 0; width: min(420px, calc(100vw - 32px)); max-height: calc(100% - 32px); background: var(--surface); color: var(--text); margin: auto; }
@@ -72,8 +97,8 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <div id="groups" style="display:flex;flex-direction:column;gap:8px"></div>
   <p class="muted empty" id="empty">ჯგუფი ჯერ არ გაქვს.<br>შექმენი ახალი ან შედი არსებულში.</p>
   <div class="actions">
-    <button class="pill big solid" id="openNew" type="button">ახალი ჯგუფი</button>
     <button class="pill big" id="openJoin" type="button">ჯგუფში შესვლა</button>
+    <button class="pill big solid" id="openNew" type="button">ახალი ჯგუფი</button>
   </div>
 </main>
 
@@ -107,6 +132,8 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   </form>
 </dialog>
 
+<div class="pick muted">აირჩიე ჯგუფი მარცხნივ, ან შექმენი ახალი.</div>
+
 <main class="view" id="room" hidden>
   <div class="head">
     <button class="pill" id="back" type="button">‹ ჯგუფები</button>
@@ -120,8 +147,9 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
     <div class="status" id="status" aria-live="polite"></div>
     <button class="ptt" id="ptt" type="button" aria-label="დააჭირე და ილაპარაკე"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button class="pill" id="darkBtn" type="button">შავი ეკრანი</button>
+    <p class="muted wide">ღილაკი დაჭერილი გეჭიროს მაუსით ან Space-ით.</p>
   </div>
-  <p class="muted" style="text-align:center">ხმა ისმის, სანამ ეს გვერდი ღიაა და ეკრანი ანთია. ჩაკეტილ ტელეფონზე ვებ ვერსია ვერ მუშაობს.</p>
+  <p class="muted" style="text-align:center">ყველა ჯგუფი ისმის, სანამ drop გახსნილია. სრულად დახურულ აპში ან ჩაკეტილ ტელეფონზე ვებ ვერსია ხმას ვერ გადმოსცემს.</p>
 
   <div class="box" id="inviteBox" hidden>
     <h2>მოიწვიე ჯგუფში</h2>
@@ -148,6 +176,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <div id="darkSlot"></div>
   <button class="pill" id="darkOff" type="button" style="background:#0d0d0e;border-color:#1c1c1f">ეკრანის დაბრუნება</button>
 </div>
+<button class="signal" id="signal" type="button" hidden></button>
 <div class="toast" id="toast" hidden></div>
 <script src="/vendor/qrcode.js"></script>
 <script type="module" src="/radio-app.js?v=__VERSION__"></script>

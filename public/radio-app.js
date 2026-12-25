@@ -52,7 +52,7 @@ function beep(freq, ms = 90) {
   o.start(); o.stop(ac.currentTime + ms / 1000);
 }
 function play(pcm) {
-  if (!ac) return;
+  if (!ac || ac.state !== 'running') return;
   const buf = ac.createBuffer(1, pcm.length, RATE);
   buf.copyToChannel(pcm, 0);
   const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
@@ -78,29 +78,47 @@ function closeMic() {
   mic = null;
 }
 
-/* ---------- connection to one group ---------- */
-let cur = null; // { entry, key, id, ws, online, peers, talker, owner, asks, retry }
+/* ---------- connections: every saved group stays connected; `cur` is the one on screen ---------- */
+const MAX_LISTEN = 8;
+const conns = new Map(); // code -> { entry, key, id, ws, online, wait, peers, talker, owner, asks, retry }
+let cur = null, audible = null; // audible: the group whose voice is playing now (one at a time)
 let pressed = false, floor = false, asking = false;
 let sendChain = Promise.resolve(), recvChain = Promise.resolve();
 
-const tx = (m) => cur?.ws?.readyState === 1 && cur.ws.send(JSON.stringify(m));
+const embedded = parent !== window;
+let shown = !embedded; // inside the hub the page also lives hidden, listening while another screen is used
+const looking = () => shown && document.visibilityState === 'visible';
+const tx = (m, c = cur) => c?.ws?.readyState === 1 && c.ws.send(JSON.stringify(m));
+const nameOf = (c, id) => c.peers.find((p) => p.id === id)?.name || '';
 
-function connect() {
-  const c = cur;
-  if (!c) return;
-  clearTimeout(c.retry);
+function ensureConn(entry) {
+  let c = conns.get(entry.code);
+  if (c) return c;
+  c = { entry, online: false, wait: false, peers: [], talker: '', owner: !!entry.ownerKey, asks: [], paused: false };
+  conns.set(entry.code, c);
+  derive(entry.code).then((k) => { if (conns.get(entry.code) === c) { c.id = k.id; c.key = k.key; connect(c); } });
+  return c;
+}
+function dropConn(c) {
+  conns.delete(c.entry.code); clearTimeout(c.retry); c.ws?.close(); c.ws = null;
+  if (audible === c) { audible = null; signal(null); }
+}
+function connect(c) {
+  if (!c.id || conns.get(c.entry.code) !== c) return;
+  clearTimeout(c.retry); c.paused = false;
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/radio-ws');
   ws.binaryType = 'arraybuffer';
-  c.ws = ws; c.seen = Date.now();
-  ws.onopen = () => tx({ t: 'join', group: c.id, did, name: myName(), ownerKey: c.entry.ownerKey, create: !!c.entry.ownerKey, state: c.entry.state });
+  c.ws = ws; c.seen = Date.now(); c.pinged = 0;
+  ws.onopen = () => tx({ t: 'join', group: c.id, did, name: myName(), ownerKey: c.entry.ownerKey, create: !!c.entry.ownerKey, state: c.entry.state }, c);
   ws.onmessage = (e) => {
-    if (cur !== c || c.ws !== ws) return;
+    if (c.ws !== ws) return;
     c.seen = Date.now();
     if (typeof e.data !== 'string') {
       recvChain = recvChain.then(async () => {
+        if (audible !== c || floor || pressed) return;
         const u = new Uint8Array(e.data);
         const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, c.key, u.subarray(12));
-        if (cur === c) play(decode(new Uint8Array(plain)));
+        play(decode(new Uint8Array(plain)));
       }).catch(() => {}); // a frame that does not open (someone without the code) is ignored
       return;
     }
@@ -111,33 +129,60 @@ function connect() {
       c.peers = m.peers; c.owner = m.owner;
       if (!c.entry.state || m.state.rev >= c.entry.state.rev) { c.entry.state = m.state; store(); }
     }
-    else if (m.t === 'talking') { c.talker = m.id; playAt = 0; beep(660); navigator.vibrate?.(60); }
+    else if (m.t === 'talking') { c.talker = m.id; incoming(c); }
     else if (m.t === 'free') {
-      if (m.id === did && floor) { floor = false; pressed = false; stopSending(); toast('გადაცემა დასრულდა (ერთ ჯერზე 1 წუთამდე)'); }
-      else if (c.talker && m.id !== did) beep(440);
+      if (m.id === did && floor && cur === c) { floor = false; pressed = false; stopSending(); toast('გადაცემა დასრულდა (ერთ ჯერზე 1 წუთამდე)'); }
       c.talker = '';
+      if (audible === c) { audible = null; beep(440); signal(null); }
     }
     else if (m.t === 'floor') {
       asking = false;
-      if (!pressed) tx({ t: 'end' }); else { floor = true; c.talker = did; beep(880); startSending(); }
+      if (!pressed || cur !== c) tx({ t: 'end' }, c); else { floor = true; c.talker = did; beep(880); startSending(); }
     }
     else if (m.t === 'busy') { asking = false; pressed = false; beep(220, 180); toast('სხვა ლაპარაკობს, დაელოდე'); }
-    else if (m.t === 'ask') { if (!c.asks.some((a) => a.id === m.id)) c.asks.push(m); beep(990); }
+    else if (m.t === 'ask') { if (!c.asks.some((a) => a.id === m.id)) c.asks.push(m); beep(990); if (cur !== c) toast(c.entry.name + ': ' + m.name + ' ითხოვს შემოსვლას'); }
     else if (m.t === 'ask-') c.asks = c.asks.filter((a) => a.id !== m.id);
-    else if (m.t === 'gone') return gone(m.why);
+    else if (m.t === 'gone') return gone(c, m.why);
     paint();
   };
   ws.onclose = () => {
-    if (cur !== c || c.ws !== ws) return;
-    c.online = false; c.talker = ''; floor = false; pressed = false; asking = false; stopSending(); paint();
-    c.retry = setTimeout(connect, 2000);
+    if (c.ws !== ws || conns.get(c.entry.code) !== c) return;
+    c.online = false; c.talker = '';
+    if (audible === c) { audible = null; signal(null); }
+    if (cur === c) { floor = false; pressed = false; asking = false; stopSending(); }
+    paint();
+    if (!c.paused) c.retry = setTimeout(() => connect(c), 2000);
   };
 }
-function gone(why) {
-  const entry = cur.entry;
-  const text = { locked: 'ჯგუფში ახალი წევრები დაბლოკილია', banned: 'ადმინმა ჯგუფიდან ამოგიღო', denied: 'ადმინმა არ დაგამატა', deleted: 'ჯგუფი წაიშალა', full: 'ჯგუფი სავსეა (10 მოწყობილობა)', twice: 'ჯგუფი სხვა ფანჯარაში გაიხსნა' }[why] || 'კავშირი დასრულდა';
+function incoming(c) {
+  if (!audible || !audible.talker) audible = c;
+  if (audible !== c || floor) return;
+  playAt = 0; beep(660); navigator.vibrate?.(60);
+  signal(c);
+}
+/* "someone is speaking" when the group is not what the user is looking at: a strip here, in the hub, or a notification */
+let note = null, noteT;
+function signal(c) {
+  const msg = c && { drop: 'radio', code: c.entry.code, group: c.entry.name, who: nameOf(c, c.talker), muted: !ac || ac.state !== 'running' };
+  if (embedded) parent.postMessage(msg || { drop: 'radio', quiet: true }, '*'); // only our own hub / program can frame this page
+  clearTimeout(noteT);
+  if (!c) { noteT = setTimeout(() => { $('#signal').hidden = true; note?.close(); note = null; }, 2500); return; }
+  const elsewhere = shown && cur !== c;
+  $('#signal').hidden = !elsewhere;
+  if (elsewhere) { $('#signal').textContent = '🔊 ' + msg.group + ': ლაპარაკობს ' + msg.who; $('#signal').onclick = () => { $('#signal').hidden = true; openRoom(c.entry); }; }
+  if (!looking() && window.Notification?.permission === 'granted') {
+    const title = 'ჯგუფი „' + msg.group + '“: ხმოვანი შეტყობინება', opt = { body: 'ლაპარაკობს ' + msg.who, tag: 'drop-radio', renotify: true, icon: '/icons/icon-192.png', data: { url: '/radio' } };
+    navigator.serviceWorker?.ready.then((reg) => reg.showNotification(title, opt)).catch(() => {});
+  }
+}
+const askNotify = () => { try { if (window.Notification?.permission === 'default') Notification.requestPermission(); } catch {} };
+function gone(c, why) {
+  const entry = c.entry;
+  if (why === 'twice') { c.paused = true; c.online = false; return paint(); } // open in another window: that one listens
+  const text = { locked: 'ჯგუფში ახალი წევრები დაბლოკილია', banned: 'ადმინმა ჯგუფიდან ამოგიღო', denied: 'ადმინმა არ დაგამატა', deleted: 'ჯგუფი წაიშალა', full: 'ჯგუფი სავსეა (10 მოწყობილობა)' }[why] || 'კავშირი დასრულდა';
   if (why === 'deleted' || why === 'banned') { groups = groups.filter((g) => g !== entry); store(); }
-  leaveRoom(); toast(text);
+  if (cur === c) leaveRoom();
+  dropConn(c); paintList(); toast(entry.name + ': ' + text);
 }
 
 /* ---------- talking ---------- */
@@ -149,7 +194,7 @@ function startSending() {
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, c.key, packed));
       const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
-      if (cur === c && c.ws.readyState === 1) c.ws.send(out);
+      if (cur === c && c.ws?.readyState === 1) c.ws.send(out);
     }).catch(() => {});
   });
   const from = ac.currentTime + 0.1; // leave the "you're on" beep out of the recording
@@ -163,7 +208,7 @@ async function press() {
   if (pressed || !cur?.online) return;
   audio();
   if (cur.talker && cur.talker !== did) { beep(220, 180); return toast('სხვა ლაპარაკობს, დაელოდე'); }
-  pressed = true; paint();
+  pressed = true; audible = null; signal(null); paint();
   try { await openMic(); }
   catch (e) {
     pressed = false; paint();
@@ -177,7 +222,7 @@ function release() {
   if (floor) {
     floor = false; const c = cur; stopSending();
     c.talker = '';
-    sendChain = sendChain.then(() => { if (cur === c) tx({ t: 'end' }); }); // after the last frames have left
+    sendChain = sendChain.then(() => { tx({ t: 'end' }, c); }); // after the last frames have left
   }
   paint();
 }
@@ -186,25 +231,28 @@ function release() {
 let wake = null;
 async function keepAwake(on) {
   try {
-    if (on && document.visibilityState === 'visible') wake = await navigator.wakeLock?.request('screen');
+    if (on && looking()) wake = await navigator.wakeLock?.request('screen');
     else { await wake?.release(); wake = null; }
   } catch {}
 }
 
-async function enterRoom(entry) {
+function openRoom(entry) {
   audio(); // inside the tap that opened the group, so incoming voice can play
-  const { id, key } = await derive(entry.code);
-  cur = { entry, id, key, online: false, peers: [], talker: '', owner: !!entry.ownerKey, asks: [] };
+  if (cur && cur.entry !== entry) release();
+  const c = ensureConn(entry);
+  cur = c;
+  if (c.paused) connect(c);
+  document.body.classList.add('in');
   $('#list').hidden = true; $('#room').hidden = false;
-  $('#inviteBox').hidden = true; $('#settings').hidden = true;
+  $('#inviteBox').hidden = true; $('#settings').hidden = true; $('#signal').hidden = true;
   $('#title').textContent = entry.name;
-  keepAwake(true); connect(); paint();
+  keepAwake(true); paint();
 }
+const enterRoom = async (entry) => openRoom(entry);
 function leaveRoom() {
-  const c = cur;
   release(); cur = null;
-  if (c) { clearTimeout(c.retry); c.ws?.close(); }
   closeMic(); keepAwake(false); setDark(false);
+  document.body.classList.remove('in');
   $('#room').hidden = true; $('#list').hidden = false;
   paintList();
 }
@@ -213,18 +261,22 @@ function paintList() {
   const box = $('#groups'); box.replaceChildren();
   $('#empty').hidden = !!groups.length;
   for (const g of groups) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'group';
+    const c = conns.get(g.code), talking = c?.talker && c.talker !== did;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'group' + (talking ? ' talk' : '') + (cur?.entry === g ? ' sel' : '');
     const n = document.createElement('b'); n.textContent = g.name;
-    const s = document.createElement('span'); s.className = 'muted'; s.textContent = g.ownerKey ? 'ადმინი ›' : '›';
-    b.append(n, s); b.onclick = () => enterRoom(g); box.append(b);
+    const s = document.createElement('span'); s.className = 'muted';
+    s.textContent = talking ? '🔊 ' + nameOf(c, c.talker) : c?.online ? Math.max(0, c.peers.length - 1) + ' ხაზზეა' : g.ownerKey ? 'ადმინი' : '';
+    b.append(n, s); b.onclick = () => openRoom(g); box.append(b);
   }
 }
 function paint() {
+  paintList();
   const c = cur; if (!c) return;
   const talker = c.peers.find((p) => p.id === c.talker);
   const listening = !!c.talker && c.talker !== did;
-  const text = c.wait ? 'ელოდება ადმინის დადასტურებას…' : !c.online ? 'უკავშირდება…' : floor ? 'ლაპარაკობ' : listening ? 'ლაპარაკობს ' + (talker?.name || '') : c.peers.length < 2 ? 'ჯგუფში ჯერ მარტო ხარ' : 'დააჭირე და ილაპარაკე';
+  const text = c.wait ? 'ელოდება ადმინის დადასტურებას…' : !c.online ? 'უკავშირდება…' : floor ? 'ლაპარაკობ' : listening ? '🔊 ლაპარაკობს ' + (talker?.name || '') : c.peers.length < 2 ? 'ჯგუფში ჯერ მარტო ხარ' : 'დააჭირე და ილაპარაკე';
   $('#status').textContent = text; $('#darkStatus').textContent = text;
+  $('#status').className = 'status' + (floor ? ' me' : listening ? ' live' : '');
   $('#ptt').className = 'ptt' + (floor || pressed ? ' on' : listening ? ' listen' : !c.online ? ' off' : '');
 
   const people = $('#people'); people.replaceChildren();
@@ -232,7 +284,7 @@ function paint() {
     const kickable = c.owner && p.id !== did;
     const x = document.createElement(kickable ? 'button' : 'span');
     x.textContent = p.name + (p.id === did ? ' (შენ)' : '') + (p.owner ? ' ★' : '');
-    if (p.id === c.talker) x.className = 'talk';
+    if (p.id === c.talker) x.className = p.id === did ? 'talk mine' : 'talk';
     if (kickable) { x.type = 'button'; x.title = 'ჯგუფიდან ამოღება'; x.onclick = () => { if (confirm(p.name + ' ამოვიღოთ ჯგუფიდან?')) tx({ t: 'kick', id: p.id }); }; }
     people.append(x);
   }
@@ -283,7 +335,7 @@ function addGroup(code, name, owner) {
 /* ----- name, new group, joining (by QR or by code) ----- */
 const savedName = () => (localStorage.getItem('radioName') || localStorage.getItem('name') || '').trim();
 const paintMe = () => { $('#meBtn').textContent = '👤 ' + myName(); };
-const setName = (v) => { if (v.trim()) localStorage.setItem('radioName', v.trim()); else localStorage.removeItem('radioName'); $('#myName').value = savedName(); paintMe(); };
+const setName = (v) => { if (v.trim()) localStorage.setItem('radioName', v.trim()); else localStorage.removeItem('radioName'); $('#myName').value = savedName(); paintMe(); for (const c of conns.values()) tx({ t: 'name', name: myName() }, c); };
 function openDlg(id) {
   const d = $(id), who = d.querySelector('.who');
   if (who) { who.value = ''; who.hidden = !!savedName(); } // the name is asked here only until there is one
@@ -300,10 +352,10 @@ $('#openNew').onclick = () => { $('#newName').value = ''; openDlg('#newDlg'); };
 $('#newForm').onsubmit = (e) => {
   e.preventDefault(); takeName($('#newDlg')); $('#newDlg').close();
   const code = rnd(12).map((b) => ALPHA[b % ALPHA.length]).join('');
-  enterRoom(addGroup(code, $('#newName').value.trim(), true)).then(showInvite);
+  askNotify(); enterRoom(addGroup(code, $('#newName').value.trim(), true)).then(showInvite);
 };
 function joinWith(inv) {
-  takeName($('#joinDlg')); $('#joinDlg').close();
+  takeName($('#joinDlg')); $('#joinDlg').close(); askNotify();
   enterRoom(addGroup(inv.code, inv.name));
 }
 $('#openJoin').onclick = () => { $('#joinCode').value = ''; openDlg('#joinDlg'); };
@@ -365,7 +417,7 @@ $('#copyLink').onclick = () => navigator.clipboard.writeText(inviteLink()).then(
 $('#share').onclick = () => navigator.share({ title: 'რაცია: ' + cur.entry.name, url: inviteLink() }).catch(() => {});
 $('#locked').onchange = (e) => tx({ t: 'set', locked: e.target.checked });
 $('#approval').onchange = (e) => tx({ t: 'set', approval: e.target.checked });
-const forget = (message) => { const entry = cur.entry; tx({ t: message }); groups = groups.filter((g) => g !== entry); store(); leaveRoom(); };
+const forget = (message) => { const c = cur; tx({ t: message }, c); groups = groups.filter((g) => g !== c.entry); store(); leaveRoom(); dropConn(c); paintList(); };
 $('#leave').onclick = () => { if (confirm('გახვიდე ჯგუფიდან? ჯგუფი ამ მოწყობილობიდან წაიშლება.')) forget('leave'); };
 $('#del').onclick = () => {
   if (!cur.online) return toast('ჯერ კავშირს დაელოდე');
@@ -378,30 +430,55 @@ const ptt = $('#ptt');
 ptt.addEventListener('pointerdown', (e) => { if (e.button > 0) return; e.preventDefault(); try { ptt.setPointerCapture(e.pointerId); } catch {} press(); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) ptt.addEventListener(ev, release);
 ptt.addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('keydown', (e) => { if (e.code === 'Space' && cur && !/INPUT/.test(e.target.tagName)) { e.preventDefault(); if (!e.repeat) press(); } });
+addEventListener('keydown', (e) => { if (e.code === 'Space' && cur && !document.querySelector('dialog[open]') && !/INPUT/.test(e.target.tagName)) { e.preventDefault(); if (!e.repeat) press(); } });
 addEventListener('keyup', (e) => { if (e.code === 'Space' && cur && !/INPUT/.test(e.target.tagName)) { e.preventDefault(); release(); } });
 addEventListener('blur', release);
-addEventListener('pointerdown', () => { if (ac) audio(); });
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return release();
-  if (!cur) return;
-  audio(); keepAwake(true);
-  if (!cur.ws || cur.ws.readyState > 1) connect();
+addEventListener('pointerdown', () => { audio(); }); // any tap lets voice from all groups play
+function wakeUp() { // back on screen: reconnect whatever dropped
+  if (!looking()) return;
+  if (ac) audio();
+  note?.close();
+  if (cur) keepAwake(true);
+  for (const c of conns.values()) if (c.id && (!c.ws || c.ws.readyState > 1)) connect(c);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') release(); else wakeUp(); });
+addEventListener('message', (e) => { // the hub / program says whether this page is on screen
+  if (e.source !== parent || !embedded || !e.data) return;
+  if (e.data.drop === 'tap') return void audio(); // the user touched the page around us: voice may play
+  if (e.data.drop !== 'view') return;
+  shown = !!e.data.on;
+  if (!shown) { release(); stopScan(); keepAwake(false); for (const d of document.querySelectorAll('dialog[open]')) d.close(); return; }
+  wakeUp();
+  if (e.data.code) { const g = groups.find((x) => x.code === e.data.code); if (g) openRoom(g); }
 });
-setInterval(() => { // a silently dead connection (changed network) is noticed and replaced
-  if (!cur?.ws || cur.ws.readyState !== 1) return;
-  if (Date.now() - cur.seen > 35_000) cur.ws.close(); else tx({ t: 'ping' });
+setInterval(() => { // a silently dead connection (changed network) is noticed: the last ping got no answer
+  for (const c of conns.values()) {
+    if (c.ws?.readyState !== 1) continue;
+    if (c.pinged && c.seen < c.pinged) { c.ws.close(); continue; }
+    c.pinged = Date.now(); tx({ t: 'ping' }, c);
+  }
 }, 15_000);
+// another window of this device added or removed a group
+addEventListener('storage', (e) => {
+  if (e.key !== 'radioGroups') return;
+  const next = load();
+  for (const c of [...conns.values()]) { const g = next.find((x) => x.code === c.entry.code); if (g) c.entry = g; else { if (cur === c) leaveRoom(); dropConn(c); } }
+  groups = next.map((g) => conns.get(g.code)?.entry || g);
+  groups.slice(0, MAX_LISTEN).forEach(ensureConn); paintList();
+});
 
 if (new URLSearchParams(location.search).get('hub') === '1' && parent !== window) {
-  $('#home').hidden = false; $('#home').onclick = () => parent.postMessage({ drop: 'home' }, location.origin);
+  $('#home').hidden = false; $('#home').onclick = () => parent.postMessage({ drop: 'home' }, '*');
 }
+groups.slice(0, MAX_LISTEN).forEach(ensureConn);
 paintList();
+if (embedded) parent.postMessage({ drop: 'radio', ready: true }, '*');
 // opened from an invite link: the code is taken out of the address bar and the group is kept on this device
 const invited = parseInvite(location.hash);
 if (invited) {
   history.replaceState(null, '', location.pathname + location.search);
   const g = addGroup(invited.code, invited.name);
+  ensureConn(g); paintList();
   toast('ჯგუფი დაემატა: ' + g.name + '. შესასვლელად დააჭირე');
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});

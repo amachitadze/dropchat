@@ -96,6 +96,9 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .hint .tx { flex: 1; min-width: 220px; font-size: 14px; color: var(--muted); } .hint b { color: var(--text); display: block; font-size: 15px; margin-bottom: 2px; }
 .hint a, .hint .lnk { height: 38px; padding: 0 18px; border-radius: 99px; background: var(--primary); color: var(--on-primary); display: inline-flex; align-items: center; text-decoration: none; font-size: 14px; font-weight: 500; }
 .home .cards { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); } .card { position: relative; min-height: 250px; }
+.signal { position: fixed; left: 12px; right: 12px; top: calc(8px + env(safe-area-inset-top)); z-index: 60; max-width: 520px; margin: 0 auto; min-height: 52px; display: flex; gap: 12px; align-items: center; text-align: left; padding: 8px 8px 8px 18px; border-radius: 99px; background: var(--ok); color: #fff; font-weight: 600; box-shadow: 0 14px 34px -12px rgba(0,0,0,.5); }
+.signal span { flex: 1; min-width: 0; font-size: 14px; } .signal b { display: block; font-size: 15px; }
+.signal i { font-style: normal; flex: none; height: 36px; padding: 0 16px; border-radius: 99px; background: #fff; color: #14804a; display: grid; place-items: center; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -159,8 +162,10 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
     <b id="stTitle"></b>
   </div>
   <iframe class="frame" id="frame" title="drop" allow="camera; clipboard-read; clipboard-write; fullscreen; microphone; notifications"></iframe>
+  <iframe class="frame" id="radioFrame" title="რაცია" allow="microphone; camera; autoplay; clipboard-read; clipboard-write" hidden></iframe>
   <div class="note" id="note"></div>
 </section>
+<button class="signal" id="radioSignal" type="button" hidden><span><b></b><small></small></span><i>გახსნა</i></button>
 <div class="toast" id="toast"></div>
 <script src="/i18n.js"></script>
 <script>
@@ -182,6 +187,27 @@ async function reach(ms) { // the server answers /healthz; a sleeping free serve
 }
 // replace(), not src=: an iframe load would otherwise add a history entry and the phone's back button would undo it instead of returning home
 const load = (u) => { try { frame.contentWindow.location.replace(u); } catch { frame.src = u; } };
+
+/* ----- walkie-talkie: its own frame, kept alive so groups are heard from any screen ----- */
+const radio = $('#radioFrame'), strip = $('#radioSignal');
+let radioReady = false, stripT, wantGroup = '';
+const RADIO = '/radio?hub=1';
+const tellRadio = (m) => radio.contentWindow?.postMessage(m, location.origin);
+const radioView = () => { if (radioReady) { tellRadio({ drop: 'view', on: current === 'radio', code: wantGroup }); if (current === 'radio') wantGroup = ''; } };
+const startRadio = () => { if (!radioReady) radio.src = RADIO; };
+function showFrame(mode) { radio.hidden = mode !== 'radio'; frame.hidden = mode === 'radio'; }
+function onRadio(m) {
+  if (m.ready) { radioReady = true; return radioView(); }
+  clearTimeout(stripT);
+  if (m.quiet || current === 'radio') { stripT = setTimeout(() => (strip.hidden = true), m.quiet ? 2500 : 0); return; }
+  strip.querySelector('b').textContent = 'ჯგუფი „' + m.group + '“: ხმოვანი შეტყობინება';
+  strip.querySelector('small').textContent = m.muted ? 'შეეხე, რომ მოისმინო' : 'ლაპარაკობს ' + m.who;
+  strip.hidden = false;
+  strip.onclick = () => { strip.hidden = true; wantGroup = m.code; open('radio'); };
+}
+addEventListener('message', (e) => { if (e.source === radio.contentWindow && e.origin === location.origin && e.data?.drop === 'radio') onRadio(e.data); });
+addEventListener('pointerdown', () => { if (radioReady) tellRadio({ drop: 'tap' }); });
+
 async function open(mode, push = true) {
   const m = MODES[mode], my = ++token;
   current = mode;
@@ -189,6 +215,8 @@ async function open(mode, push = true) {
   $('#stTitle').textContent = t(m.title);
   stage.classList.add('on'); $('#home').style.display = 'none';
   load('about:blank');
+  showFrame(mode); radioView();
+  if (mode === 'radio' && radioReady) return setNote('', false);
   if (m.net) {
     setNote('<div class="spin"></div><h3>' + t('net.check') + '</h3>');
     let ok = navigator.onLine && await reach(8000);
@@ -205,9 +233,10 @@ async function open(mode, push = true) {
     }
   }
   setNote('', false);
+  if (mode === 'radio') return startRadio();
   load(m.url + '?hub=1');
 }
-function home() { token++; current = null; load('about:blank'); setNote('', false); stage.classList.remove('on'); $('#home').style.display = ''; }
+function home() { token++; current = null; radioView(); load('about:blank'); setNote('', false); stage.classList.remove('on'); $('#home').style.display = ''; }
 document.querySelectorAll('.card').forEach((c) => (c.onclick = () => open(c.dataset.mode)));
 $('#back').onclick = () => (history.state?.m ? history.back() : (home(), history.replaceState(null, '', location.pathname)));
 addEventListener('popstate', (e) => { if (e.state?.m) open(e.state.m, false); else home(); }); // the phone's back button returns to the cards
@@ -256,6 +285,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { u
 paint();
 const first = location.hash.slice(1);
 if (first in MODES) { history.replaceState(null, '', location.pathname); open(first); }
+if ((() => { try { return JSON.parse(localStorage.getItem('radioGroups')).length; } catch { return 0; } })()) startRadio(); // saved groups are listened to from the start
 </script>
 </body>
 </html>

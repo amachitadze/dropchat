@@ -1,6 +1,6 @@
 // Network-first: every launch fetches the newest code from the host.
 // The cache is only a fallback so the app shell still opens when the host is unreachable.
-const CACHE = 'drop-shell-v31'; // new name drops any old cached copy of an earlier version
+const CACHE = 'drop-shell-v33'; // new name drops any old cached copy of an earlier version
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(
@@ -25,6 +25,6 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
-    const c = cs[0]; return c ? c.focus() : self.clients.openWindow('/chat');
+    const c = cs[0]; return c ? c.focus() : self.clients.openWindow(e.notification.data?.url || '/chat');
   }));
 });
