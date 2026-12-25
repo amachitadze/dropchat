@@ -193,7 +193,8 @@ let radioReady = false, stripT, wantGroup = '';
 const RADIO = ONLINE + '/radio';
 const tellRadio = (m) => radio.contentWindow?.postMessage(m, ONLINE);
 const radioView = () => { if (radioReady) { tellRadio({ drop: 'view', on: current === 'radio', code: wantGroup }); if (current === 'radio') wantGroup = ''; } };
-const startRadio = () => { if (!radioReady) radio.src = RADIO; };
+let radioAt = 0; // not reloaded while it is still loading; tried again if it never answered
+const startRadio = () => { if (!radioReady && Date.now() - radioAt > 15000) { radioAt = Date.now(); radio.src = RADIO; } };
 function showFrame(mode) { radio.hidden = mode !== 'radio'; frame.hidden = mode === 'radio'; }
 function onRadio(m) {
   if (m.ready) { radioReady = true; return radioView(); }
