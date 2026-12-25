@@ -16,7 +16,8 @@ localStorage.setItem('radioDid', did);
 const myName = () => $('#myName').value.trim() || (/iPad|Tablet/i.test(navigator.userAgent) ? 'პლანშეტი' : /Mobi|iPhone|Android/i.test(navigator.userAgent) ? 'ტელეფონი' : 'კომპიუტერი');
 
 let toastT;
-function toast(text) { const d = $('#toast'); d.textContent = text; d.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (d.hidden = true), 3500); }
+function toastIn(dlg, text) { $(dlg).append($('#toast')); toast(text); }
+function toast(text) { const d = $('#toast'); d.textContent = text; d.hidden = false; if (!d.parentElement.open) document.body.append(d); clearTimeout(toastT); toastT = setTimeout(() => (d.hidden = true), 3500); }
 
 /* ---------- code -> group id + key ---------- */
 function parseInvite(text) {
@@ -210,6 +211,7 @@ function leaveRoom() {
 
 function paintList() {
   const box = $('#groups'); box.replaceChildren();
+  $('#empty').hidden = !!groups.length;
   for (const g of groups) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'group';
     const n = document.createElement('b'); n.textContent = g.name;
@@ -278,21 +280,84 @@ function addGroup(code, name, owner) {
 }
 
 /* ---------- wiring ---------- */
-$('#myName').value = localStorage.getItem('radioName') || localStorage.getItem('name') || '';
+/* ----- name, new group, joining (by QR or by code) ----- */
+const savedName = () => (localStorage.getItem('radioName') || localStorage.getItem('name') || '').trim();
+const paintMe = () => { $('#meBtn').textContent = '👤 ' + myName(); };
+const setName = (v) => { if (v.trim()) localStorage.setItem('radioName', v.trim()); else localStorage.removeItem('radioName'); $('#myName').value = savedName(); paintMe(); };
+function openDlg(id) {
+  const d = $(id), who = d.querySelector('.who');
+  if (who) { who.value = ''; who.hidden = !!savedName(); } // the name is asked here only until there is one
+  d.showModal();
+}
+const takeName = (d) => { const who = d.querySelector('.who'); if (!who.hidden && who.value.trim()) setName(who.value); };
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 $('#myName').placeholder = myName();
-$('#myName').onchange = () => localStorage.setItem('radioName', $('#myName').value.trim());
-$('#create').onclick = () => {
+setName(savedName());
+$('#meBtn').onclick = () => { $('#myName').value = savedName(); openDlg('#meDlg'); };
+$('#meForm').onsubmit = (e) => { e.preventDefault(); setName($('#myName').value); $('#meDlg').close(); };
+$('#openNew').onclick = () => { $('#newName').value = ''; openDlg('#newDlg'); };
+$('#newForm').onsubmit = (e) => {
+  e.preventDefault(); takeName($('#newDlg')); $('#newDlg').close();
   const code = rnd(12).map((b) => ALPHA[b % ALPHA.length]).join('');
-  const g = addGroup(code, $('#newName').value.trim(), true);
-  $('#newName').value = '';
-  enterRoom(g).then(showInvite);
+  enterRoom(addGroup(code, $('#newName').value.trim(), true)).then(showInvite);
 };
-$('#join').onclick = () => {
-  const inv = parseInvite($('#joinCode').value);
-  if (!inv) return toast('კოდი 12 სიმბოლოა, მაგალითად abcd-efgh-jkmn');
-  $('#joinCode').value = '';
+function joinWith(inv) {
+  takeName($('#joinDlg')); $('#joinDlg').close();
   enterRoom(addGroup(inv.code, inv.name));
+}
+$('#openJoin').onclick = () => { $('#joinCode').value = ''; openDlg('#joinDlg'); };
+$('#joinForm').onsubmit = (e) => {
+  e.preventDefault();
+  const inv = parseInvite($('#joinCode').value);
+  if (!inv) return toastIn('#joinDlg', 'კოდი 12 სიმბოლოა, მაგალითად abcd-efgh-jkmn');
+  joinWith(inv);
 };
+
+let scan = null; // { stream, raf }
+function stopScan() {
+  if (!scan) return;
+  cancelAnimationFrame(scan.raf); scan.stream?.getTracks().forEach((t) => t.stop()); scan = null;
+  $('#cam').hidden = true; $('#cam').srcObject = null; $('#scanBtn').textContent = 'QR კოდის დასკანერება';
+}
+const loadJsQR = () => (window.jsQR ? Promise.resolve() : new Promise((ok, no) => { const el = document.createElement('script'); el.src = '/vendor/jsqr.js'; el.onload = ok; el.onerror = no; document.head.append(el); }));
+const camMsg = (e) => (e?.name === 'NotFoundError' ? 'ამ მოწყობილობაზე კამერა ვერ მოიძებნა. ჩაწერე კოდი'
+  : e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'კამერაზე ნებართვა დაბლოკილია. ჩართე ბრაუზერის პარამეტრებში, ან ჩაწერე კოდი'
+    : 'კამერა ვერ გაიხსნა. ჩაწერე კოდი');
+async function toggleScan() {
+  if (scan) return stopScan();
+  const mine = (scan = { stream: null, raf: 0 });
+  try {
+    await loadJsQR();
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    if (scan !== mine) return stream.getTracks().forEach((t) => t.stop()); // closed while the camera was opening
+    mine.stream = stream;
+  } catch (e) { if (scan === mine) { scan = null; toastIn('#joinDlg', camMsg(e)); } return; }
+  const video = $('#cam'), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+  video.srcObject = mine.stream; video.hidden = false; $('#scanBtn').textContent = 'კამერის გამორთვა';
+  video.play().catch(() => {});
+  const tick = () => {
+    if (scan !== mine) return;
+    if (video.readyState >= 2 && video.videoWidth) {
+      const k = Math.min(1, 640 / video.videoWidth);
+      canvas.width = video.videoWidth * k; canvas.height = video.videoHeight * k;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const hit = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+      const inv = hit?.data && /\/radio#/.test(hit.data) ? parseInvite(hit.data) : null;
+      if (inv) { stopScan(); audio(); return joinWith(inv); }
+    }
+    mine.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+$('#scanBtn').onclick = () => { audio(); toggleScan(); }; // the tap also lets incoming voice play later
+$('#joinDlg').addEventListener('close', stopScan);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') stopScan(); });
+// a device without a camera is not offered scanning
+navigator.mediaDevices?.enumerateDevices?.().then((d) => { if (!d.some((x) => x.kind === 'videoinput')) $('#scanBtn').hidden = true; }).catch(() => {});
+if (!navigator.mediaDevices?.getUserMedia) $('#scanBtn').hidden = true;
+
 $('#back').onclick = leaveRoom;
 $('#invite').onclick = showInvite;
 $('#menu').onclick = () => { $('#settings').hidden = !$('#settings').hidden; $('#inviteBox').hidden = true; if (!$('#settings').hidden) $('#settings').scrollIntoView({ behavior: 'smooth' }); };
