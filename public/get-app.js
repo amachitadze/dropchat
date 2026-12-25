@@ -3,7 +3,7 @@
 (() => {
   const APK = 'https://github.com/amachitadze/dropchat/releases/download/android/drop.apk';
   const hub = new URLSearchParams(location.search).get('hub') === '1';
-  if (window.DropApp || (parent !== window && !hub)) return;
+  const noInstall = !!window.DropApp || (parent !== window && !hub);
 
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const PLAY = svg('<path d="M7 4.5v15l12-7.5z"/>');
@@ -71,7 +71,7 @@ dialog.ga::backdrop { background: rgba(0,0,0,.5); }
   }
   window.DropInfo = show;
 
-  for (const box of document.querySelectorAll('[data-get-app]')) {
+  for (const box of noInstall ? [] : document.querySelectorAll('[data-get-app]')) {
     if (ios && installed) continue;
     box.innerHTML = `<div class="ga-row">
       <a class="ga-btn" data-ga="android" href="${APK}" rel="noopener">${PLAY}<span><small>drop app</small><b>Android</b></span></a>

@@ -9,8 +9,12 @@
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
+<script>try { if (localStorage.getItem('radioTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}</script>
 <style>
-/* the walkie-talkie is always dark */
+/* dark unless the person picks the light theme with the button next to their name */
+:root[data-theme="light"] { --bg: #f6f6f4; --surface: #fff; --line: #e7e7e3; --text: #121212; --muted: #8b8b86; --primary: #121212; --on-primary: #fff; --danger: #d6322b; color-scheme: light; }
+.theme svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.pill.theme { width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
 :root { --bg: #0b0b0c; --surface: #141416; --line: #242427; --text: #f1f1ee; --muted: #7d7d83; --primary: #f1f1ee; --on-primary: #0b0b0c; --ok: #2fb344; --danger: #ff6b6b; color-scheme: dark; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
@@ -51,7 +55,6 @@ label.sw { display: flex; gap: 12px; align-items: flex-start; } label.sw input {
 .me { max-width: 45%; display: flex; align-items: center; gap: 7px; } .me span { overflow: hidden; text-overflow: ellipsis; }
 .me svg, .info svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .info { width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
-.get { margin-top: auto; } .get:empty { display: none; } .get + .actions { margin-top: 0; }
 .actions { margin-top: auto; display: flex; gap: 10px; position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); }
 .actions .big { flex: 1; min-width: 0; padding: 0 10px; font-size: 15px; }
 .group.talk { border-color: var(--ok); box-shadow: 0 0 0 3px rgba(47,179,68,.25); } .group.talk .muted { color: var(--ok); font-weight: 600; }
@@ -96,11 +99,11 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
     <button class="pill" id="home" type="button" hidden>‹ მთავარი</button>
     <h1>რაცია</h1>
     <button class="pill me" id="meBtn" type="button" title="შენი სახელი"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-4 4-5.5 7.5-5.5s6.3 1.5 7.5 5.5"/></svg><span></span></button>
+    <button class="pill theme" id="themeBtn" type="button" title="თემის შეცვლა" aria-label="თემის შეცვლა"></button>
     <button class="pill info" data-info type="button" title="როგორ მუშაობს" aria-label="როგორ მუშაობს" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button>
   </div>
   <div id="groups" style="display:flex;flex-direction:column;gap:8px"></div>
   <p class="muted empty" id="empty">ჯგუფი ჯერ არ გაქვს.<br>შექმენი ახალი ან შედი არსებულში.</p>
-  <div data-get-app class="get"></div>
   <div class="actions">
     <button class="pill big" id="openJoin" type="button">ჯგუფში შესვლა</button>
     <button class="pill big solid" id="openNew" type="button">ახალი ჯგუფი</button>
@@ -183,6 +186,21 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 </div>
 <button class="signal" id="signal" type="button" hidden></button>
 <div class="toast" id="toast" hidden></div>
+<script>
+(() => { // the sun offers the light theme, the moon the dark one
+  const root = document.documentElement, btn = document.getElementById('themeBtn'), meta = document.querySelector('meta[name=theme-color]');
+  const icon = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+  const sun = icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
+  const moon = icon('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>');
+  const paint = () => { const light = root.dataset.theme === 'light'; btn.innerHTML = light ? moon : sun; meta.content = light ? '#f6f6f4' : '#0b0b0c'; };
+  btn.onclick = () => {
+    if (root.dataset.theme === 'light') delete root.dataset.theme; else root.dataset.theme = 'light';
+    try { localStorage.setItem('radioTheme', root.dataset.theme || 'dark'); } catch {}
+    paint();
+  };
+  paint();
+})();
+</script>
 <script src="/vendor/qrcode.js"></script>
 <script src="/get-app.js?v=__VERSION__"></script>
 <script type="module" src="/radio-app.js?v=__VERSION__"></script>
