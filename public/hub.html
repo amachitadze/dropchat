@@ -124,6 +124,13 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
         <p data-i18n="card.secure.text"></p>
         <span class="chips"><span data-i18n="card.secure.c1"></span><span data-i18n="card.secure.c2"></span><span data-i18n="card.secure.c3"></span></span>
       </button>
+      <button class="card" data-mode="radio" type="button">
+        <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <span class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="8" width="10" height="13" rx="2"/><path d="M9 8V3M10 12h4M10 16h4"/></svg></span>
+        <h2 data-i18n="card.radio.title"></h2>
+        <p data-i18n="card.radio.text"></p>
+        <span class="chips"><span data-i18n="card.radio.c1"></span><span data-i18n="card.radio.c2"></span><span data-i18n="card.radio.c3"></span></span>
+      </button>
       <button class="card" data-mode="lan" type="button">
         <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         <span class="ic"><svg viewBox="0 0 24 24"><path d="M2 9.5a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></svg></span>
@@ -161,6 +168,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 const MODES = {
   online: { title: 'card.online.title', url: '/chat', net: true },
   secure: { title: 'card.secure.title', url: '/secure', net: true },
+  radio: { title: 'card.radio.title', url: '/radio', net: true },
   lan: { title: 'card.lan.title', url: '/chatweb/' },
 };
 const $ = (s) => document.querySelector(s);

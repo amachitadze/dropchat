@@ -11,6 +11,7 @@ import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import { startNearby } from './nearby.js';
 import { createAppControl } from './appctl.js';
+import { createRadio } from './radio.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -227,8 +228,8 @@ async function handle(req, res) {
     res.writeHead(404); return res.end('not found');
   }
   const home = HAS_SITE ? SITE : PUBLIC;
-  let rel = (p === '/chat' || p === '/secure') ? '/index.html' : p === '/app' ? '/launcher.html' : p === '/hub' ? '/hub.html' : p === '/nearby' ? '/nearby.html' : p === '/' ? '/index.html' : p;
-  let root = (p === '/chat' || p === '/secure' || p === '/app' || p === '/hub' || p === '/nearby') ? PUBLIC : (p === '/' ? home : PUBLIC);
+  let rel = (p === '/chat' || p === '/secure') ? '/index.html' : p === '/app' ? '/launcher.html' : p === '/hub' ? '/hub.html' : p === '/radio' ? '/radio.html' : p === '/nearby' ? '/nearby.html' : p === '/' ? '/index.html' : p;
+  let root = (p === '/chat' || p === '/secure' || p === '/app' || p === '/hub' || p === '/nearby' || p === '/radio') ? PUBLIC : (p === '/' ? home : PUBLIC);
   let file = path.normalize(path.join(root, rel));
   const ok = (f, r) => f.startsWith(r) && fs.existsSync(f) && fs.statSync(f).isFile();
   if (!ok(file, root) && HAS_SITE) { root = SITE; file = path.normalize(path.join(SITE, rel)); } // landing assets: /img/*, /favicon.svg ...
@@ -240,7 +241,7 @@ async function handle(req, res) {
     'Content-Type': MIME[ext] || 'application/octet-stream', ...noStore,
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
     // the desktop app window shows /chat inside its own page (served from localhost); nobody else may frame it
-    ...(p === '/chat' || p === '/secure' ? { 'Content-Security-Policy': "frame-ancestors 'self' http://localhost:* http://127.0.0.1:*" } : { 'X-Frame-Options': 'SAMEORIGIN' }),
+    ...(p === '/chat' || p === '/secure' || p === '/radio' ? { 'Content-Security-Policy': "frame-ancestors 'self' http://localhost:* http://127.0.0.1:*" } : { 'X-Frame-Options': 'SAMEORIGIN' }),
   });
   res.end(body);
 }
@@ -253,7 +254,14 @@ const server = useTls
   : http.createServer(onRequest);
 
 /* ---------- websocket ---------- */
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 * 1024 });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
+const radio = createRadio({ tooMany, ipOf }); // walkie-talkie (/radio), see radio.js
+server.on('upgrade', (req, socket, head) => {
+  const path = String(req.url || '').split('?')[0];
+  if (path === '/ws') return wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+  if (path === '/radio-ws') return radio.upgrade(req, socket, head);
+  socket.destroy();
+});
 
 wss.on('connection', (ws, req) => {
   { const ra = String(req.socket.remoteAddress || ''); if (ra && !/^(::1|127\.|::ffff:127\.)/.test(ra)) lastRemote = Date.now(); }

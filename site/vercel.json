@@ -3,6 +3,11 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/radio",
+      "destination": "https://app.drop.avma.ge/radio",
+      "permanent": false
+    },
+    {
       "source": "/chat",
       "destination": "https://app.drop.avma.ge/chat",
       "permanent": false

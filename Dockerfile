@@ -3,7 +3,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
-COPY server.js nearby.js appctl.js changelog.json ./
+COPY server.js nearby.js appctl.js radio.js changelog.json ./
 COPY public ./public
 COPY site ./site
 COPY p2p-version/public ./web
