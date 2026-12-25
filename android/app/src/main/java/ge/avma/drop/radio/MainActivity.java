@@ -29,17 +29,21 @@ public class MainActivity extends Activity {
     private WebView web;
     private PermissionRequest waiting;
     private boolean failed;
+    private boolean visible;
+    private Player player;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        player = new Player();
         web = new WebView(this);
         setContentView(web);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Bridge(), "DropApp");
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -129,6 +133,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        visible = true;
         service(ListenService.STANDBY);
         web.evaluateJavascript("window.dropBackground && window.dropBackground(false)", null);
         if (failed) {
@@ -139,6 +144,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        visible = false;
         web.evaluateJavascript("window.dropBackground && window.dropBackground(true)", null);
         service(ListenService.LISTEN);
         super.onStop();
@@ -154,18 +160,34 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         web.destroy();
+        player.close();
         super.onDestroy();
     }
 
     private class Bridge {
+        /** voice the open page received: played natively, the WebView's own sound lags on phones */
+        @JavascriptInterface
+        public void play(String base64) {
+            byte[] b = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+            short[] pcm = new short[b.length / 2];
+            java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(pcm);
+            player.write(pcm);
+        }
+
+        @JavascriptInterface
+        public void quiet() {
+            player.end();
+        }
+
         /** the page hands over what is needed to listen: this device's name and id and its saved groups */
         @JavascriptInterface
         public void sync(String json) {
             boolean any = json != null && json.contains("\"code\"");
             getSharedPreferences("radio", MODE_PRIVATE).edit().putString("data", any ? json : "").apply();
             runOnUiThread(() -> {
-                service(ListenService.STANDBY);
-                if (any) askBattery();
+                // the page also sends this while it is in the background: that must not stop the listening
+                service(visible ? ListenService.STANDBY : ListenService.LISTEN);
+                if (any && visible) askBattery();
             });
         }
     }

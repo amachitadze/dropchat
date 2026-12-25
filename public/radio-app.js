@@ -58,6 +58,11 @@ function beep(freq, ms = 90) {
   o.start(); o.stop(ac.currentTime + ms / 1000);
 }
 function play(pcm) {
+  if (window.DropApp?.play) { // the Android app plays it itself
+    const out = new Int16Array(pcm.length);
+    for (let i = 0; i < pcm.length; i++) out[i] = Math.max(-32768, Math.min(32767, Math.round(pcm[i] * 32768)));
+    return window.DropApp.play(btoa(String.fromCharCode(...new Uint8Array(out.buffer))));
+  }
   if (!ac || ac.state !== 'running') return;
   const buf = ac.createBuffer(1, pcm.length, RATE);
   buf.copyToChannel(pcm, 0);
@@ -140,7 +145,7 @@ function connect(c) {
     else if (m.t === 'free') {
       if (m.id === did && floor && cur === c) { floor = false; pressed = false; stopSending(); toast('გადაცემა დასრულდა (ერთ ჯერზე 1 წუთამდე)'); }
       c.talker = '';
-      if (audible === c) { audible = null; beep(440); signal(null); }
+      if (audible === c) { audible = null; window.DropApp?.quiet?.(); beep(440); signal(null); }
     }
     else if (m.t === 'floor') {
       asking = false;
