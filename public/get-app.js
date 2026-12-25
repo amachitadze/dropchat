@@ -18,9 +18,9 @@
   const style = document.createElement('style');
   style.textContent = `
 .ga-row { display: flex; gap: 10px; justify-content: center; width: 100%; }
-.ga-btn { flex: 1; max-width: 220px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 14px; border-radius: 14px; border: 1px solid #333; background: #0b0b0c; color: #fff; cursor: pointer; text-align: left; line-height: 1.2; font: inherit; }
+.ga-btn { flex: 1; max-width: 220px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; cursor: pointer; text-align: left; line-height: 1.2; font: inherit; }
 .ga-btn svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.ga-btn small { display: block; font-size: 11px; color: #b9b9be; } .ga-btn b { display: block; font-size: 15px; }
+.ga-btn small { display: block; font-size: 11px; color: var(--muted); } .ga-btn b { display: block; font-size: 15px; }
 dialog.ga { border: 1px solid var(--line); border-radius: 22px; padding: 0; width: min(440px, calc(100vw - 32px)); max-height: calc(100% - 32px); background: var(--surface); color: var(--text); margin: auto; }
 dialog.ga::backdrop { background: rgba(0,0,0,.5); }
 .ga-in { display: flex; flex-direction: column; gap: 10px; padding: 20px; font-size: 14.5px; text-align: left; }
@@ -74,9 +74,13 @@ dialog.ga::backdrop { background: rgba(0,0,0,.5); }
   for (const box of document.querySelectorAll('[data-get-app]')) {
     if (ios && installed) continue;
     box.innerHTML = `<div class="ga-row">
-      <button class="ga-btn" type="button" data-ga="android">${PLAY}<span><small>drop app</small><b>Android</b></span></button>
+      <a class="ga-btn" data-ga="android" href="${APK}" rel="noopener">${PLAY}<span><small>drop app</small><b>Android</b></span></a>
       <button class="ga-btn" type="button" data-ga="ios">${PHONE}<span><small>drop app</small><b>iPhone / iPad</b></span></button></div>`;
-    box.onclick = (e) => { const b = e.target.closest('[data-ga]'); if (b) show(b.dataset.ga); };
+    box.onclick = (e) => {
+      const b = e.target.closest('[data-ga]'); if (!b) return;
+      if (computer && b.dataset.ga === 'android') e.preventDefault(); // nothing to install an APK on here
+      show(b.dataset.ga);
+    };
   }
   for (const b of document.querySelectorAll('[data-info]')) { b.hidden = false; b.onclick = () => show('how'); }
 })();
