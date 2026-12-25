@@ -46,6 +46,9 @@ public class MainActivity extends Activity {
     static boolean onScreen; // the widget leaves talking to the app while it is open
     private Player player;
     private Saver saver;
+    private static final String RELEASE = "https://github.com/amachitadze/dropchat/releases/download/android/";
+    private long checkedAt;
+    private android.app.AlertDialog updateDialog;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -229,11 +232,52 @@ public class MainActivity extends Activity {
         super.onStart();
         visible = onScreen = true;
         service(ListenService.STANDBY);
+        checkUpdate();
         web.evaluateJavascript("window.dropBackground && window.dropBackground(false)", null);
         if (failed) {
             failed = false;
             web.loadUrl(HOME);
         }
+    }
+
+    /** a newer build on GitHub? offer it; the download and the install are done by the phone's browser and installer */
+    private void checkUpdate() {
+        if (System.currentTimeMillis() - checkedAt < 30 * 60_000) return;
+        checkedAt = System.currentTimeMillis();
+        new Thread(() -> {
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(RELEASE + "version.txt").openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                c.setUseCaches(false);
+                int latest;
+                try (java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream()))) {
+                    latest = Integer.parseInt(in.readLine().trim());
+                }
+                @SuppressWarnings("deprecation")
+                int mine = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                if (latest > mine) runOnUiThread(() -> offer(latest));
+            } catch (Exception ignored) { // offline, or GitHub did not answer: ask again next time
+            }
+        }).start();
+    }
+
+    private void offer(int latest) {
+        SharedPreferences p = getSharedPreferences("update", MODE_PRIVATE);
+        boolean postponed = p.getInt("version", 0) == latest && System.currentTimeMillis() - p.getLong("at", 0) < 24 * 3600_000L;
+        if (postponed || isFinishing() || !visible || (updateDialog != null && updateDialog.isShowing())) return;
+        updateDialog = new android.app.AlertDialog.Builder(this)
+                .setTitle("ახალი ვერსიაა")
+                .setMessage("ჩამოიტვირთება drop.apk. გახსენი ჩამოტვირთული ფაილი და დააყენე ზემოდან: ჯგუფები და პარამეტრები დარჩება.")
+                .setPositiveButton("ჩამოტვირთვა", (d, w) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASE + "drop.apk")));
+                    } catch (Exception e) {
+                        Toast.makeText(this, "ბრაუზერი ვერ გაიხსნა", Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("მოგვიანებით", (d, w) -> p.edit().putInt("version", latest).putLong("at", System.currentTimeMillis()).apply())
+                .show();
     }
 
     @Override

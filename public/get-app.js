@@ -29,6 +29,7 @@ dialog.ga::backdrop { background: rgba(0,0,0,.5); }
 .ga-in .muted { color: var(--muted); font-size: 13px; }
 .ga-go { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 99px; background: var(--primary); color: var(--on-primary); text-decoration: none; font-weight: 500; }
 .ga-qr { align-self: center; width: 180px; height: 180px; background: #fff; padding: 10px; border-radius: 14px; } .ga-qr svg { width: 100%; height: 100%; display: block; }
+.ga-opt { display: block; text-align: left; padding: 13px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); font: inherit; text-decoration: none; cursor: pointer; } .ga-opt b { display: block; font-size: 15.5px; } .ga-opt span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .ga-close { min-height: 40px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--text); font: inherit; cursor: pointer; }`;
   document.head.append(style);
 
@@ -40,6 +41,7 @@ dialog.ga::backdrop { background: rgba(0,0,0,.5); }
 <h3>დაყენება</h3>
 <ol><li>გახსენი ჩამოტვირთული ფაილი და დართე ამ წყაროდან დაყენება.</li><li>Play Protect თუ გაგაფრთხილებს, აირჩიე „მაინც დაყენება“ (აპი Play Market-იდან არ არის).</li><li>დართე შეტყობინებები, მიკროფონი და ბატარეის შეზღუდვის მოხსნა.</li><li>აპში დაამატე ჯგუფები (QR ან კოდი).</li></ol>
 <p>რაციის <b>ვიჯეტი</b>: მთავარ ეკრანზე ხანგრძლივად დააჭირე → ვიჯეტები → drop, აირჩიე ჯგუფი. დააჭირე სალაპარაკოდ, კიდევ ერთხელ, რომ დაასრულო.</p>
+<p>ახალი ვერსიის გამოსვლისას აპი თვითონ შემოგთავაზებს განახლებას.</p>
 <p class="muted">Xiaomi: აპის პარამეტრებში ჩართე Autostart და Battery saver → No restrictions. სალაპარაკოდ გახსენი აპი ან გამოიყენე ვიჯეტი.</p>`,
     ios: `<h2>iPhone და iPad</h2>
 <h3>დაყენება (ვებ აპი)</h3>
@@ -70,6 +72,22 @@ dialog.ga::backdrop { background: rgba(0,0,0,.5); }
     }
   }
   window.DropInfo = show;
+
+  // "install": which drop? Only the ways that work on this device are listed.
+  window.DropChoose = (installWebApp) => {
+    if (ios) return show('ios');
+    show('how'); // makes the window; its content is replaced below
+    const opt = (tag, what, title, text) => `<${tag} class="ga-opt" data-pick="${what}"${tag === 'a' ? ` href="${APK}" rel="noopener"` : ' type="button"'}><b>${title}</b><span>${text}</span></${tag}>`;
+    const web = opt('button', 'web', computer ? 'ამ კომპიუტერზე' : 'მსუბუქი ვერსია', 'საიტი ცალკე ფანჯრად, საკუთარი ხატულით. არაფერი ჩამოიტვირთება. რაცია ისმის, სანამ გახსნილია.');
+    const android = opt(computer ? 'button' : 'a', 'android', 'Android აპი', 'სრული ვერსია (APK ფაილი). რაცია ჩაკეტილ ტელეფონზეც ისმის, აქვს ვიჯეტი.');
+    const iphone = opt('button', 'ios', 'iPhone / iPad', 'Safari-დან მთავარ ეკრანზე დამატება. ცალკე iOS აპი ჯერ არ არის.');
+    dlg.innerHTML = `<div class="ga-in"><h2>სად და როგორ დავაყენო?</h2>${computer ? web + android + iphone : android + web}<button class="ga-close" type="button">დახურვა</button></div>`;
+    for (const b of dlg.querySelectorAll('[data-pick]')) b.onclick = () => {
+      const what = b.dataset.pick;
+      dlg.close();
+      if (what === 'web') installWebApp(); else show(what);
+    };
+  };
 
   for (const box of noInstall ? [] : document.querySelectorAll('[data-get-app]')) {
     if (ios && installed) continue;

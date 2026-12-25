@@ -101,9 +101,6 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .signal i { font-style: normal; flex: none; height: 36px; padding: 0 16px; border-radius: 99px; background: #fff; color: #14804a; display: grid; place-items: center; font-size: 14px; }
 .short { display: none; }
 .get { margin-top: 18px; } .get:empty { display: none; }
-.cardapps { display: flex; flex-direction: column; gap: 8px; }
-@media (pointer: coarse) { .cardapps { display: none; } }
-.native .cardapps { display: none; }
 /* computers: the same bento as on phones */
 @media (min-width: 900px) {
   .home .cards { grid-template-columns: 1.15fr 1fr 1fr; }
@@ -151,7 +148,6 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
     <div class="tx"><b data-i18n="hub.card.title"></b><span data-i18n="hub.card.text"></span>
       <ol id="iosSteps" hidden><li data-i18n="hub.ios.1"></li><li data-i18n="hub.ios.2"></li><li data-i18n="hub.ios.3"></li></ol></div>
     <div class="acts"><button id="instNo" type="button" data-i18n="hub.card.later"></button><button class="solid" id="instYes" type="button"></button></div>
-    <div class="cardapps"><span data-i18n="hub.card.phone"></span><div data-get-app></div></div>
   </div>
   <section class="hero">
     <h1 data-i18n="home.title"></h1>
@@ -338,7 +334,8 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = 
 addEventListener('appinstalled', () => { deferred = null; $('#instCard').hidden = true; $('#inst').hidden = true; });
 if (iosDev && !standalone) { $('#inst').hidden = false; if (!snoozed()) showCard(); }
 $('#instYes').onclick = async () => {
-  if (deferred) { const p = deferred; deferred = null; $('#instCard').hidden = true; p.prompt(); await p.userChoice.catch(() => {}); } else snooze();
+  if (!deferred) return snooze();
+  window.DropChoose(async () => { const p = deferred; if (!p) return; deferred = null; $('#instCard').hidden = true; p.prompt(); await p.userChoice.catch(() => {}); });
 };
 $('#instNo').onclick = snooze;
 $('#inst').onclick = () => (deferred ? $('#instYes').click() : showCard());

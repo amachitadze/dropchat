@@ -44,3 +44,5 @@ jobs:
           gh release view android >/dev/null 2>&1 || gh release create android --title "drop (Android)" --notes "Android აპი."
           gh release edit android --title "drop (Android)" --notes "Android აპი: ყველა ჩატი და რაცია. ჩამოტვირთე drop.apk ტელეფონზე და დააყენე."
           gh release upload android drop.apk drop-radio.apk --clobber
+          echo "$GITHUB_RUN_NUMBER" > version.txt # installed apps read this and offer the update
+          gh release upload android version.txt --clobber
