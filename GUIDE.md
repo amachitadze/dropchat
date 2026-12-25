@@ -120,7 +120,7 @@ irm https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1 | ie
 - ჯგუფი და მისი პარამეტრები წევრების მოწყობილობებზე ინახება, ამიტომ სერვერის გადატვირთვის შემდეგაც აღდგება.
 - ადმინი ჯგუფის შემქმნელი მოწყობილობაა: ბლოკი, დადასტურებით შეშვება, ამოღება (სახელზე დაჭერით), წაშლა.
 - შეზღუდვა: ვებ ვერსია (PWA, iPhone) ჩაკეტილ ტელეფონზე ან დახურულ აპში ვერ ისმის.
-- Android აპი ([android/](android/)): ეკრანზე იგივე ვებ-რაციაა, ჩაკეტილ ტელეფონზე კი ფონური სერვისი უსმენს (ლაპარაკი მხოლოდ გახსნილი აპიდან). აწყობა GitHub Actions-ით ([android.yml](.github/workflows/android.yml)), ჩამოსატვირთი: https://github.com/amachitadze/dropchat/releases/download/android/drop-radio.apk
+- Android აპი ([android/](android/)): ეკრანზე იგივე ვებ-რაციაა, ჩაკეტილ ტელეფონზე კი ფონური სერვისი უსმენს (ლაპარაკი მხოლოდ გახსნილი აპიდან). ხელმოწერის გასაღები მხოლოდ რეპოზიტორიის საიდუმლოებშია (`ANDROID_KEYSTORE`, `ANDROID_KEY_PASS`); არ წაშალო, თორემ განახლება ძველზე აღარ დაჯდება. აწყობა GitHub Actions-ით ([android.yml](.github/workflows/android.yml)), ჩამოსატვირთი: https://github.com/amachitadze/dropchat/releases/download/android/drop-radio.apk
 
 ## 7. „ინფოს განახლება“
 
