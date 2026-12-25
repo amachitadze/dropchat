@@ -99,6 +99,29 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .signal { position: fixed; left: 12px; right: 12px; top: calc(8px + env(safe-area-inset-top)); z-index: 60; max-width: 520px; margin: 0 auto; min-height: 52px; display: flex; gap: 12px; align-items: center; text-align: left; padding: 8px 8px 8px 18px; border-radius: 99px; background: var(--ok); color: #fff; font-weight: 600; box-shadow: 0 14px 34px -12px rgba(0,0,0,.5); }
 .signal span { flex: 1; min-width: 0; font-size: 14px; } .signal b { display: block; font-size: 15px; }
 .signal i { font-style: normal; flex: none; height: 36px; padding: 0 16px; border-radius: 99px; background: #fff; color: #14804a; display: grid; place-items: center; font-size: 14px; }
+.short { display: none; }
+.native .hint { display: none; }
+@media (max-width: 640px) {
+  .home { padding: calc(18px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom)); }
+  .hero { padding: 18px 0 0; margin: 0 auto auto; }
+  h1 { font-size: 24px; margin-bottom: 14px; }
+  .sub, .hint { display: none; }
+  .home .cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .home .card { min-height: 0; padding: 16px; gap: 2px; border-radius: 22px; justify-content: flex-end; }
+  .home .card > p, .home .card > .chips, .home .card .go { display: none; }
+  .home .card h2 { font-size: 16px; line-height: 1.25; }
+  .short { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+  .home .ic { width: 44px; height: 44px; border-radius: 14px; margin: 0 0 auto; }
+  .card[data-mode="online"] { grid-column: 1 / -1; height: 168px; background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+  .card[data-mode="online"] h2 { font-size: 22px; }
+  .card[data-mode="online"] .short { color: inherit; opacity: .7; font-size: 13.5px; }
+  .card[data-mode="online"] .ic { background: color-mix(in srgb, var(--on-primary) 14%, transparent); border-color: transparent; }
+  .card[data-mode="secure"], .card[data-mode="radio"] { height: 176px; }
+  .card[data-mode="radio"] { background: color-mix(in srgb, var(--ok) 14%, var(--surface)); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+  .card[data-mode="radio"] .ic { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .home .card[data-mode="lan"] { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: 14px; min-height: 92px; }
+  .card[data-mode="lan"] .ic { grid-row: span 2; align-self: center; margin: 0; }
+}
 </style>
 </head>
 <body>
@@ -117,6 +140,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
         <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg></span>
         <h2 data-i18n="card.online.title"></h2>
+        <span class="short" data-i18n="card.online.short"></span>
         <p data-i18n="card.online.text"></p>
         <span class="chips"><span data-i18n="card.online.c1"></span><span data-i18n="card.online.c2"></span><span data-i18n="card.online.c3"></span></span>
       </button>
@@ -124,6 +148,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
         <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         <span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
         <h2 data-i18n="card.secure.title"></h2>
+        <span class="short" data-i18n="card.secure.short"></span>
         <p data-i18n="card.secure.text"></p>
         <span class="chips"><span data-i18n="card.secure.c1"></span><span data-i18n="card.secure.c2"></span><span data-i18n="card.secure.c3"></span></span>
       </button>
@@ -131,6 +156,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
         <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         <span class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="8" width="10" height="13" rx="2"/><path d="M9 8V3M10 12h4M10 16h4"/></svg></span>
         <h2 data-i18n="card.radio.title"></h2>
+        <span class="short" data-i18n="card.radio.short"></span>
         <p data-i18n="card.radio.text"></p>
         <span class="chips"><span data-i18n="card.radio.c1"></span><span data-i18n="card.radio.c2"></span><span data-i18n="card.radio.c3"></span></span>
       </button>
@@ -138,6 +164,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
         <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         <span class="ic"><svg viewBox="0 0 24 24"><path d="M2 9.5a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></svg></span>
         <h2 data-i18n="card.lan.title"></h2>
+        <span class="short" data-i18n="card.lan.short"></span>
         <p data-i18n="card.lan.text"></p>
         <span class="chips"><span data-i18n="card.lan.c1"></span><span data-i18n="card.lan.c2"></span><span data-i18n="card.lan.c3"></span></span>
       </button>
@@ -208,6 +235,17 @@ function onRadio(m) {
 }
 addEventListener('message', (e) => { if (e.source === radio.contentWindow && e.origin === location.origin && e.data?.drop === 'radio') onRadio(e.data); });
 addEventListener('pointerdown', () => { if (radioReady) tellRadio({ drop: 'tap' }); });
+
+/* ----- inside the Android app ----- */
+window.dropBackground = (on) => { try { radio.contentWindow.dropBackground?.(on); } catch {} }; // the app takes over listening
+window.dropBack = () => { // the phone's back button: a window first, then the open group, then home
+  const d = (current === 'radio' ? radio : frame).contentDocument, open = d?.querySelector('dialog[open]');
+  if (open) { open.close(); return true; }
+  if (current === 'radio' && d?.body.classList.contains('in')) { d.querySelector('#back').click(); return true; }
+  if (stage.classList.contains('on')) { $('#back').click(); return true; }
+  return false;
+};
+if (window.DropApp) document.documentElement.classList.add('native');
 
 async function open(mode, push = true) {
   const m = MODES[mode], my = ++token;

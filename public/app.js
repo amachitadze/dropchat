@@ -900,6 +900,7 @@ $('#qrInline').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.
 /* ---------------- viewer: video, PDF, audio, image ---------------- */
 const viewer = $('#viewer');
 async function openViewer(it) {
+  if (window.DropApp && it.type === 'application/pdf') return download(it); // the app's page view cannot show PDFs
   let src;
   try { src = it.enc ? await ensureUrl(it) : fileSrc(it); } catch { return toast('ვერ გაიხსნა'); }
   const body = $('#vBody'); body.replaceChildren();

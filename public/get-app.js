@@ -1,7 +1,7 @@
 // "Install" buttons (Android / iOS) and the "how it works" window, shared by the hub and the walkie-talkie page.
 // Not shown inside the Android app itself or inside the computer program.
 (() => {
-  const APK = 'https://github.com/amachitadze/dropchat/releases/download/android/drop-radio.apk';
+  const APK = 'https://github.com/amachitadze/dropchat/releases/download/android/drop.apk';
   const hub = new URLSearchParams(location.search).get('hub') === '1';
   if (window.DropApp || (parent !== window && !hub)) return;
 
@@ -26,9 +26,9 @@ dialog.ga::backdrop { background: rgba(0,0,0,.5); }
   document.head.append(style);
 
   const TEXT = {
-    android: `<h2>Android აპი: „drop რაცია“</h2>
+    android: `<h2>Android აპი: drop</h2>
 <h3>რას მიიღებ</h3>
-<ul><li>რაციის ხმა ისმის ჩაკეტილ ტელეფონზეც და სხვა აპში ყოფნისასაც.</li><li>აპში მხოლოდ რაციაა. ჩატები ვებ აპში რჩება.</li></ul>
+<ul><li>ყველა ჩატი და რაცია ერთ აპში.</li><li>რაციის ხმა ისმის ჩაკეტილ ტელეფონზეც და სხვა აპში ყოფნისასაც.</li></ul>
 <a class="ga-go" href="${APK}" target="_blank" rel="noopener">APK-ის ჩამოტვირთვა</a>
 <h3>დაყენება</h3>
 <ol><li>გახსენი ჩამოტვირთული ფაილი და დართე ამ წყაროდან დაყენება.</li><li>Play Protect თუ გაგაფრთხილებს, აირჩიე „მაინც დაყენება“ (აპი Play Market-იდან არ არის).</li><li>დართე შეტყობინებები, მიკროფონი და ბატარეის შეზღუდვის მოხსნა.</li><li>ჯგუფი აპში თავიდან დაამატე (QR ან კოდი).</li></ol>

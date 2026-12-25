@@ -3,6 +3,8 @@ package ge.avma.drop.radio;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -10,33 +12,46 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * The screen is the web walkie-talkie itself. When the app leaves the screen the page lets its connections go and
- * ListenService (native, so it survives a locked phone) listens instead; coming back reverses that.
+ * The screen is the web app itself (all the chats and the walkie-talkie). When the app leaves the screen the
+ * walkie-talkie page lets its connections go and ListenService (native, so it survives a locked phone) listens instead.
  */
 public class MainActivity extends Activity {
     static final String HOST = "app.drop.avma.ge";
-    static final String HOME = "https://" + HOST + "/radio?app=1";
+    static final String HOME = "https://" + HOST + "/hub?app=1";
+    private static final int ASK_WEB = 2, ASK_STORAGE = 3, PICK = 4, CAPTURE = 5;
+
     private WebView web;
     private PermissionRequest waiting;
+    private ValueCallback<Uri[]> fileWaiting;
+    private WebChromeClient.FileChooserParams fileParams;
+    private Uri shot;
     private boolean failed;
     private boolean visible;
     private Player player;
+    private Saver saver;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         player = new Player();
+        saver = new Saver(this);
         web = new WebView(this);
         setContentView(web);
         web.getSettings().setJavaScriptEnabled(true);
@@ -47,8 +62,12 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if (HOST.equals(r.getUrl().getHost())) return false;
-                startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); // anything else opens in the browser
+                String scheme = r.getUrl().getScheme();
+                if (HOST.equals(r.getUrl().getHost()) || "about".equals(scheme) || "blob".equals(scheme)) return false;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); // anything else opens in the browser
+                } catch (Exception ignored) {
+                }
                 return true;
             }
 
@@ -65,14 +84,84 @@ public class MainActivity extends Activity {
             public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> grant(request));
             }
+
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileWaiting != null) fileWaiting.onReceiveValue(null);
+                fileWaiting = callback;
+                fileParams = params;
+                chooseFile();
+                return true;
+            }
         });
         web.loadUrl(HOME);
         askAtStart();
     }
 
+    private boolean has(String permission) {
+        return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
     private void askAtStart() {
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+        if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS)) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
+    }
+
+    /** "take a photo / video" goes to the camera; everything else to the file picker */
+    private void chooseFile() {
+        String accept = String.join(",", fileParams.getAcceptTypes());
+        if (fileParams.isCaptureEnabled() && Build.VERSION.SDK_INT >= 29) {
+            if (!has(Manifest.permission.CAMERA)) {
+                requestPermissions(new String[]{Manifest.permission.CAMERA}, CAPTURE);
+                return;
+            }
+            boolean video = accept.startsWith("video");
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, "drop-" + System.currentTimeMillis() + (video ? ".mp4" : ".jpg"));
+            v.put(MediaStore.MediaColumns.MIME_TYPE, video ? "video/mp4" : "image/jpeg");
+            try {
+                shot = getContentResolver().insert(video ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                Intent camera = new Intent(video ? MediaStore.ACTION_VIDEO_CAPTURE : MediaStore.ACTION_IMAGE_CAPTURE)
+                        .putExtra(MediaStore.EXTRA_OUTPUT, shot).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                startActivityForResult(camera, CAPTURE);
+                return;
+            } catch (Exception e) {
+                shot = null; // no camera app: fall through to the picker
+            }
+        }
+        try {
+            Intent pick = fileParams.createIntent();
+            if (fileParams.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            startActivityForResult(pick, PICK);
+        } catch (Exception e) {
+            picked(null);
+        }
+    }
+
+    private void picked(Uri[] files) {
+        if (fileWaiting != null) fileWaiting.onReceiveValue(files);
+        fileWaiting = null;
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        if (code == CAPTURE) {
+            if (result == RESULT_OK && shot != null) {
+                picked(new Uri[]{shot});
+            } else {
+                if (shot != null) getContentResolver().delete(shot, null, null);
+                picked(null);
+            }
+            shot = null;
+        } else if (code == PICK) {
+            List<Uri> files = new ArrayList<>();
+            if (result == RESULT_OK && data != null) {
+                ClipData clip = data.getClipData();
+                if (clip != null) for (int i = 0; i < clip.getItemCount(); i++) files.add(clip.getItemAt(i).getUri());
+                else if (data.getData() != null) files.add(data.getData());
+            }
+            picked(files.isEmpty() ? null : files.toArray(new Uri[0]));
         }
     }
 
@@ -93,28 +182,32 @@ public class MainActivity extends Activity {
             request.deny();
             return;
         }
-        java.util.List<String> need = new java.util.ArrayList<>();
+        List<String> need = new ArrayList<>();
         for (String res : request.getResources()) {
             String perm = res.equals(PermissionRequest.RESOURCE_AUDIO_CAPTURE) ? Manifest.permission.RECORD_AUDIO
                     : res.equals(PermissionRequest.RESOURCE_VIDEO_CAPTURE) ? Manifest.permission.CAMERA : null;
-            if (perm != null && checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) need.add(perm);
+            if (perm != null && !has(perm)) need.add(perm);
         }
         if (need.isEmpty()) {
             request.grant(request.getResources());
             return;
         }
         waiting = request;
-        requestPermissions(need.toArray(new String[0]), 2);
+        requestPermissions(need.toArray(new String[0]), ASK_WEB);
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
-        if (code != 2 || waiting == null) return;
         boolean ok = results.length > 0;
         for (int r : results) ok &= r == PackageManager.PERMISSION_GRANTED;
-        if (ok) waiting.grant(waiting.getResources());
-        else waiting.deny();
-        waiting = null;
+        if (code == CAPTURE) {
+            if (ok) chooseFile();
+            else picked(null);
+        } else if (code == ASK_WEB && waiting != null) {
+            if (ok) waiting.grant(waiting.getResources());
+            else waiting.deny();
+            waiting = null;
+        }
     }
 
     private boolean hasGroups() {
@@ -152,9 +245,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // from an open group back to the list; from the list the app goes to the background and keeps listening
-        web.evaluateJavascript("document.body.classList.contains('in') && !!(document.querySelector('#back').click(), true)",
-                left -> { if (!"true".equals(left)) moveTaskToBack(true); });
+        // back closes a window or returns to the home cards; from there the app goes to the background and keeps listening
+        web.evaluateJavascript("window.dropBack ? window.dropBack() : false", handled -> {
+            if (!"true".equals(handled)) moveTaskToBack(true);
+        });
     }
 
     @Override
@@ -177,6 +271,33 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void quiet() {
             player.end();
+        }
+
+        @JavascriptInterface
+        public int saveStart(String name) {
+            if (Build.VERSION.SDK_INT < 29 && !has(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
+                runOnUiThread(() -> {
+                    requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, ASK_STORAGE);
+                    Toast.makeText(MainActivity.this, "დართე ნებართვა და ხელახლა დააჭირე ჩამოტვირთვას", Toast.LENGTH_LONG).show();
+                });
+                return 0;
+            }
+            return saver.start(name);
+        }
+
+        @JavascriptInterface
+        public boolean saveChunk(int id, String base64) {
+            return saver.chunk(id, base64);
+        }
+
+        @JavascriptInterface
+        public void saveEnd(int id, boolean ok) {
+            saver.finish(id, ok);
+        }
+
+        @JavascriptInterface
+        public void saveFailed() {
+            runOnUiThread(() -> Toast.makeText(MainActivity.this, "ფაილი ვერ ჩამოიტვირთა", Toast.LENGTH_LONG).show());
         }
 
         /** the page hands over what is needed to listen: this device's name and id and its saved groups */

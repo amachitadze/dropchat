@@ -1,5 +1,5 @@
-# Builds the Android walkie-talkie and publishes it as the "android" release:
-# https://github.com/amachitadze/dropchat/releases/download/android/drop-radio.apk
+# Builds the Android app and publishes it as the "android" release:
+# https://github.com/amachitadze/dropchat/releases/download/android/drop.apk
 name: android
 on:
   push:
@@ -39,6 +39,8 @@ jobs:
       - name: release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk drop-radio.apk
-          gh release view android >/dev/null 2>&1 || gh release create android --title "drop რაცია (Android)" --notes "სატესტო ვერსია. ჩამოტვირთე drop-radio.apk ტელეფონზე და დააყენე."
-          gh release upload android drop-radio.apk --clobber
+          cp android/app/build/outputs/apk/debug/app-debug.apk drop.apk
+          cp drop.apk drop-radio.apk # the name of the first test builds, so old links keep working
+          gh release view android >/dev/null 2>&1 || gh release create android --title "drop (Android)" --notes "Android აპი."
+          gh release edit android --title "drop (Android)" --notes "Android აპი: ყველა ჩატი და რაცია. ჩამოტვირთე drop.apk ტელეფონზე და დააყენე."
+          gh release upload android drop.apk drop-radio.apk --clobber
