@@ -20,7 +20,7 @@ android {
             keyPassword System.getenv('KEY_PASS')
         }
     }
-    buildTypes { debug { signingConfig signingConfigs.drop } }
+    buildTypes { release { signingConfig signingConfigs.drop; minifyEnabled false } } // a real release, not a debuggable test build
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
