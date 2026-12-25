@@ -346,7 +346,7 @@ function addGroup(code, name, owner) {
 /* ---------- wiring ---------- */
 /* ----- name, new group, joining (by QR or by code) ----- */
 const savedName = () => (localStorage.getItem('radioName') || localStorage.getItem('name') || '').trim();
-const paintMe = () => { $('#meBtn').textContent = '👤 ' + myName(); };
+const paintMe = () => { $('#meBtn span').textContent = myName(); };
 const setName = (v) => { if (v.trim()) localStorage.setItem('radioName', v.trim()); else localStorage.removeItem('radioName'); $('#myName').value = savedName(); paintMe(); for (const c of conns.values()) tx({ t: 'name', name: myName() }, c); handOver(); };
 function openDlg(id) {
   const d = $(id), who = d.querySelector('.who');
