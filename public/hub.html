@@ -100,6 +100,10 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .signal span { flex: 1; min-width: 0; font-size: 14px; } .signal b { display: block; font-size: 15px; }
 .signal i { font-style: normal; flex: none; height: 36px; padding: 0 16px; border-radius: 99px; background: #fff; color: #14804a; display: grid; place-items: center; font-size: 14px; }
 .short { display: none; }
+.get { margin-top: 18px; } .get:empty { display: none; }
+.cardapps { display: flex; flex-direction: column; gap: 8px; }
+@media (pointer: coarse) { .cardapps { display: none; } }
+.native .cardapps { display: none; }
 .native .hint { display: none; }
 @media (max-width: 640px) {
   .home { padding: calc(18px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom)); }
@@ -131,6 +135,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
     <div class="tx"><b data-i18n="hub.card.title"></b><span data-i18n="hub.card.text"></span>
       <ol id="iosSteps" hidden><li data-i18n="hub.ios.1"></li><li data-i18n="hub.ios.2"></li><li data-i18n="hub.ios.3"></li></ol></div>
     <div class="acts"><button id="instNo" type="button" data-i18n="hub.card.later"></button><button class="solid" id="instYes" type="button"></button></div>
+    <div class="cardapps"><span data-i18n="hub.card.phone"></span><div data-get-app></div></div>
   </div>
   <section class="hero">
     <h1 data-i18n="home.title"></h1>
@@ -169,6 +174,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
         <span class="chips"><span data-i18n="card.lan.c1"></span><span data-i18n="card.lan.c2"></span><span data-i18n="card.lan.c3"></span></span>
       </button>
     </div>
+    <div data-get-app class="get"></div>
     <div class="hint">
       <div class="tx"><b data-i18n="hub.local.title"></b><span data-i18n="hub.local.text"></span></div>
       <a href="https://drop.avma.ge/#download" target="_blank" rel="noopener" data-i18n="hub.local.btn"></a>
@@ -195,6 +201,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 <button class="signal" id="radioSignal" type="button" hidden><span><b></b><small></small></span><i>გახსნა</i></button>
 <div class="toast" id="toast"></div>
 <script src="/i18n.js"></script>
+<script src="/get-app.js"></script>
 <script>
 // The hub: one window that holds all online modes. It is the page you install as an app on a phone (PWA) and the same page works in a browser tab.
 const MODES = {

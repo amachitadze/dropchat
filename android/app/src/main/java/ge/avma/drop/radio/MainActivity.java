@@ -43,6 +43,7 @@ public class MainActivity extends Activity {
     private Uri shot;
     private boolean failed;
     private boolean visible;
+    static boolean onScreen; // the widget leaves talking to the app while it is open
     private Player player;
     private Saver saver;
 
@@ -226,7 +227,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        visible = true;
+        visible = onScreen = true;
         service(ListenService.STANDBY);
         web.evaluateJavascript("window.dropBackground && window.dropBackground(false)", null);
         if (failed) {
@@ -237,7 +238,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
-        visible = false;
+        visible = onScreen = false;
         web.evaluateJavascript("window.dropBackground && window.dropBackground(true)", null);
         service(ListenService.LISTEN);
         super.onStop();

@@ -12,4 +12,7 @@ const packed = encode(tone(), state);
 const iv = crypto.getRandomValues(new Uint8Array(12));
 const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, packed));
 const pcm = [...decode(packed)].map((x) => Math.round(x * 32768));
-console.log([code, 'r' + hex(bits.subarray(0, 12)), hex(iv) + hex(ct), pcm.join(',')].join('\n'));
+// and one frame the other way: the app's encoder must produce these very bytes
+const mine = Int16Array.from({ length: FRAME }, (_, n) => Math.round(20000 * Math.sin(n / 7)));
+const sent = encode(Float32Array.from(mine, (x) => x / 32767), newState());
+console.log([code, 'r' + hex(bits.subarray(0, 12)), hex(iv) + hex(ct), pcm.join(','), mine.join(','), hex(sent)].join('\n'));

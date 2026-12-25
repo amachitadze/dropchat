@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center" android:background="@android:color/transparent">
+    <ImageView android:id="@+id/button" android:layout_width="84dp" android:layout_height="84dp"
+        android:padding="24dp" android:src="@drawable/ic_mic" android:background="@drawable/w_idle" android:contentDescription="ლაპარაკი" />
+    <TextView android:id="@+id/label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:maxLines="1" android:ellipsize="end" android:textColor="#ffffff" android:textSize="12sp"
+        android:shadowColor="#cc000000" android:shadowRadius="4" android:shadowDy="1" />
+</LinearLayout>

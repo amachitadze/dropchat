@@ -34,6 +34,44 @@ final class Radio {
         return c.doFinal(frame, 12, frame.length - 12);
     }
 
+    /** a fresh IV in front of the sealed frame, as the web page sends it */
+    static byte[] seal(SecretKeySpec key, byte[] packed) throws Exception {
+        byte[] iv = new byte[12];
+        new java.security.SecureRandom().nextBytes(iv);
+        Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, iv));
+        byte[] ct = c.doFinal(packed);
+        byte[] out = java.util.Arrays.copyOf(iv, 12 + ct.length);
+        System.arraycopy(ct, 0, out, 12, ct.length);
+        return out;
+    }
+
+    /** state = {predictor, index}, carried from frame to frame */
+    static byte[] encode(short[] pcm, int[] state) {
+        byte[] out = new byte[4 + pcm.length / 2];
+        int p = state[0], idx = state[1];
+        out[0] = (byte) (p >> 8);
+        out[1] = (byte) p;
+        out[2] = (byte) idx;
+        for (int n = 0; n < pcm.length; n++) {
+            int step = STEP[idx], diff = pcm[n] - p, code = 0;
+            if (diff < 0) { code = 8; diff = -diff; }
+            if (diff >= step) { code |= 4; diff -= step; }
+            if (diff >= step >> 1) { code |= 2; diff -= step >> 1; }
+            if (diff >= step >> 2) code |= 1;
+            int d = step >> 3;
+            if ((code & 4) != 0) d += step;
+            if ((code & 2) != 0) d += step >> 1;
+            if ((code & 1) != 0) d += step >> 2;
+            p = Math.max(-32768, Math.min(32767, (code & 8) != 0 ? p - d : p + d));
+            idx = Math.max(0, Math.min(88, idx + SHIFT[code & 7]));
+            out[4 + (n >> 1)] |= (byte) ((n & 1) != 0 ? code << 4 : code);
+        }
+        state[0] = p;
+        state[1] = idx;
+        return out;
+    }
+
     static short[] decode(byte[] b) {
         int p = (short) ((b[0] & 255) << 8 | (b[1] & 255));
         int idx = Math.min(88, b[2] & 255);
