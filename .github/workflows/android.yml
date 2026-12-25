@@ -1,0 +1,44 @@
+# Builds the Android walkie-talkie and publishes it as the "android" release:
+# https://github.com/amachitadze/dropchat/releases/download/android/drop-radio.apk
+name: android
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      # test builds are signed with a debug key kept in the Actions cache, so a new build installs over the old one.
+      # A public release needs a permanent key stored as a repository secret.
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: debug-keystore-v1 }
+      - name: web and Android speak the same format
+        run: |
+          node android/check/vector.mjs > vector.txt
+          mkdir -p out
+          javac -encoding utf8 -d out android/app/src/main/java/ge/avma/drop/radio/Radio.java android/check/RadioCheck.java || { echo '::error::RadioCheck does not compile'; exit 1; }
+          java -cp out ge.avma.drop.radio.RadioCheck vector.txt || { echo '::error::Android decodes differently from the web'; exit 1; }
+      - name: build
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          cd android
+          gradle --no-daemon assembleDebug 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          # compiler errors become annotations, readable without signing in
+          [ $status = 0 ] || grep -E "error:|What went wrong|^> |AAPT" -A2 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+          exit $status
+      - name: release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk drop-radio.apk
+          gh release view android >/dev/null 2>&1 || gh release create android --title "drop რაცია (Android)" --notes "სატესტო ვერსია. ჩამოტვირთე drop-radio.apk ტელეფონზე და დააყენე."
+          gh release upload android drop-radio.apk --clobber

@@ -10,10 +10,16 @@ const pretty = (c) => c.match(/.{4}/g).join('-');
 
 const load = () => { try { return JSON.parse(localStorage.getItem('radioGroups')) || []; } catch { return []; } };
 let groups = load();
-const store = () => localStorage.setItem('radioGroups', JSON.stringify(groups));
+const store = () => { localStorage.setItem('radioGroups', JSON.stringify(groups)); handOver(); };
 const did = localStorage.getItem('radioDid') || hex(crypto.getRandomValues(new Uint8Array(8)));
 localStorage.setItem('radioDid', did);
 const myName = () => $('#myName').value.trim() || (/iPad|Tablet/i.test(navigator.userAgent) ? 'პლანშეტი' : /Mobi|iPhone|Android/i.test(navigator.userAgent) ? 'ტელეფონი' : 'კომპიუტერი');
+
+// inside the Android app (window.DropApp) the app is told what to listen to while the page is not on screen
+function handOver() {
+  if (!window.DropApp || !window.dropReady) return;
+  window.DropApp.sync(JSON.stringify({ did, name: myName(), groups: groups.map((g) => ({ code: g.code, name: g.name, ownerKey: g.ownerKey, state: g.state })) }));
+}
 
 let toastT;
 function toastIn(dlg, text) { $(dlg).append($('#toast')); toast(text); }
@@ -103,8 +109,9 @@ function dropConn(c) {
   conns.delete(c.entry.code); clearTimeout(c.retry); c.ws?.close(); c.ws = null;
   if (audible === c) { audible = null; signal(null); }
 }
+let away = false; // the Android app took over the listening
 function connect(c) {
-  if (!c.id || conns.get(c.entry.code) !== c) return;
+  if (away || !c.id || conns.get(c.entry.code) !== c) return;
   clearTimeout(c.retry); c.paused = false;
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/radio-ws');
   ws.binaryType = 'arraybuffer';
@@ -335,7 +342,7 @@ function addGroup(code, name, owner) {
 /* ----- name, new group, joining (by QR or by code) ----- */
 const savedName = () => (localStorage.getItem('radioName') || localStorage.getItem('name') || '').trim();
 const paintMe = () => { $('#meBtn').textContent = '👤 ' + myName(); };
-const setName = (v) => { if (v.trim()) localStorage.setItem('radioName', v.trim()); else localStorage.removeItem('radioName'); $('#myName').value = savedName(); paintMe(); for (const c of conns.values()) tx({ t: 'name', name: myName() }, c); };
+const setName = (v) => { if (v.trim()) localStorage.setItem('radioName', v.trim()); else localStorage.removeItem('radioName'); $('#myName').value = savedName(); paintMe(); for (const c of conns.values()) tx({ t: 'name', name: myName() }, c); handOver(); };
 function openDlg(id) {
   const d = $(id), who = d.querySelector('.who');
   if (who) { who.value = ''; who.hidden = !!savedName(); } // the name is asked here only until there is one
@@ -405,6 +412,13 @@ async function toggleScan() {
 }
 $('#scanBtn').onclick = () => { audio(); toggleScan(); }; // the tap also lets incoming voice play later
 $('#joinDlg').addEventListener('close', stopScan);
+window.dropBackground = (on) => {
+  away = on;
+  if (!on) return void wakeUp(true);
+  release(); stopScan(); closeMic(); handOver();
+  for (const c of conns.values()) { c.paused = true; c.online = false; c.talker = ''; clearTimeout(c.retry); c.ws?.close(); c.ws = null; }
+  audible = null; paint();
+};
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') stopScan(); });
 // a device without a camera is not offered scanning
 navigator.mediaDevices?.enumerateDevices?.().then((d) => { if (!d.some((x) => x.kind === 'videoinput')) $('#scanBtn').hidden = true; }).catch(() => {});
@@ -434,8 +448,8 @@ addEventListener('keydown', (e) => { if (e.code === 'Space' && cur && !document.
 addEventListener('keyup', (e) => { if (e.code === 'Space' && cur && !/INPUT/.test(e.target.tagName)) { e.preventDefault(); release(); } });
 addEventListener('blur', release);
 addEventListener('pointerdown', () => { audio(); }); // any tap lets voice from all groups play
-function wakeUp() { // back on screen: reconnect whatever dropped
-  if (!looking()) return;
+function wakeUp(force) { // back on screen: reconnect whatever dropped
+  if (force !== true && !looking()) return;
   if (ac) audio();
   note?.close();
   if (cur) keepAwake(true);
@@ -472,6 +486,8 @@ if (new URLSearchParams(location.search).get('hub') === '1' && parent !== window
 }
 groups.slice(0, MAX_LISTEN).forEach(ensureConn);
 paintList();
+window.dropReady = true; handOver();
+if (window.DropApp) $('#foot').textContent = 'ხმა ისმის ჩაკეტილ ტელეფონზეც. გამოსართავად: შეტყობინებაში „გამორთვა“.';
 if (embedded) parent.postMessage({ drop: 'radio', ready: true }, '*');
 // opened from an invite link: the code is taken out of the address bar and the group is kept on this device
 const invited = parseInvite(location.hash);
