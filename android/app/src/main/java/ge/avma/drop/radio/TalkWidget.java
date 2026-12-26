@@ -42,7 +42,7 @@ public class TalkWidget extends AppWidgetProvider {
             JSONArray list = new JSONObject(context.getSharedPreferences("radio", Context.MODE_PRIVATE).getString("data", "")).getJSONArray("groups");
             for (int i = 0; i < list.length(); i++) {
                 JSONObject g = list.getJSONObject(i);
-                if (code.equals(g.getString("code"))) return g.optString("name", "ჯგუფი");
+                if (code.equals(g.getString("code"))) return g.optString("name", L.t(context, "ჯგუფი", "Group"));
             }
         } catch (Exception ignored) {
         }
@@ -56,8 +56,8 @@ public class TalkWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget);
         v.setInt(R.id.button, "setBackgroundResource", mode == TALKING ? R.drawable.w_talk : mode == LISTENING ? R.drawable.w_listen : R.drawable.w_idle);
         v.setImageViewResource(R.id.button, mode == LISTENING ? R.drawable.ic_sound : R.drawable.ic_mic);
-        String label = mode == TALKING ? (text != null ? text : "ლაპარაკობ") : mode == WAIT ? "უკავშირდება…" : mode == LISTENING ? "🔊 " + text
-                : text != null ? text : name != null ? name : "ჯგუფი წაშლილია";
+        String label = mode == TALKING ? (text != null ? text : L.t(context, "ლაპარაკობ", "You are talking")) : mode == WAIT ? L.t(context, "უკავშირდება…", "Connecting…") : mode == LISTENING ? "🔊 " + text
+                : text != null ? text : name != null ? name : L.t(context, "ჯგუფი წაშლილია", "Group deleted");
         v.setTextViewText(R.id.label, label);
         Intent talk = new Intent(context, ListenService.class).setAction(ListenService.TALK).putExtra("code", code);
         v.setOnClickPendingIntent(R.id.button, name == null

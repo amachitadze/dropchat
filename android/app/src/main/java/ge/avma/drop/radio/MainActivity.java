@@ -82,8 +82,8 @@ public class MainActivity extends Activity {
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (!r.isForMainFrame()) return;
                 failed = true;
-                v.loadData("<meta charset=utf-8><body style='font:18px sans-serif;text-align:center;padding:40px'>ინტერნეტი არ არის<br><br>"
-                        + "<a href='" + HOME + "'>ხელახლა ცდა</a>", "text/html; charset=utf-8", "utf-8");
+                v.loadData("<meta charset=utf-8><body style='font:18px sans-serif;text-align:center;padding:40px'>" + L.t(MainActivity.this, "ინტერნეტი არ არის", "No internet") + "<br><br>"
+                        + "<a href='" + HOME + "'>" + L.t(MainActivity.this, "ხელახლა ცდა", "Try again") + "</a>", "text/html; charset=utf-8", "utf-8");
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -258,7 +258,12 @@ public class MainActivity extends Activity {
 
     /** a newer build on GitHub? offer it; the download and the install are done by the phone's browser and installer */
     private void checkUpdate() {
-        if (System.currentTimeMillis() - checkedAt < 30 * 60_000) return;
+        checkUpdate(false);
+    }
+
+    /** asked: the person pressed "check for updates", so answer even when there is nothing new */
+    private void checkUpdate(boolean asked) {
+        if (!asked && System.currentTimeMillis() - checkedAt < 30 * 60_000) return;
         checkedAt = System.currentTimeMillis();
         new Thread(() -> {
             try {
@@ -272,10 +277,30 @@ public class MainActivity extends Activity {
                 }
                 @SuppressWarnings("deprecation")
                 int mine = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                if (asked) getSharedPreferences("update", MODE_PRIVATE).edit().remove("at").apply();
                 if (latest > mine) runOnUiThread(() -> offer(latest));
+                else if (asked) say(L.t(MainActivity.this, "უახლესი ვერსია გიყენია", "You have the latest version"));
             } catch (Exception ignored) { // offline, or GitHub did not answer: ask again next time
+                if (asked) say(L.t(MainActivity.this, "ვერ შემოწმდა, სცადე მოგვიანებით", "Could not check, try later"));
             }
         }).start();
+    }
+
+    private void say(String text) {
+        runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show());
+    }
+
+    /** the phone's own screen for the app's notifications, battery use or everything else */
+    private void openSettings(String what) {
+        Intent app = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+        Intent i = app;
+        if ("notify".equals(what) && Build.VERSION.SDK_INT >= 26) i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        if ("battery".equals(what)) i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+        try {
+            startActivity(i);
+        } catch (Exception e) {
+            startActivity(app);
+        }
     }
 
     private void offer(int latest) {
@@ -283,16 +308,16 @@ public class MainActivity extends Activity {
         boolean postponed = p.getInt("version", 0) == latest && System.currentTimeMillis() - p.getLong("at", 0) < 24 * 3600_000L;
         if (postponed || isFinishing() || !visible || (updateDialog != null && updateDialog.isShowing())) return;
         updateDialog = new android.app.AlertDialog.Builder(this)
-                .setTitle("ახალი ვერსიაა")
-                .setMessage("ჩამოიტვირთება drop.apk. გახსენი ჩამოტვირთული ფაილი და დააყენე ზემოდან: ჯგუფები და პარამეტრები დარჩება.")
-                .setPositiveButton("ჩამოტვირთვა", (d, w) -> {
+                .setTitle(L.t(MainActivity.this, "ახალი ვერსიაა", "New version"))
+                .setMessage(L.t(MainActivity.this, "ჩამოიტვირთება drop.apk. გახსენი ჩამოტვირთული ფაილი და დააყენე ზემოდან: ჯგუფები და პარამეტრები დარჩება.", "drop.apk will be downloaded. Open the file and install over this one: groups and settings stay."))
+                .setPositiveButton(L.t(MainActivity.this, "ჩამოტვირთვა", "Download"), (d, w) -> {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASE + "drop.apk")));
                     } catch (Exception e) {
-                        Toast.makeText(this, "ბრაუზერი ვერ გაიხსნა", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, L.t(MainActivity.this, "ბრაუზერი ვერ გაიხსნა", "Could not open the browser"), Toast.LENGTH_LONG).show();
                     }
                 })
-                .setNegativeButton("მოგვიანებით", (d, w) -> p.edit().putInt("version", latest).putLong("at", System.currentTimeMillis()).apply())
+                .setNegativeButton(L.t(MainActivity.this, "მოგვიანებით", "Later"), (d, w) -> p.edit().putInt("version", latest).putLong("at", System.currentTimeMillis()).apply())
                 .show();
     }
 
@@ -333,6 +358,31 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void bars(boolean light) {
             runOnUiThread(() -> paintBars(light));
+        }
+
+        @JavascriptInterface
+        public void lang(String code) {
+            L.set(MainActivity.this, code);
+        }
+
+        @SuppressWarnings("deprecation")
+        @JavascriptInterface
+        public String version() {
+            try {
+                return String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).versionCode);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void checkNow() {
+            runOnUiThread(() -> checkUpdate(true));
+        }
+
+        @JavascriptInterface
+        public void settings(String what) {
+            runOnUiThread(() -> openSettings(what));
         }
 
         @JavascriptInterface
@@ -387,7 +437,7 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT < 29 && !has(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
                 runOnUiThread(() -> {
                     requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, ASK_STORAGE);
-                    Toast.makeText(MainActivity.this, "დართე ნებართვა და ხელახლა დააჭირე ჩამოტვირთვას", Toast.LENGTH_LONG).show();
+                    Toast.makeText(MainActivity.this, L.t(MainActivity.this, "დართე ნებართვა და ხელახლა დააჭირე ჩამოტვირთვას", "Allow it and tap download again"), Toast.LENGTH_LONG).show();
                 });
                 return 0;
             }
@@ -406,7 +456,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void saveFailed() {
-            runOnUiThread(() -> Toast.makeText(MainActivity.this, "ფაილი ვერ ჩამოიტვირთა", Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> Toast.makeText(MainActivity.this, L.t(MainActivity.this, "ფაილი ვერ ჩამოიტვირთა", "The file was not downloaded"), Toast.LENGTH_LONG).show());
         }
 
         /** the page hands over what is needed to listen: this device's name and id and its saved groups */

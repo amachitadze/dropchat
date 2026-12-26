@@ -1,11 +1,30 @@
 [
   {
+    "v": "1.20.0",
+    "date": "2026-12-27",
+    "notes": [
+      "ინგლისური ენა მთელ აპლიკაციაში: ჩატები, პარამეტრები, ინფო ფანჯრები.",
+      "პარამეტრების ღილაკი მთავარ გვერდზე: შეტყობინებებისა და განახლებების ინსტრუქცია.",
+      "რაციიდან ენის გადამრთელი მოიხსნა; ენა მთავარ გვერდზე იცვლება."
+    ],
+    "notes_en": [
+      "English across the whole app: chats, settings, info windows.",
+      "A settings button on the start page: how to get notifications and updates.",
+      "The language is now picked on the start page only."
+    ]
+  },
+  {
     "v": "1.19.0",
     "date": "2026-12-27",
     "notes": [
       "ინგლისური ენა: მთავარი გვერდი და რაცია.",
       "Android აპში PDF და ვიდეო პირდაპირ ფანჯარაში იხსნება.",
       "რაციის სიგნალი ხმამაღალია და აპი შეტყობინებებში ჩანს."
+    ],
+    "notes_en": [
+      "English: the start page and the walkie-talkie.",
+      "PDF and video open in the window in the Android app.",
+      "A louder call signal; the app shows among notifications."
     ]
   },
   {

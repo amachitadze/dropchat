@@ -195,7 +195,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 <div class="toast" id="toast"></div>
 <script src="/i18n.js"></script>
 <script src="/lang.js"></script>
-<script src="/lang.js"></script>
+<script src="/prefs.js"></script>
 <script src="/sound.js"></script>
 <script>
 const ONLINE = 'https://app.drop.avma.ge';
@@ -333,13 +333,13 @@ function onNearby(e) {
 /* ----- the program: keep the server running while this window is open, check for updates ----- */
 let appInfo = null;
 const post = (p) => fetch('/api/app/' + p, { method: 'POST', headers: UI }).then((r) => r.json());
-function notesList(entries) { return '<ul>' + entries.flatMap((e) => e.notes || []).map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul>'; }
+function notesList(entries) { return '<ul>' + entries.flatMap((e) => e['notes_' + dropLang()] || e.notes || []).map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul>'; }
 let laterV = '';
 function showUpdate(u) {
   if (u.v === laterV) return;
   const box = $('#upd');
   box.hidden = false;
-  box.innerHTML = '<div class="tx"><b>' + t('upd.title') + ' ' + esc(u.v) + '</b><ul>' + u.entries.flatMap((e) => e.notes || []).map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></div><div class="acts"><button id="updLater" type="button">' + t('upd.later') + '</button><button class="solid" id="updGo" type="button">' + t('upd.go') + '</button></div>';
+  box.innerHTML = '<div class="tx"><b>' + t('upd.title') + ' ' + esc(u.v) + '</b><ul>' + u.entries.flatMap((e) => e['notes_' + dropLang()] || e.notes || []).map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></div><div class="acts"><button id="updLater" type="button">' + t('upd.later') + '</button><button class="solid" id="updGo" type="button">' + t('upd.go') + '</button></div>';
   $('#updLater').onclick = () => { laterV = u.v; box.hidden = true; };
   $('#updGo').onclick = async () => {
     box.innerHTML = '<div class="tx"><b>' + t('upd.busy') + '</b><br>' + t('upd.busy.text') + '</div>';
@@ -363,7 +363,7 @@ function showNew(entries, v) {
   document.body.append(m);
 }
 async function boot() {
-  try { appInfo = await (await fetch('/api/app/state', { cache: 'no-store' })).json(); } catch { return; }
+  try { appInfo = await (await fetch('/api/app/state', { cache: 'no-store' })).json(); window.appVersion = appInfo.version; } catch { return; }
   paint();
   const ping = () => post('alive').catch(() => {});
   ping(); setInterval(ping, 20000);

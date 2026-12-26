@@ -584,12 +584,9 @@ window.dropReady = true; handOver();
 if (window.DropApp) $('#foot').dataset.i18n = 'r.footApp';
 /* ----- language ----- */
 const paintLang = () => {
-  $('#langItem .muted').textContent = DROP_LANGS.find((l) => l.code === dropLang())?.name || '';
-  $('#langItem').hidden = DROP_LANGS.length < 2;
   $('#myName').placeholder = t(/iPad|Tablet/i.test(navigator.userAgent) ? 'r.dev.tablet' : /Mobi|iPhone|Android/i.test(navigator.userAgent) ? 'r.dev.phone' : 'r.dev.computer');
   paintMe(); paintMissed(); paintList(); paint();
 };
-$('#langItem').onclick = () => setLang(DROP_LANGS[(DROP_LANGS.findIndex((l) => l.code === dropLang()) + 1) % DROP_LANGS.length].code); // one tap: the next language
 addEventListener('drop-lang', paintLang);
 applyI18n();
 if (embedded) parent.postMessage({ drop: 'radio', ready: true }, '*');

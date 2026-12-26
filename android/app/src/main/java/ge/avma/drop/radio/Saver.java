@@ -57,7 +57,7 @@ final class Saver {
             jobs.put(++next, j);
             return next;
         } catch (Exception e) {
-            say("ფაილი ვერ შეინახა");
+            say(L.t(context, "ფაილი ვერ შეინახა", "The file was not saved"));
             return 0;
         }
     }
@@ -91,7 +91,7 @@ final class Saver {
         } catch (Exception e) {
             ok = false;
         }
-        say(ok ? "შენახულია Downloads-ში: " + j.name : "ფაილი ვერ შეინახა");
+        say(ok ? L.t(context, "შენახულია Downloads-ში: ", "Saved to Downloads: ") + j.name : L.t(context, "ფაილი ვერ შეინახა", "The file was not saved"));
     }
 
     private void say(String text) {

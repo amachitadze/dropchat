@@ -68,7 +68,7 @@ public class ListenService extends Service {
     private String wanted; // group code the widget asked to talk in, until the server answers
     private Group talkingIn; // group we hold the floor in
     private volatile boolean recording;
-    private final Runnable giveUp = () -> endTalk("ვერ დაუკავშირდა");
+    private final Runnable giveUp = () -> endTalk(L.t(ListenService.this, "ვერ დაუკავშირდა", "Could not connect"));
     private final Runnable timeUp = () -> endTalk(null);
 
     private class Group {
@@ -142,8 +142,8 @@ public class ListenService extends Service {
 
     static void channels(android.content.Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("on", "რაცია ჩართულია", NotificationManager.IMPORTANCE_LOW));
-        NotificationChannel talk = new NotificationChannel("talk", "ხმოვანი შეტყობინება", NotificationManager.IMPORTANCE_HIGH);
+        nm.createNotificationChannel(new NotificationChannel("on", L.t(c, "რაცია ჩართულია", "Walkie-talkie on"), NotificationManager.IMPORTANCE_LOW));
+        NotificationChannel talk = new NotificationChannel("talk", L.t(c, "ხმოვანი შეტყობინება", "Voice message"), NotificationManager.IMPORTANCE_HIGH);
         talk.setSound(null, null); // the voice itself is the sound
         nm.createNotificationChannel(talk);
     }
@@ -151,7 +151,7 @@ public class ListenService extends Service {
     static void talkNote(android.content.Context c, String group, String who, Notification.Action play) {
         PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder n = new Notification.Builder(c, "talk").setSmallIcon(R.drawable.ic_stat).setContentIntent(open)
-                .setContentTitle("ჯგუფი „" + group + "“: ხმოვანი შეტყობინება").setContentText("ლაპარაკობს " + who)
+                .setContentTitle(L.t(c, "ჯგუფი „", "Group “") + group + L.t(c, "“: ხმოვანი შეტყობინება", "”: voice message")).setContentText(who + L.t(c, " ლაპარაკობს", " is talking"))
                 .setCategory(Notification.CATEGORY_MESSAGE).setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true);
         if (play != null) n.addAction(play);
         c.getSystemService(NotificationManager.class).notify(2, n.build());
@@ -165,10 +165,10 @@ public class ListenService extends Service {
     private void show(boolean background) {
         PendingIntent off = PendingIntent.getService(this, 1, new Intent(this, ListenService.class).setAction(OFF), PendingIntent.FLAG_IMMUTABLE);
         boolean muted = muted();
-        Notification n = base("on").setContentTitle(muted ? "რაცია ჩართულია · ჩუმად" : "რაცია ჩართულია").setContentText(background ? "ფონში ვუსმენ ჯგუფებს" + status : "აპი გახსნილია")
+        Notification n = base("on").setContentTitle(muted ? L.t(ListenService.this, "რაცია ჩართულია · ჩუმად", "Walkie-talkie on · quiet") : L.t(ListenService.this, "რაცია ჩართულია", "Walkie-talkie on")).setContentText(background ? L.t(ListenService.this, "ფონში ვუსმენ ჯგუფებს", "Listening to groups in the background") + status : L.t(ListenService.this, "აპი გახსნილია", "The app is open"))
                 .setOngoing(true).setOnlyAlertOnce(true)
-                .addAction(new Notification.Action.Builder(null, muted ? "ხმის ჩართვა" : "ჩუმად", action(MUTE, 2)).build())
-                .addAction(new Notification.Action.Builder(null, "გამორთვა", off).build()).build();
+                .addAction(new Notification.Action.Builder(null, muted ? L.t(ListenService.this, "ხმის ჩართვა", "Sound on") : L.t(ListenService.this, "ჩუმად", "Quiet"), action(MUTE, 2)).build())
+                .addAction(new Notification.Action.Builder(null, L.t(ListenService.this, "გამორთვა", "Turn off"), off).build()).build();
         if (Build.VERSION.SDK_INT >= 29) {
             int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
             boolean mic = (wanted != null || talkingIn != null) && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -226,7 +226,7 @@ public class ListenService extends Service {
                     Group g = new Group();
                     g.data = list.getJSONObject(i);
                     g.code = g.data.getString("code");
-                    g.name = g.data.optString("name", "ჯგუფი");
+                    g.name = g.data.optString("name", L.t(ListenService.this, "ჯგუფი", "Group"));
                     byte[] bits = Radio.derive(g.code); // slow on purpose, so off the main thread
                     g.id = Radio.groupId(bits);
                     g.key = Radio.groupKey(bits);
@@ -234,7 +234,7 @@ public class ListenService extends Service {
                         if (!listening) return;
                         groups.add(g);
                         did = all.optString("did");
-                        myName = all.optString("name", "ტელეფონი");
+                        myName = all.optString("name", L.t(ListenService.this, "ტელეფონი", "Phone"));
                         ringFirst = all.optBoolean("ring");
                         connect(g, did, myName);
                     });
@@ -286,7 +286,7 @@ public class ListenService extends Service {
                             case "heard":
                                 if (talkingIn == g && "loud".equals(m.optString("how"))) {
                                     hearers.add(m.optString("id"));
-                                    TalkWidget.show(ListenService.this, g.code, TalkWidget.TALKING, "გისმენს " + hearers.size());
+                                    TalkWidget.show(ListenService.this, g.code, TalkWidget.TALKING, L.t(ListenService.this, "გისმენს ", "Listening: ") + hearers.size());
                                 }
                                 break;
                             case "state":
@@ -303,10 +303,10 @@ public class ListenService extends Service {
                                 else ws.send("{\"t\":\"end\"}");
                                 break;
                             case "busy":
-                                if (g.code.equals(wanted)) endTalk("სხვა ლაპარაკობს");
+                                if (g.code.equals(wanted)) endTalk(L.t(ListenService.this, "სხვა ლაპარაკობს", "Someone else is talking"));
                                 break;
                             case "wait":
-                                if (g.code.equals(wanted)) endTalk("ელოდება ადმინს");
+                                if (g.code.equals(wanted)) endTalk(L.t(ListenService.this, "ელოდება ადმინს", "Waiting for the admin"));
                                 break;
                             case "talking":
                                 talking(g, m.optString("id"));
@@ -317,7 +317,7 @@ public class ListenService extends Service {
                                 break;
                             case "gone":
                                 g.closed = true; // removed, deleted, or opened elsewhere: do not come back by ourselves
-                                if (talkingIn == g || g.code.equals(wanted)) endTalk("ჯგუფი მიუწვდომელია");
+                                if (talkingIn == g || g.code.equals(wanted)) endTalk(L.t(ListenService.this, "ჯგუფი მიუწვდომელია", "Group unavailable"));
                                 quiet(g);
                                 break;
                             default:
@@ -356,7 +356,7 @@ public class ListenService extends Service {
             private void retry(WebSocket ws) {
                 main.post(() -> {
                     if (g.ws != ws || g.closed) return;
-                    if (talkingIn == g) endTalk("კავშირი გაწყდა");
+                    if (talkingIn == g) endTalk(L.t(ListenService.this, "კავშირი გაწყდა", "Connection lost"));
                     quiet(g);
                     g.online = false;
                     g.names.clear();
@@ -390,7 +390,7 @@ public class ListenService extends Service {
         }
         if (g.ws != null) g.ws.send("{\"t\":\"heard\",\"how\":\"" + (g.holding ? "quiet" : "loud") + "\"}");
         TalkWidget.show(this, g.code, TalkWidget.LISTENING, who);
-        talkNote(this, g.name, who, g.holding ? new Notification.Action.Builder(null, "▶ მოსმენა", action(PLAY, 4)).build() : null);
+        talkNote(this, g.name, who, g.holding ? new Notification.Action.Builder(null, L.t(ListenService.this, "▶ მოსმენა", "▶ Play"), action(PLAY, 4)).build() : null);
     }
 
     private void playMissed() {
@@ -427,7 +427,7 @@ public class ListenService extends Service {
         }
         if (MainActivity.onScreen) return;
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            TalkWidget.show(this, code, TalkWidget.IDLE, "გახსენი აპი: მიკროფონი");
+            TalkWidget.show(this, code, TalkWidget.IDLE, L.t(ListenService.this, "გახსენი აპი: მიკროფონი", "Open the app: microphone"));
             return;
         }
         wanted = code;
@@ -471,7 +471,7 @@ public class ListenService extends Service {
                     else if (recording) ws.send(ByteString.of(Radio.seal(g.key, Radio.encode(frame, state))));
                 }
             } catch (Exception e) {
-                main.post(() -> endTalk("მიკროფონი ვერ ჩაირთო"));
+                main.post(() -> endTalk(L.t(ListenService.this, "მიკროფონი ვერ ჩაირთო", "Microphone did not start")));
             } finally {
                 if (rec != null) rec.release();
                 ws.send("{\"t\":\"end\"}"); // after the last frame has left
