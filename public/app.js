@@ -909,7 +909,10 @@ async function openViewer(it) {
   else if (isVid(it)) { node = el('video'); node.src = src; node.controls = true; node.autoplay = true; node.playsInline = true; }
   else if (isAud(it)) { node = el('audio'); node.src = src; node.controls = true; node.autoplay = true; }
   else { node = el('iframe'); node.src = src; node.title = it.name; }
+  body.classList.remove('zoom');
+  if (isImg(it)) node.onclick = () => body.classList.toggle('zoom'); // a tall picture: tap to see it full width and scroll
   body.append(node);
+  $('#vOpen').hidden = !!window.DropApp; // the app has no tabs
   $('#vName').textContent = it.name; $('#vOpen').href = src; $('#vDl').onclick = () => download(it);
   if (!viewer.open) viewer.showModal();
 }

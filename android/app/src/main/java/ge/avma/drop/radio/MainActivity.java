@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
         setContentView(web);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setTextZoom(100); // the pages look as in the browser; the phone's large font pushed them apart
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Bridge(), "DropApp");
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);

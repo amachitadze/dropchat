@@ -335,7 +335,7 @@ dialog.exit label.s-row { cursor: pointer; }
 @media (min-width: 900px) { .offer { bottom: 28px; } }
 
 /* ---- manual code under the QR ---- */
-.manual { margin: 22px auto 0; display: grid; gap: 10px; justify-items: center; max-width: 300px; font-size: 13px; }
+.manual { margin: 22px auto 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center; max-width: 300px; font-size: 13px; }
 .manual .chars span { display: flex; gap: 4px; }
 .manual .join { width: 100%; margin-top: 4px; }
 .about-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -472,9 +472,17 @@ dialog.viewer[open] { display: flex; }
 .viewer header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex: none; }
 .viewer header b { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .viewer header .sp { flex: 1; }
-.viewer header .pill { flex: none; text-decoration: none; }
-#vBody { flex: 1; min-height: 0; display: grid; place-items: center; background: #0d0d0d; }
+.viewer header .pill { flex: none; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+@media (max-width: 640px) { /* the name on its own line, the buttons share the next one */
+  .viewer header { flex-wrap: wrap; row-gap: 10px; }
+  .viewer header b { flex: 1 1 100%; text-align: center; }
+  .viewer header .sp { display: none; }
+  .viewer header .pill { flex: 1; min-height: 40px; }
+}
+#vBody { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: auto; background: #0d0d0d; }
 #vBody > img, #vBody > video { max-width: 100%; max-height: 100%; object-fit: contain; }
+#vBody > img { width: 100%; height: 100%; cursor: zoom-in; }
+#vBody.zoom { display: block; } #vBody.zoom > img { height: auto; max-height: none; cursor: zoom-out; }
 #vBody > iframe { width: 100%; height: 100%; border: 0; background: #fff; }
 #vBody > audio { width: min(520px, 90%); }
 .card video.thumb { width: 100%; max-height: 360px; border-radius: 12px; background: #000; display: block; }
