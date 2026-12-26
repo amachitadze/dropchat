@@ -46,7 +46,7 @@ public class ListenService extends Service {
     private static final String PLAY = "play"; // notification button: the message that was kept
     private static final String MUTE = "mute"; // notification button: quiet mode on and off
     private static final String CHECK = "check"; // alarm: are the connections still alive?
-    private static final long TALK_GAP = 120_000; // within this long after a heard message no signal comes first
+    private static final long TALK_GAP = 60_000; // within this long after a heard message no signal comes first
     private static final long SILENCE = 150_000; // the server gives a sign of life every minute
 
     private final Handler main = new Handler(Looper.getMainLooper());

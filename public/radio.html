@@ -69,6 +69,13 @@ label.sw { display: flex; gap: 12px; align-items: flex-start; } label.sw input {
 .mutebtn.on { color: var(--danger); border-color: var(--danger); }
 .signal.missed { top: auto; bottom: calc(80px + env(safe-area-inset-bottom)); }
 .hearers { text-align: center; min-height: 20px; margin-top: -16px; }
+.pill.dots { width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; flex: none; }
+.dots svg { width: 20px; height: 20px; fill: currentColor; }
+.mutebtn { flex: none; }
+.menu { position: fixed; z-index: 24; width: min(290px, calc(100vw - 24px)); display: flex; flex-direction: column; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 44px -16px rgba(0,0,0,.55); }
+.menu .mi { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; border-radius: 12px; text-align: left; cursor: pointer; line-height: 1.35; }
+.menu .mi:hover { background: var(--bg); }
+.menu .mi input { width: 20px; height: 20px; flex: none; }
 .wide, .pick { display: none; }
 /* computer: groups on the left, the open group on the right */
 @media (min-width: 820px) {
@@ -103,10 +110,8 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <div class="head">
     <button class="pill" id="home" type="button" hidden>‹ მთავარი</button>
     <h1>რაცია</h1>
-    <button class="pill me" id="meBtn" type="button" title="შენი სახელი"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-4 4-5.5 7.5-5.5s6.3 1.5 7.5 5.5"/></svg><span></span></button>
-    <button class="pill mutebtn" type="button" aria-label="ჩუმი რეჟიმი"></button>
-    <button class="pill theme" id="themeBtn" data-theme-btn type="button" title="თემის შეცვლა" aria-label="თემის შეცვლა"></button>
-    <button class="pill info" data-info type="button" title="როგორ მუშაობს" aria-label="როგორ მუშაობს" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button>
+    <button class="pill mutebtn" type="button" aria-label="ჩუმი რეჟიმი" hidden></button>
+    <button class="pill dots" type="button" title="მენიუ" aria-label="მენიუ" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
   </div>
   <div id="groups" style="display:flex;flex-direction:column;gap:8px"></div>
   <p class="muted empty" id="empty">ჯგუფი ჯერ არ გაქვს.<br>შექმენი ახალი ან შედი არსებულში.</p>
@@ -139,11 +144,9 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 
 <dialog id="meDlg">
   <form class="dlg" id="meForm">
-    <h2>ჩემი პარამეტრები</h2>
+    <h2>შენი სახელი</h2>
     <p class="muted">ამ სახელით გხედავენ ჯგუფის წევრები.</p>
     <input type="text" id="myName" maxlength="30" autocomplete="nickname">
-    <label class="sw"><input type="checkbox" id="mutedSw"><span>ჩუმი რეჟიმი<br><span class="muted">შეტყობინება მოვა, ხმამაღლა არ გაისმის. მოისმენ, როცა დააჭერ.</span></span></label>
-    <label class="sw"><input type="checkbox" id="ringSw"><span>პირველი შეტყობინება სიგნალით<br><span class="muted">ჯერ რაციის შიშინი; ხმა გაისმის, როცა დააჭერ. შემდეგ 2 წუთი საუბარი პირდაპირ ისმის.</span></span></label>
     <div class="row end"><button class="pill" type="button" data-close>გაუქმება</button><button class="pill solid" type="submit">შენახვა</button></div>
   </form>
 </dialog>
@@ -154,9 +157,8 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <div class="head">
     <button class="pill" id="back" type="button">‹ ჯგუფები</button>
     <h1 id="title"></h1>
-    <button class="pill mutebtn" type="button" aria-label="ჩუმი რეჟიმი"></button>
-    <button class="pill" id="invite" type="button">მოწვევა</button>
-    <button class="pill" id="menu" type="button" aria-label="პარამეტრები">⚙</button>
+    <button class="pill mutebtn" type="button" aria-label="ჩუმი რეჟიმი" hidden></button>
+    <button class="pill dots" type="button" title="მენიუ" aria-label="მენიუ" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
   </div>
   <div id="asks" style="display:flex;flex-direction:column;gap:8px"></div>
   <div class="people" id="people"></div>
@@ -193,6 +195,15 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <div class="status" id="darkStatus"></div>
   <div id="darkSlot"></div>
   <button class="pill" id="darkOff" type="button" style="background:#0d0d0e;border-color:#1c1c1f">ეკრანის დაბრუნება</button>
+</div>
+<div class="menu" id="menuPop" hidden>
+  <label class="mi"><span>ჩუმი რეჟიმი<br><span class="muted">მოვა, ხმამაღლა არ გაისმის</span></span><input type="checkbox" id="mutedSw"></label>
+  <label class="mi"><span>პირველი სიგნალით<br><span class="muted">ჯერ შიშინი, ხმა დაჭერის შემდეგ</span></span><input type="checkbox" id="ringSw"></label>
+  <button class="mi" id="meBtn" type="button">შენი სახელი<span class="muted"></span></button>
+  <button class="mi" id="invite" type="button" data-room>ჯგუფში მოწვევა</button>
+  <button class="mi" id="menu" type="button" data-room>ჯგუფის პარამეტრები</button>
+  <div class="mi" data-list><span>თემა</span><button class="pill theme" id="themeBtn" data-theme-btn type="button" title="თემის შეცვლა" aria-label="თემის შეცვლა"></button></div>
+  <button class="mi" data-info data-list type="button" hidden>როგორ მუშაობს</button>
 </div>
 <button class="signal" id="signal" type="button" hidden></button>
 <button class="signal missed" id="missed" type="button" hidden></button>

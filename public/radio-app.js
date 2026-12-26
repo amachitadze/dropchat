@@ -60,7 +60,7 @@ function beep(freq, ms = 90) {
 /* ---------- quiet mode and "signal first": the message is kept (only in memory) until the person asks for it ---------- */
 let muted = window.DropApp?.muted ? window.DropApp.muted() : localStorage.getItem('radioMuted') === '1';
 let ringFirst = localStorage.getItem('radioRing') === '1';
-const TALK_GAP = 120_000; // within this long after a heard message it is a conversation: no signal first
+const TALK_GAP = 60_000; // within this long after a heard message it is a conversation: no signal first
 let missed = null; // { c, who, chunks, live } — the newest message not played
 function hiss() { // the radio's static, ending in a chirp
   if (window.DropApp?.hiss) return window.DropApp.hiss();
@@ -75,6 +75,7 @@ function paintMissed() {
   if (missed) $('#missed').textContent = '▶ მოისმინე: ' + missed.who + ' (' + missed.c.entry.name + ')';
   for (const b of document.querySelectorAll('.mutebtn')) {
     b.classList.toggle('on', muted);
+    b.hidden = !muted; // in the header only as a reminder, and to switch it off with one tap
     b.title = muted ? 'ჩუმი რეჟიმი ჩართულია' : 'ჩუმი რეჟიმი';
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/>' + (muted ? '<path d="m16.5 9.5 5 5m0-5-5 5"/>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>') + '</svg>';
   }
@@ -416,6 +417,22 @@ for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.c
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 $('#myName').placeholder = myName();
 setName(savedName());
+/* ----- the three dots ----- */
+const menu = $('#menuPop');
+for (const b of document.querySelectorAll('.dots')) b.onclick = (e) => {
+  e.stopPropagation();
+  if (!menu.hidden) return void (menu.hidden = true);
+  const room = !!b.closest('#room'), box = b.getBoundingClientRect();
+  for (const x of menu.querySelectorAll('[data-room]')) x.hidden = !room;
+  for (const x of menu.querySelectorAll('[data-list]:not([data-info])')) x.hidden = room;
+  menu.querySelector('[data-info]').hidden = room || !window.DropInfo;
+  menu.style.top = box.bottom + 6 + 'px';
+  menu.style.left = Math.max(12, box.right - Math.min(290, innerWidth - 24)) + 'px';
+  menu.hidden = false;
+};
+addEventListener('click', (e) => { // a tap outside, or on an action, closes it; a switch or the theme stays open
+  if (!menu.contains(e.target) || e.target.closest('button.mi')) menu.hidden = true;
+});
 $('#meBtn').onclick = () => { $('#myName').value = savedName(); openDlg('#meDlg'); };
 $('#meForm').onsubmit = (e) => { e.preventDefault(); setName($('#myName').value); $('#meDlg').close(); };
 $('#openNew').onclick = () => { $('#newName').value = ''; openDlg('#newDlg'); };
@@ -494,7 +511,7 @@ $('#ringSw').checked = ringFirst;
 $('#ringSw').onchange = (e) => { ringFirst = e.target.checked; localStorage.setItem('radioRing', ringFirst ? '1' : '0'); handOver(); if (ringFirst) { audio(); hiss(); } };
 $('#missed').onclick = playMissed;
 paintMissed();
-$('#back').onclick = leaveRoom;
+$('#back').onclick = () => { menu.hidden = true; leaveRoom(); };
 $('#invite').onclick = showInvite;
 $('#menu').onclick = () => { $('#settings').hidden = !$('#settings').hidden; $('#inviteBox').hidden = true; if (!$('#settings').hidden) $('#settings').scrollIntoView({ behavior: 'smooth' }); };
 $('#copyLink').onclick = () => navigator.clipboard.writeText(inviteLink()).then(() => toast('ბმული დაკოპირდა'), () => toast('ვერ დაკოპირდა: მონიშნე კოდი და ხელით დააკოპირე'));
