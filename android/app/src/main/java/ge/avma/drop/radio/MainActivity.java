@@ -48,7 +48,6 @@ public class MainActivity extends Activity {
     private Saver saver;
     private static final String RELEASE = "https://github.com/amachitadze/dropchat/releases/download/android/";
     private long checkedAt;
-    private static final String INSTALL = "ge.avma.drop.INSTALL";
     private android.app.AlertDialog updateDialog;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -282,78 +281,16 @@ public class MainActivity extends Activity {
         if (postponed || isFinishing() || !visible || (updateDialog != null && updateDialog.isShowing())) return;
         updateDialog = new android.app.AlertDialog.Builder(this)
                 .setTitle("ახალი ვერსიაა")
-                .setMessage("აპი თვითონ ჩამოტვირთავს და დააყენებს. ჯგუფები და პარამეტრები დარჩება.")
-                .setPositiveButton("განახლება", (d, w) -> updateNow())
+                .setMessage("ჩამოიტვირთება drop.apk. გახსენი ჩამოტვირთული ფაილი და დააყენე ზემოდან: ჯგუფები და პარამეტრები დარჩება.")
+                .setPositiveButton("ჩამოტვირთვა", (d, w) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASE + "drop.apk")));
+                    } catch (Exception e) {
+                        Toast.makeText(this, "ბრაუზერი ვერ გაიხსნა", Toast.LENGTH_LONG).show();
+                    }
+                })
                 .setNegativeButton("მოგვიანებით", (d, w) -> p.edit().putInt("version", latest).putLong("at", System.currentTimeMillis()).apply())
                 .show();
-    }
-
-    private boolean waitingToInstall; // sent to the settings screen for the "install apps" permission
-    private boolean downloading;
-
-    private void updateNow() {
-        if (!getPackageManager().canRequestPackageInstalls()) { // asked once per phone
-            waitingToInstall = true;
-            Toast.makeText(this, "ჩართე „ამ წყაროდან დაშვება“ და დაბრუნდი უკან", Toast.LENGTH_LONG).show();
-            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
-            return;
-        }
-        if (downloading) return;
-        downloading = true;
-        Toast.makeText(this, "იტვირთება ახალი ვერსია…", Toast.LENGTH_LONG).show();
-        new Thread(() -> {
-            android.content.pm.PackageInstaller installer = getPackageManager().getPackageInstaller();
-            int id = -1;
-            try {
-                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(RELEASE + "drop.apk").openConnection();
-                c.setConnectTimeout(10_000);
-                c.setReadTimeout(30_000);
-                c.setUseCaches(false);
-                if (c.getResponseCode() != 200) throw new java.io.IOException("http");
-                android.content.pm.PackageInstaller.SessionParams params = new android.content.pm.PackageInstaller.SessionParams(
-                        android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                params.setAppPackageName(getPackageName()); // nothing but a new drop can come through here
-                id = installer.createSession(params);
-                try (android.content.pm.PackageInstaller.Session session = installer.openSession(id)) {
-                    try (java.io.InputStream in = c.getInputStream(); java.io.OutputStream out = session.openWrite("drop", 0, -1)) {
-                        byte[] buffer = new byte[65536];
-                        for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
-                        session.fsync(out);
-                    }
-                    int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0);
-                    Intent back = new Intent(this, MainActivity.class).setAction(INSTALL);
-                    session.commit(android.app.PendingIntent.getActivity(this, 7, back, flags).getIntentSender());
-                }
-            } catch (Exception e) {
-                if (id >= 0) try { installer.abandonSession(id); } catch (Exception ignored) { }
-                runOnUiThread(() -> Toast.makeText(this, "განახლება ვერ ჩამოიტვირთა, სცადე ხელახლა", Toast.LENGTH_LONG).show());
-            }
-            downloading = false;
-        }).start();
-    }
-
-    /** the installer's answers: first "ask the person", later only a failure (success restarts the app) */
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        if (!INSTALL.equals(intent.getAction())) return;
-        int status = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
-        if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            @SuppressWarnings("deprecation")
-            Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-            if (confirm != null) startActivity(confirm);
-        } else if (status != android.content.pm.PackageInstaller.STATUS_SUCCESS && status != android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) {
-            Toast.makeText(this, "ვერ დაყენდა: " + intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (waitingToInstall) {
-            waitingToInstall = false;
-            if (getPackageManager().canRequestPackageInstalls()) updateNow();
-        }
     }
 
     @Override

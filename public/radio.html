@@ -70,11 +70,20 @@ label.sw { display: flex; gap: 12px; align-items: flex-start; } label.sw input {
 .signal.missed { top: auto; bottom: calc(80px + env(safe-area-inset-bottom)); }
 .hearers { text-align: center; min-height: 20px; margin-top: -16px; }
 .pill.dots { width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; flex: none; }
-.dots svg { width: 20px; height: 20px; fill: currentColor; }
+.dots svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 .mutebtn { flex: none; }
 .menu { position: fixed; z-index: 24; width: min(290px, calc(100vw - 24px)); display: flex; flex-direction: column; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 44px -16px rgba(0,0,0,.55); }
 .menu .mi { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; border-radius: 12px; text-align: left; cursor: pointer; line-height: 1.35; }
 .menu .mi:hover { background: var(--bg); }
+.menu .mi > svg, .menu .theme svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.menu .theme { width: 20px; height: 20px; padding: 0; display: flex; flex: none; }
+.menu .mi > span:first-of-type { flex: 1; min-width: 0; }
+.menu .mi { justify-content: flex-start; }
+@media (max-width: 640px) { /* phone: the menu comes down from the top */
+  .menu { top: 0 !important; left: 0 !important; right: 0; width: 100%; border-width: 0 0 1px; border-radius: 0 0 24px 24px; padding: calc(10px + env(safe-area-inset-top)) 10px 12px; max-height: 90dvh; overflow: auto; animation: menu-down .22s ease; box-shadow: 0 0 0 100vmax rgba(0,0,0,.4); }
+  .menu .mi { min-height: 54px; }
+}
+@keyframes menu-down { from { transform: translateY(-100%); } }
 .menu .mi input { width: 20px; height: 20px; flex: none; }
 .wide, .pick { display: none; }
 /* computer: groups on the left, the open group on the right */
@@ -102,6 +111,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 #cam { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; background: #000; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); background: var(--primary); color: var(--on-primary); padding: 10px 18px; border-radius: 99px; font-size: 14px; z-index: 30; max-width: 92vw; text-align: center; }
 </style>
+<link rel="stylesheet" href="/sheet.css?v=__VERSION__">
 <script src="/theme.js?v=__VERSION__"></script>
 </head>
 <body>
@@ -111,7 +121,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
     <button class="pill" id="home" type="button" hidden>‹ მთავარი</button>
     <h1>რაცია</h1>
     <button class="pill mutebtn" type="button" aria-label="ჩუმი რეჟიმი" hidden></button>
-    <button class="pill dots" type="button" title="მენიუ" aria-label="მენიუ" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+    <button class="pill dots" type="button" title="მენიუ" aria-label="მენიუ" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
   </div>
   <div id="groups" style="display:flex;flex-direction:column;gap:8px"></div>
   <p class="muted empty" id="empty">ჯგუფი ჯერ არ გაქვს.<br>შექმენი ახალი ან შედი არსებულში.</p>
@@ -158,7 +168,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
     <button class="pill" id="back" type="button">‹ ჯგუფები</button>
     <h1 id="title"></h1>
     <button class="pill mutebtn" type="button" aria-label="ჩუმი რეჟიმი" hidden></button>
-    <button class="pill dots" type="button" title="მენიუ" aria-label="მენიუ" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+    <button class="pill dots" type="button" title="მენიუ" aria-label="მენიუ" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
   </div>
   <div id="asks" style="display:flex;flex-direction:column;gap:8px"></div>
   <div class="people" id="people"></div>
@@ -197,13 +207,13 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <button class="pill" id="darkOff" type="button" style="background:#0d0d0e;border-color:#1c1c1f">ეკრანის დაბრუნება</button>
 </div>
 <div class="menu" id="menuPop" hidden>
-  <label class="mi"><span>ჩუმი რეჟიმი<br><span class="muted">მოვა, ხმამაღლა არ გაისმის</span></span><input type="checkbox" id="mutedSw"></label>
-  <label class="mi"><span>პირველი სიგნალით<br><span class="muted">ჯერ შიშინი, ხმა დაჭერის შემდეგ</span></span><input type="checkbox" id="ringSw"></label>
-  <button class="mi" id="meBtn" type="button">შენი სახელი<span class="muted"></span></button>
-  <button class="mi" id="invite" type="button" data-room>ჯგუფში მოწვევა</button>
-  <button class="mi" id="menu" type="button" data-room>ჯგუფის პარამეტრები</button>
-  <div class="mi" data-list><span>თემა</span><button class="pill theme" id="themeBtn" data-theme-btn type="button" title="თემის შეცვლა" aria-label="თემის შეცვლა"></button></div>
-  <button class="mi" data-info data-list type="button" hidden>როგორ მუშაობს</button>
+  <label class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="m16.5 9.5 5 5m0-5-5 5"/></svg><span>ჩუმი რეჟიმი<br><span class="muted">მოვა, ხმამაღლა არ გაისმის</span></span><input type="checkbox" id="mutedSw"></label>
+  <label class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></svg><span>პირველი სიგნალით<br><span class="muted">ჯერ შიშინი, ხმა დაჭერის შემდეგ</span></span><input type="checkbox" id="ringSw"></label>
+  <button class="mi" id="meBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-4 4-5.5 7.5-5.5s6.3 1.5 7.5 5.5"/></svg><span class="grow">შენი სახელი</span><span class="muted"></span></button>
+  <button class="mi" id="invite" type="button" data-room><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 20c1-4 3.5-5.5 7-5.5s5 1 6 3M19 8v6M16 11h6"/></svg><span class="grow">ჯგუფში მოწვევა</span></button>
+  <button class="mi" id="menu" type="button" data-room><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span class="grow">ჯგუფის პარამეტრები</span></button>
+  <label class="mi" data-list for="themeBtn"><button class="theme" id="themeBtn" data-theme-btn type="button" aria-label="თემის შეცვლა"></button><span class="grow">თემის შეცვლა</span></label>
+  <button class="mi" data-info data-list type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg><span class="grow">როგორ მუშაობს</span></button>
 </div>
 <button class="signal" id="signal" type="button" hidden></button>
 <button class="signal missed" id="missed" type="button" hidden></button>

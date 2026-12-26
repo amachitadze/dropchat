@@ -2,6 +2,7 @@
 <html lang="ka">
 <head>
 <meta charset="utf-8">
+<script>try { const t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') { const s = document.documentElement.style; s.colorScheme = t; s.background = t === 'dark' ? '#0b0b0c' : '#f6f6f4'; } } catch {}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0c">
 <title>drop</title>
@@ -142,6 +143,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .themebtn { margin-left: auto; width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; flex: none; }
 .themebtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 </style>
+<link rel="stylesheet" href="/sheet.css?v=__VERSION__">
 <script src="/theme.js?v=__VERSION__"></script>
 </head>
 <body>
@@ -235,7 +237,13 @@ async function reach(ms) { // the server answers /healthz; a sleeping free serve
   try { const r = await fetch('/healthz', { cache: 'no-store', signal: c.signal }); return r.ok; } catch { return false; } finally { clearTimeout(tm); }
 }
 // replace(), not src=: an iframe load would otherwise add a history entry and the phone's back button would undo it instead of returning home
-const load = (u) => { try { frame.contentWindow.location.replace(u); } catch { frame.src = u; } };
+// hidden until the page is there: an empty frame is painted white when the chosen theme differs from the phone's
+let showLate;
+frame.addEventListener('load', () => { clearTimeout(showLate); frame.style.visibility = ''; });
+const load = (u) => {
+  frame.style.visibility = 'hidden'; clearTimeout(showLate); showLate = setTimeout(() => (frame.style.visibility = ''), 4000);
+  try { frame.contentWindow.location.replace(u); } catch { frame.src = u; }
+};
 
 /* ----- walkie-talkie: its own frame, kept alive so groups are heard from any screen ----- */
 const radio = $('#radioFrame'), strip = $('#radioSignal');

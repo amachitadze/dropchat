@@ -122,7 +122,7 @@ irm https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1 | ie
 - შეზღუდვა: ვებ ვერსია (PWA, iPhone) ჩაკეტილ ტელეფონზე ან დახურულ აპში ვერ ისმის.
 - Android აპი ([android/](android/)): მთლიანი drop (მთავარი გვერდი, ყველა ჩატი და რაცია); ჩაკეტილ ტელეფონზე კი ფონური სერვისი უსმენს (ლაპარაკი მხოლოდ გახსნილი აპიდან). ხელმოწერის გასაღები მხოლოდ რეპოზიტორიის საიდუმლოებშია (`ANDROID_KEYSTORE`, `ANDROID_KEY_PASS`); არ წაშალო, თორემ განახლება ძველზე აღარ დაჯდება. აწყობა GitHub Actions-ით ([android.yml](.github/workflows/android.yml)), ჩამოსატვირთი: https://github.com/amachitadze/dropchat/releases/download/android/drop.apk
 - ვიჯეტი: მთავარ ეკრანზე ერთი ჯგუფის ღილაკი (დაჭერა იწყებს, მეორე დაჭერა ასრულებს, მაქს. 1 წუთი); ანათებს, როცა სხვა ლაპარაკობს.
-- განახლება: აპი ხსნისას ამოწმებს release-ის `version.txt`-ს და ახალი ვერსიისას სთავაზობს განახლებას: APK-ს თვითონ ტვირთავს და PackageInstaller-ით აყენებს (REQUEST_INSTALL_PACKAGES).
+- განახლება: აპი ხსნისას ამოწმებს release-ის `version.txt`-ს და ახალი ვერსიისას სთავაზობს APK-ის ჩამოტვირთვას ბრაუზერში. აპიდან დაყენება (REQUEST_INSTALL_PACKAGES) არ დაამატო: Play Protect მას „სახიფათოს“ უწოდებს.
 - რაციის პარამეტრები: ჩუმი რეჟიმი, „პირველი შეტყობინება სიგნალით“; ლაპარაკისას ჩანს ვინ ისმენს. ფონში სერვისი wake lock-ს მხოლოდ ხმის დროს იჭერს; სერვერი ფონურ ტელეფონს წუთში ერთხელ აღვიძებს (join.beat).
 - თემა: public/theme.js (localStorage theme), ღილაკი hub-ზე, launcher-ზე და რაციაზე.
 

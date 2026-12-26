@@ -26,7 +26,7 @@
   const apply = () => {
     const t = chosen(), now = current();
     if (radio) { if (now === 'light') root.dataset.theme = 'light'; else delete root.dataset.theme; }
-    else { switchRules(t); root.style.colorScheme = t; }
+    else { switchRules(t); root.style.colorScheme = t; root.style.background = ''; }
     for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = now === 'light' ? '#f6f6f4' : '#0b0b0c';
     if (window === top) window.DropApp?.bars?.(now === 'light'); // the phone's status bar in the Android app
     for (const b of document.querySelectorAll('[data-theme-btn]')) b.innerHTML = now === 'light' ? moon : sun;
