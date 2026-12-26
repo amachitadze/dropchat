@@ -18,7 +18,7 @@ const myName = () => $('#myName').value.trim() || (/iPad|Tablet/i.test(navigator
 // inside the Android app (window.DropApp) the app is told what to listen to while the page is not on screen
 function handOver() {
   if (!window.DropApp || !window.dropReady) return;
-  window.DropApp.sync(JSON.stringify({ did, name: myName(), groups: groups.map((g) => ({ code: g.code, name: g.name, ownerKey: g.ownerKey, state: g.state })) }));
+  window.DropApp.sync(JSON.stringify({ did, name: myName(), ring: ringFirst, groups: groups.map((g) => ({ code: g.code, name: g.name, ownerKey: g.ownerKey, state: g.state })) }));
 }
 
 let toastT;
@@ -57,6 +57,47 @@ function beep(freq, ms = 90) {
   o.frequency.value = freq; g.gain.value = 0.12; o.connect(g).connect(ac.destination);
   o.start(); o.stop(ac.currentTime + ms / 1000);
 }
+/* ---------- quiet mode and "signal first": the message is kept (only in memory) until the person asks for it ---------- */
+let muted = window.DropApp?.muted ? window.DropApp.muted() : localStorage.getItem('radioMuted') === '1';
+let ringFirst = localStorage.getItem('radioRing') === '1';
+const TALK_GAP = 120_000; // within this long after a heard message it is a conversation: no signal first
+let missed = null; // { c, who, chunks, live } — the newest message not played
+function hiss() { // the radio's static, ending in a chirp
+  if (window.DropApp?.hiss) return window.DropApp.hiss();
+  if (!ac || ac.state !== 'running') return;
+  const n = Math.round(ac.sampleRate * 0.7), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0, last = 0; i < n; i++) { const white = Math.random() * 2 - 1; d[i] = (white - last) * 0.16 * Math.min(1, i / 500, (n - i) / 1500); last = white; }
+  const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); src.start();
+  setTimeout(() => beep(1250, 130), 720);
+}
+function paintMissed() {
+  $('#missed').hidden = !missed;
+  if (missed) $('#missed').textContent = '▶ მოისმინე: ' + missed.who + ' (' + missed.c.entry.name + ')';
+  for (const b of document.querySelectorAll('.mutebtn')) {
+    b.classList.toggle('on', muted);
+    b.title = muted ? 'ჩუმი რეჟიმი ჩართულია' : 'ჩუმი რეჟიმი';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/>' + (muted ? '<path d="m16.5 9.5 5 5m0-5-5 5"/>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>') + '</svg>';
+  }
+}
+function setMuted(on) {
+  muted = on; localStorage.setItem('radioMuted', on ? '1' : '0');
+  window.DropApp?.setMuted?.(on);
+  $('#mutedSw').checked = on; paintMissed();
+}
+function playMissed() {
+  const m = missed; if (!m) return;
+  audio(); missed = null; paintMissed();
+  if (window.DropApp?.play) m.chunks.forEach(play);
+  else if (ac) {
+    const all = new Float32Array(m.chunks.reduce((n, x) => n + x.length, 0));
+    m.chunks.reduce((at, x) => (all.set(x, at), at + x.length), 0);
+    playAt = 0; play(all);
+  }
+  m.c.lastVoice = Date.now();
+  if (m.live) { m.c.held = null; m.c.behind = true; audible = m.c; } // still talking: go on with it
+  else window.DropApp?.quiet?.();
+}
+
 function play(pcm) {
   if (window.DropApp?.play) { // the Android app plays it itself
     const out = new Int16Array(pcm.length);
@@ -68,7 +109,7 @@ function play(pcm) {
   buf.copyToChannel(pcm, 0);
   const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
   const now = ac.currentTime;
-  if (playAt < now + 0.02 || playAt > now + 1.5) playAt = now + 0.18; // a small cushion against network jitter; never fall far behind
+  if (playAt < now + 0.02 || (playAt > now + 1.5 && !audible?.behind)) playAt = now + 0.18; // a small cushion against network jitter; never fall far behind
   src.start(playAt); playAt += buf.duration;
 }
 async function openMic() {
@@ -105,7 +146,7 @@ const nameOf = (c, id) => c.peers.find((p) => p.id === id)?.name || '';
 function ensureConn(entry) {
   let c = conns.get(entry.code);
   if (c) return c;
-  c = { entry, online: false, wait: false, peers: [], talker: '', owner: !!entry.ownerKey, asks: [], paused: false };
+  c = { entry, online: false, wait: false, peers: [], talker: '', heard: new Map(), held: null, behind: false, lastVoice: 0, owner: !!entry.ownerKey, asks: [], paused: false };
   conns.set(entry.code, c);
   derive(entry.code).then((k) => { if (conns.get(entry.code) === c) { c.id = k.id; c.key = k.key; connect(c); } });
   return c;
@@ -113,6 +154,7 @@ function ensureConn(entry) {
 function dropConn(c) {
   conns.delete(c.entry.code); clearTimeout(c.retry); c.ws?.close(); c.ws = null;
   if (audible === c) { audible = null; signal(null); }
+  if (missed?.c === c) { missed = null; paintMissed(); }
 }
 let away = false; // the Android app took over the listening
 function connect(c) {
@@ -127,10 +169,11 @@ function connect(c) {
     c.seen = Date.now();
     if (typeof e.data !== 'string') {
       recvChain = recvChain.then(async () => {
-        if (audible !== c || floor || pressed) return;
+        if (audible !== c || floor || pressed || !c.key) return;
         const u = new Uint8Array(e.data);
         const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, c.key, u.subarray(12));
-        play(decode(new Uint8Array(plain)));
+        if (c.held) c.held.chunks.push(decode(new Uint8Array(plain)));
+        else play(decode(new Uint8Array(plain)));
       }).catch(() => {}); // a frame that does not open (someone without the code) is ignored
       return;
     }
@@ -145,13 +188,20 @@ function connect(c) {
     else if (m.t === 'free') {
       if (m.id === did && floor && cur === c) { floor = false; pressed = false; stopSending(); toast('გადაცემა დასრულდა (ერთ ჯერზე 1 წუთამდე)'); }
       c.talker = '';
-      if (audible === c) { audible = null; window.DropApp?.quiet?.(); beep(440); signal(null); }
+      // queued behind the last frames, so that they are still counted to this message
+      recvChain = recvChain.then(() => {
+        if (audible !== c || c.talker) return;
+        audible = null; c.behind = false; signal(null);
+        if (c.held) { c.held.live = false; c.held = null; return; }
+        c.lastVoice = Date.now(); window.DropApp?.quiet?.(); beep(440);
+      });
     }
     else if (m.t === 'floor') {
       asking = false;
-      if (!pressed || cur !== c) tx({ t: 'end' }, c); else { floor = true; c.talker = did; beep(880); startSending(); }
+      if (!pressed || cur !== c) tx({ t: 'end' }, c); else { floor = true; c.heard.clear(); c.lastVoice = Date.now(); c.talker = did; beep(880); startSending(); }
     }
     else if (m.t === 'busy') { asking = false; pressed = false; beep(220, 180); toast('სხვა ლაპარაკობს, დაელოდე'); }
+    else if (m.t === 'heard') { if (floor && cur === c) c.heard.set(m.id, m.how); }
     else if (m.t === 'ask') { if (!c.asks.some((a) => a.id === m.id)) c.asks.push(m); beep(990); if (cur !== c) toast(c.entry.name + ': ' + m.name + ' ითხოვს შემოსვლას'); }
     else if (m.t === 'ask-') c.asks = c.asks.filter((a) => a.id !== m.id);
     else if (m.t === 'gone') return gone(c, m.why);
@@ -161,6 +211,7 @@ function connect(c) {
     if (c.ws !== ws || conns.get(c.entry.code) !== c) return;
     c.online = false; c.talker = '';
     if (audible === c) { audible = null; signal(null); }
+    if (c.held) { c.held.live = false; c.held = null; }
     if (cur === c) { floor = false; pressed = false; asking = false; stopSending(); }
     paint();
     if (!c.paused) c.retry = setTimeout(() => connect(c), 2000);
@@ -169,8 +220,13 @@ function connect(c) {
 function incoming(c) {
   if (!audible || !audible.talker) audible = c;
   if (audible !== c || floor) return;
-  playAt = 0; beep(660); navigator.vibrate?.(60);
-  signal(c);
+  const hold = muted || (ringFirst && Date.now() - c.lastVoice > TALK_GAP);
+  c.held = null; c.behind = false;
+  if (hold) { missed = c.held = { c, who: nameOf(c, c.talker), chunks: [], live: true }; if (!muted) hiss(); }
+  else { playAt = 0; beep(660); }
+  navigator.vibrate?.(hold && !muted ? [200, 100, 200] : 60);
+  tx({ t: 'heard', how: !hold && (window.DropApp || ac?.state === 'running') ? 'loud' : 'quiet' }, c);
+  paintMissed(); signal(c);
 }
 /* "someone is speaking" when the group is not what the user is looking at: a strip here, in the hub, or a notification */
 let note = null, noteT;
@@ -286,6 +342,8 @@ function paint() {
   const c = cur; if (!c) return;
   const talker = c.peers.find((p) => p.id === c.talker);
   const listening = !!c.talker && c.talker !== did;
+  const names = (how) => c.peers.filter((p) => c.heard.get(p.id) === how).map((p) => p.name).join(', ');
+  $('#hearers').textContent = floor ? [names('loud') && 'გისმენს: ' + names('loud'), names('quiet') && 'ჩუმად აქვს: ' + names('quiet')].filter(Boolean).join(' · ') : '';
   const text = c.wait ? 'ელოდება ადმინის დადასტურებას…' : !c.online ? 'უკავშირდება…' : floor ? 'ლაპარაკობ' : listening ? '🔊 ლაპარაკობს ' + (talker?.name || '') : c.peers.length < 2 ? 'ჯგუფში ჯერ მარტო ხარ' : 'დააჭირე და ილაპარაკე';
   $('#status').textContent = text; $('#darkStatus').textContent = text;
   $('#status').className = 'status' + (floor ? ' me' : listening ? ' live' : '');
@@ -420,6 +478,7 @@ $('#joinDlg').addEventListener('close', stopScan);
 window.dropBackground = (on) => {
   away = on;
   if (!on) return void wakeUp(true);
+  missed = null;
   release(); stopScan(); closeMic(); handOver();
   for (const c of conns.values()) { c.paused = true; c.online = false; c.talker = ''; clearTimeout(c.retry); c.ws?.close(); c.ws = null; }
   audible = null; paint();
@@ -429,6 +488,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 navigator.mediaDevices?.enumerateDevices?.().then((d) => { if (!d.some((x) => x.kind === 'videoinput')) $('#scanBtn').hidden = true; }).catch(() => {});
 if (!navigator.mediaDevices?.getUserMedia) $('#scanBtn').hidden = true;
 
+for (const b of document.querySelectorAll('.mutebtn')) b.onclick = () => { setMuted(!muted); toast(muted ? 'ჩუმი რეჟიმი: შეტყობინებები მოვა, ხმამაღლა არ გაისმის' : 'ხმა ჩართულია'); };
+$('#mutedSw').checked = muted; $('#mutedSw').onchange = (e) => setMuted(e.target.checked);
+$('#ringSw').checked = ringFirst;
+$('#ringSw').onchange = (e) => { ringFirst = e.target.checked; localStorage.setItem('radioRing', ringFirst ? '1' : '0'); handOver(); if (ringFirst) { audio(); hiss(); } };
+$('#missed').onclick = playMissed;
+paintMissed();
 $('#back').onclick = leaveRoom;
 $('#invite').onclick = showInvite;
 $('#menu').onclick = () => { $('#settings').hidden = !$('#settings').hidden; $('#inviteBox').hidden = true; if (!$('#settings').hidden) $('#settings').scrollIntoView({ behavior: 'smooth' }); };
@@ -455,6 +520,8 @@ addEventListener('blur', release);
 addEventListener('pointerdown', () => { audio(); }); // any tap lets voice from all groups play
 function wakeUp(force) { // back on screen: reconnect whatever dropped
   if (force !== true && !looking()) return;
+  if (window.DropApp?.muted) muted = window.DropApp.muted(); // may have been changed from the notification
+  $('#mutedSw').checked = muted; paintMissed();
   if (ac) audio();
   note?.close();
   if (cur) keepAwake(true);

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ka">
+<html lang="ka" data-dark-default>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -9,7 +9,6 @@
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
-<script>try { if (localStorage.getItem('radioTheme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}</script>
 <style>
 /* dark unless the person picks the light theme with the button next to their name */
 :root[data-theme="light"] { --bg: #f6f6f4; --surface: #fff; --line: #e7e7e3; --text: #121212; --muted: #8b8b86; --primary: #121212; --on-primary: #fff; --danger: #d6322b; color-scheme: light; }
@@ -65,6 +64,11 @@ label.sw { display: flex; gap: 12px; align-items: flex-start; } label.sw input {
 @keyframes glow { 0%, 100% { box-shadow: 0 0 0 2px rgba(47,179,68,.35); } 50% { box-shadow: 0 0 0 10px rgba(47,179,68,.12), 0 0 24px rgba(47,179,68,.7); } }
 @keyframes glowMe { 0%, 100% { box-shadow: 0 0 0 2px rgba(214,50,43,.35); } 50% { box-shadow: 0 0 0 10px rgba(214,50,43,.12), 0 0 24px rgba(214,50,43,.6); } }
 .signal { position: fixed; left: 12px; right: 12px; top: calc(8px + env(safe-area-inset-top)); z-index: 25; min-height: 48px; border-radius: 16px; background: var(--ok); color: #fff; font-weight: 600; max-width: 520px; margin: 0 auto; padding: 8px 16px; }
+.pill.mutebtn { width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.mutebtn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mutebtn.on { color: var(--danger); border-color: var(--danger); }
+.signal.missed { top: auto; bottom: calc(80px + env(safe-area-inset-bottom)); }
+.hearers { text-align: center; min-height: 20px; margin-top: -16px; }
 .wide, .pick { display: none; }
 /* computer: groups on the left, the open group on the right */
 @media (min-width: 820px) {
@@ -91,6 +95,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 #cam { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; background: #000; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); background: var(--primary); color: var(--on-primary); padding: 10px 18px; border-radius: 99px; font-size: 14px; z-index: 30; max-width: 92vw; text-align: center; }
 </style>
+<script src="/theme.js?v=__VERSION__"></script>
 </head>
 <body>
 
@@ -99,7 +104,8 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
     <button class="pill" id="home" type="button" hidden>‹ მთავარი</button>
     <h1>რაცია</h1>
     <button class="pill me" id="meBtn" type="button" title="შენი სახელი"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-4 4-5.5 7.5-5.5s6.3 1.5 7.5 5.5"/></svg><span></span></button>
-    <button class="pill theme" id="themeBtn" type="button" title="თემის შეცვლა" aria-label="თემის შეცვლა"></button>
+    <button class="pill mutebtn" type="button" aria-label="ჩუმი რეჟიმი"></button>
+    <button class="pill theme" id="themeBtn" data-theme-btn type="button" title="თემის შეცვლა" aria-label="თემის შეცვლა"></button>
     <button class="pill info" data-info type="button" title="როგორ მუშაობს" aria-label="როგორ მუშაობს" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button>
   </div>
   <div id="groups" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -133,9 +139,11 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 
 <dialog id="meDlg">
   <form class="dlg" id="meForm">
-    <h2>შენი სახელი</h2>
+    <h2>ჩემი პარამეტრები</h2>
     <p class="muted">ამ სახელით გხედავენ ჯგუფის წევრები.</p>
     <input type="text" id="myName" maxlength="30" autocomplete="nickname">
+    <label class="sw"><input type="checkbox" id="mutedSw"><span>ჩუმი რეჟიმი<br><span class="muted">შეტყობინება მოვა, ხმამაღლა არ გაისმის. მოისმენ, როცა დააჭერ.</span></span></label>
+    <label class="sw"><input type="checkbox" id="ringSw"><span>პირველი შეტყობინება სიგნალით<br><span class="muted">ჯერ რაციის შიშინი; ხმა გაისმის, როცა დააჭერ. შემდეგ 2 წუთი საუბარი პირდაპირ ისმის.</span></span></label>
     <div class="row end"><button class="pill" type="button" data-close>გაუქმება</button><button class="pill solid" type="submit">შენახვა</button></div>
   </form>
 </dialog>
@@ -146,6 +154,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <div class="head">
     <button class="pill" id="back" type="button">‹ ჯგუფები</button>
     <h1 id="title"></h1>
+    <button class="pill mutebtn" type="button" aria-label="ჩუმი რეჟიმი"></button>
     <button class="pill" id="invite" type="button">მოწვევა</button>
     <button class="pill" id="menu" type="button" aria-label="პარამეტრები">⚙</button>
   </div>
@@ -153,6 +162,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <div class="people" id="people"></div>
   <div class="stage" id="stage">
     <div class="status" id="status" aria-live="polite"></div>
+    <p class="muted hearers" id="hearers"></p>
     <button class="ptt" id="ptt" type="button" aria-label="დააჭირე და ილაპარაკე"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button class="pill" id="darkBtn" type="button">შავი ეკრანი</button>
     <p class="muted wide">ღილაკი დაჭერილი გეჭიროს მაუსით ან Space-ით.</p>
@@ -185,22 +195,8 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <button class="pill" id="darkOff" type="button" style="background:#0d0d0e;border-color:#1c1c1f">ეკრანის დაბრუნება</button>
 </div>
 <button class="signal" id="signal" type="button" hidden></button>
+<button class="signal missed" id="missed" type="button" hidden></button>
 <div class="toast" id="toast" hidden></div>
-<script>
-(() => { // the sun offers the light theme, the moon the dark one
-  const root = document.documentElement, btn = document.getElementById('themeBtn'), meta = document.querySelector('meta[name=theme-color]');
-  const icon = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
-  const sun = icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
-  const moon = icon('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>');
-  const paint = () => { const light = root.dataset.theme === 'light'; btn.innerHTML = light ? moon : sun; meta.content = light ? '#f6f6f4' : '#0b0b0c'; };
-  btn.onclick = () => {
-    if (root.dataset.theme === 'light') delete root.dataset.theme; else root.dataset.theme = 'light';
-    try { localStorage.setItem('radioTheme', root.dataset.theme || 'dark'); } catch {}
-    paint();
-  };
-  paint();
-})();
-</script>
 <script src="/vendor/qrcode.js"></script>
 <script src="/get-app.js?v=__VERSION__"></script>
 <script type="module" src="/radio-app.js?v=__VERSION__"></script>

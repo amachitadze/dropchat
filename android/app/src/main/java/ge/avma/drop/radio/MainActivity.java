@@ -314,6 +314,22 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void hiss() {
+            player.write(Player.hiss());
+            player.end();
+        }
+
+        @JavascriptInterface
+        public boolean muted() {
+            return getSharedPreferences("sound", MODE_PRIVATE).getBoolean("muted", false);
+        }
+
+        @JavascriptInterface
+        public void setMuted(boolean on) {
+            getSharedPreferences("sound", MODE_PRIVATE).edit().putBoolean("muted", on).apply();
+        }
+
+        @JavascriptInterface
         public void quiet() {
             player.end();
         }

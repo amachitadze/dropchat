@@ -1,5 +1,6 @@
 package ge.avma.drop.radio;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -7,12 +8,14 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.net.wifi.WifiManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -40,12 +43,23 @@ public class ListenService extends Service {
     static final String TALK = "talk"; // the widget button: one tap starts, the next one ends
     private static final String URL = "https://" + MainActivity.HOST + "/radio-ws";
     private static final int MAX_GROUPS = 8;
+    private static final String PLAY = "play"; // notification button: the message that was kept
+    private static final String MUTE = "mute"; // notification button: quiet mode on and off
+    private static final String CHECK = "check"; // alarm: are the connections still alive?
+    private static final long TALK_GAP = 120_000; // within this long after a heard message no signal comes first
+    private static final long SILENCE = 150_000; // the server gives a sign of life every minute
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<Group> groups = new ArrayList<>();
     private OkHttpClient http;
     private PowerManager.WakeLock wake;
-    private WifiManager.WifiLock wifi;
+    private ConnectivityManager.NetworkCallback network;
+    private boolean ringFirst;
+    private String myName = "";
+    private final List<short[]> missed = new ArrayList<>(); // the newest message not played, kept only in memory
+    private Group missedIn;
+    private final Map<String, Long> lastVoice = new HashMap<>();
+    private final java.util.Set<String> hearers = new java.util.HashSet<>();
     private Player player;
     private Group audible; // one voice at a time
     private boolean listening;
@@ -65,15 +79,28 @@ public class ListenService extends Service {
         boolean closed;
         boolean online;
         int tries;
+        boolean holding; // the voice coming now is kept, not played
+        long seen;
         final Map<String, String> names = new HashMap<>();
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
-        http = new OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS).build();
+        // no pings of our own: they would keep waking the phone; the server's sign of life and the alarm watch the line
+        http = new OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build();
         wake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "drop:radio");
-        wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "drop:radio");
+        wake.setReferenceCounted(false);
+        network = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network n) { // Wi-Fi <-> mobile: the old connections are dead
+                main.post(() -> reconnect(true));
+            }
+        };
+        try {
+            getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(network);
+        } catch (Exception ignored) {
+        }
         player = new Player();
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("on", "რაცია ჩართულია", NotificationManager.IMPORTANCE_LOW));
@@ -90,6 +117,17 @@ public class ListenService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? LISTEN : intent.getAction();
+        if (PLAY.equals(action) || MUTE.equals(action) || CHECK.equals(action)) {
+            if (MUTE.equals(action)) getSharedPreferences("sound", MODE_PRIVATE).edit().putBoolean("muted", !muted()).apply();
+            show(listening);
+            if (PLAY.equals(action)) playMissed();
+            if (CHECK.equals(action)) {
+                wake.acquire(15_000);
+                reconnect(false);
+                schedule();
+            }
+            return START_STICKY;
+        }
         show(LISTEN.equals(action) || TALK.equals(action));
         if (TALK.equals(action)) {
             talkButton(intent.getStringExtra("code"));
@@ -113,8 +151,11 @@ public class ListenService extends Service {
 
     private void show(boolean background) {
         PendingIntent off = PendingIntent.getService(this, 1, new Intent(this, ListenService.class).setAction(OFF), PendingIntent.FLAG_IMMUTABLE);
-        Notification n = base("on").setContentTitle("რაცია ჩართულია").setContentText(background ? "ფონში ვუსმენ ჯგუფებს" + status : "აპი გახსნილია")
-                .setOngoing(true).addAction(new Notification.Action.Builder(null, "გამორთვა", off).build()).build();
+        boolean muted = muted();
+        Notification n = base("on").setContentTitle(muted ? "რაცია ჩართულია · ჩუმად" : "რაცია ჩართულია").setContentText(background ? "ფონში ვუსმენ ჯგუფებს" + status : "აპი გახსნილია")
+                .setOngoing(true).setOnlyAlertOnce(true)
+                .addAction(new Notification.Action.Builder(null, muted ? "ხმის ჩართვა" : "ჩუმად", action(MUTE, 2)).build())
+                .addAction(new Notification.Action.Builder(null, "გამორთვა", off).build()).build();
         if (Build.VERSION.SDK_INT >= 29) {
             int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
             boolean mic = (wanted != null || talkingIn != null) && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -129,11 +170,40 @@ public class ListenService extends Service {
         }
     }
 
+    private PendingIntent action(String what, int request) {
+        return PendingIntent.getService(this, request, new Intent(this, ListenService.class).setAction(what), PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private boolean muted() {
+        return getSharedPreferences("sound", MODE_PRIVATE).getBoolean("muted", false);
+    }
+
+    /** every ten minutes or so, even while the phone sleeps */
+    private void schedule() {
+        if (!listening) return;
+        getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                SystemClock.elapsedRealtime() + 10 * 60_000, action(CHECK, 3));
+    }
+
+    /** drops and reopens the connections that went quiet (or all of them, when the network changed) */
+    private void reconnect(boolean all) {
+        if (!listening || talkingIn != null) return;
+        for (Group g : groups) {
+            if (g.closed || (!all && SystemClock.elapsedRealtime() - g.seen < SILENCE)) continue;
+            quiet(g);
+            g.online = false;
+            g.tries = 0;
+            if (g.ws != null) g.ws.cancel();
+            wake.acquire(15_000);
+            connect(g, did, myName);
+        }
+    }
+
     private void startListening() {
         if (listening) return;
         listening = true;
-        if (!wake.isHeld()) wake.acquire();
-        if (!wifi.isHeld()) wifi.acquire();
+        wake.acquire(30_000); // only until the groups are connected; after that the phone may sleep
+        schedule();
         String data = getSharedPreferences("radio", MODE_PRIVATE).getString("data", "");
         new Thread(() -> {
             try {
@@ -151,7 +221,9 @@ public class ListenService extends Service {
                         if (!listening) return;
                         groups.add(g);
                         did = all.optString("did");
-                        connect(g, did, all.optString("name", "ტელეფონი"));
+                        myName = all.optString("name", "ტელეფონი");
+                        ringFirst = all.optBoolean("ring");
+                        connect(g, did, myName);
                     });
                 }
             } catch (Exception ignored) {
@@ -169,17 +241,18 @@ public class ListenService extends Service {
         groups.clear();
         status = "";
         quiet(audible);
+        getSystemService(AlarmManager.class).cancel(action(CHECK, 3));
         if (wake.isHeld()) wake.release();
-        if (wifi.isHeld()) wifi.release();
     }
 
     private void connect(Group g, String did, String myName) {
         if (g.closed || !listening) return;
+        g.seen = SystemClock.elapsedRealtime();
         g.ws = http.newWebSocket(new Request.Builder().url(URL).build(), new WebSocketListener() {
             @Override
             public void onOpen(WebSocket ws, Response response) {
                 try {
-                    JSONObject join = new JSONObject().put("t", "join").put("group", g.id).put("did", did).put("name", myName);
+                    JSONObject join = new JSONObject().put("t", "join").put("group", g.id).put("did", did).put("name", myName).put("beat", true);
                     String owner = g.data.optString("ownerKey", "");
                     if (!owner.isEmpty()) join.put("ownerKey", owner).put("create", true);
                     if (g.data.has("state")) join.put("state", g.data.getJSONObject("state"));
@@ -193,9 +266,16 @@ public class ListenService extends Service {
                 main.post(() -> {
                     if (g.ws != ws || g.closed) return;
                     g.tries = 0;
+                    g.seen = SystemClock.elapsedRealtime();
                     try {
                         JSONObject m = new JSONObject(text);
                         switch (m.optString("t")) {
+                            case "heard":
+                                if (talkingIn == g && "loud".equals(m.optString("how"))) {
+                                    hearers.add(m.optString("id"));
+                                    TalkWidget.show(ListenService.this, g.code, TalkWidget.TALKING, "გისმენს " + hearers.size());
+                                }
+                                break;
                             case "state":
                                 g.online = true;
                                 status = ": " + connected();
@@ -237,10 +317,14 @@ public class ListenService extends Service {
             @Override
             public void onMessage(WebSocket ws, ByteString bytes) {
                 byte[] frame = bytes.toByteArray();
+                wake.acquire(5_000); // awake while voice keeps coming
                 main.post(() -> {
                     if (g.ws != ws || audible != g) return;
+                    g.seen = SystemClock.elapsedRealtime();
                     try {
-                        player.write(Radio.decode(Radio.open(g.key, frame)));
+                        short[] pcm = Radio.decode(Radio.open(g.key, frame));
+                        if (!g.holding) player.write(pcm);
+                        else if (missedIn == g && missed.size() < 1600) missed.add(pcm);
                     } catch (Exception ignored) { // not sealed with this group's key
                     }
                 });
@@ -264,6 +348,8 @@ public class ListenService extends Service {
                     g.online = false;
                     g.names.clear();
                     long wait = Math.min(30_000, 2000L << Math.min(g.tries++, 4));
+                    ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+                    if (cm.getActiveNetwork() != null) wake.acquire(wait + 10_000); // with no network the callback brings us back
                     main.postDelayed(() -> { if (g.ws == ws) connect(g, did, myName); }, wait);
                 });
             }
@@ -279,16 +365,49 @@ public class ListenService extends Service {
     private void talking(Group g, String id) {
         if (audible != null) return;
         audible = g;
+        wake.acquire(10_000);
         String who = g.names.containsKey(id) ? g.names.get(id) : "";
+        boolean muted = muted();
+        Long last = lastVoice.get(g.code);
+        g.holding = muted || (ringFirst && (last == null || SystemClock.elapsedRealtime() - last > TALK_GAP));
+        if (g.holding) {
+            missed.clear();
+            missedIn = g;
+            if (!muted) { // the signal first, like a call
+                player.write(Player.hiss());
+                player.end();
+            }
+        }
+        if (g.ws != null) g.ws.send("{\"t\":\"heard\",\"how\":\"" + (g.holding ? "quiet" : "loud") + "\"}");
         TalkWidget.show(this, g.code, TalkWidget.LISTENING, who);
-        getSystemService(NotificationManager.class).notify(2, base("talk").setContentTitle("ჯგუფი „" + g.name + "“: ხმოვანი შეტყობინება")
-                .setContentText("ლაპარაკობს " + who).setAutoCancel(true).build());
+        Notification.Builder n = base("talk").setContentTitle("ჯგუფი „" + g.name + "“: ხმოვანი შეტყობინება")
+                .setContentText("ლაპარაკობს " + who).setAutoCancel(true);
+        if (g.holding) n.addAction(new Notification.Action.Builder(null, "▶ მოსმენა", action(PLAY, 4)).build());
+        getSystemService(NotificationManager.class).notify(2, n.build());
+    }
+
+    private void playMissed() {
+        if (missed.isEmpty()) return;
+        wake.acquire(70_000);
+        for (short[] pcm : missed) player.write(pcm);
+        missed.clear();
+        Group g = missedIn;
+        missedIn = null;
+        lastVoice.put(g.code, SystemClock.elapsedRealtime());
+        if (audible == g && g.holding) g.holding = false; // still talking: go on with it
+        else player.end();
+        getSystemService(NotificationManager.class).cancel(2);
     }
 
     private void quiet(Group g) {
         if (g == null || audible != g) return;
         audible = null;
-        player.end();
+        if (!g.holding) {
+            lastVoice.put(g.code, SystemClock.elapsedRealtime());
+            player.end();
+        }
+        g.holding = false;
+        wake.acquire(3_000); // the last of the sound plays out
         TalkWidget.show(this, g.code, TalkWidget.IDLE, null);
     }
 
@@ -305,6 +424,7 @@ public class ListenService extends Service {
             return;
         }
         wanted = code;
+        wake.acquire(12_000);
         TalkWidget.show(this, code, TalkWidget.WAIT, null);
         show(true); // now with the microphone
         startListening();
@@ -315,6 +435,9 @@ public class ListenService extends Service {
     private void record(Group g) {
         talkingIn = g;
         recording = true;
+        hearers.clear();
+        lastVoice.put(g.code, SystemClock.elapsedRealtime());
+        wake.acquire(65_000);
         main.removeCallbacks(giveUp);
         main.postDelayed(timeUp, 60_000);
         TalkWidget.show(this, g.code, TalkWidget.TALKING, null);
@@ -373,6 +496,10 @@ public class ListenService extends Service {
     @Override
     public void onDestroy() {
         stopListening();
+        try {
+            getSystemService(ConnectivityManager.class).unregisterNetworkCallback(network);
+        } catch (Exception ignored) {
+        }
         player.close();
         super.onDestroy();
     }

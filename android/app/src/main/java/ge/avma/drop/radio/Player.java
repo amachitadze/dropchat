@@ -27,6 +27,22 @@ final class Player {
         });
     }
 
+    /** the walkie-talkie's static, ending in a chirp: "someone is calling" */
+    static short[] hiss() {
+        int noise = Radio.RATE * 7 / 10, chirp = Radio.RATE / 7;
+        short[] out = new short[noise + chirp];
+        java.util.Random random = new java.util.Random();
+        int last = 0;
+        for (int i = 0; i < noise; i++) {
+            int white = random.nextInt(12000) - 6000;
+            double edge = Math.min(1, Math.min(i / 400.0, (noise - i) / 1200.0));
+            out[i] = (short) ((white - last) * 0.6 * edge);
+            last = white;
+        }
+        for (int i = 0; i < chirp; i++) out[noise + i] = (short) (5000 * Math.sin(2 * Math.PI * 1250 * i / Radio.RATE));
+        return out;
+    }
+
     /** the transmission is over: what is buffered still plays out */
     void end() {
         handler.post(() -> {

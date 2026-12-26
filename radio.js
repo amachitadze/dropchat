@@ -59,6 +59,7 @@ export function createRadio({ tooMany, ipOf }) {
     }
     if (g.deleted) return refuse(ws, 'deleted');
     ws.gid = m.group; ws.did = m.did; ws.name = clean(m.name);
+    ws.beat = m.beat === true; // a phone listening in the background: woken as rarely as possible
     ws.ownerHash = typeof m.ownerKey === 'string' && m.ownerKey.length >= 16 ? sha(m.ownerKey.slice(0, 64)) : '';
     const theirs = stateFrom(m.state);
     if (theirs && theirs.rev > g.state.rev) {
@@ -105,6 +106,8 @@ export function createRadio({ tooMany, ipOf }) {
         g.max = setTimeout(() => release(g), MAX_TALK); g.idle = setTimeout(() => release(g), SILENT);
         send(ws, { t: 'floor' });
         all(g, { t: 'talking', id: ws.did }, ws);
+      } else if (m.t === 'heard') { // tells the one talking whether this device plays it aloud
+        if (g.talker && g.talker !== ws) send(g.talker, { t: 'heard', id: ws.did, how: m.how === 'loud' ? 'loud' : 'quiet' });
       } else if (m.t === 'end') {
         if (g.talker === ws) release(g);
       } else if (m.t === 'name') {
@@ -143,8 +146,16 @@ export function createRadio({ tooMany, ipOf }) {
     });
   });
 
+  // every 20 s; a background phone only every third time (all its groups together), with a sign of life it can see
+  let tick = 0;
   setInterval(() => {
-    for (const ws of wss.clients) { if (!ws.isAlive) { ws.terminate(); continue; } ws.isAlive = false; ws.ping(); }
+    tick++;
+    for (const ws of wss.clients) {
+      if (ws.beat && tick % 3) continue;
+      if (!ws.isAlive) { ws.terminate(); continue; }
+      ws.isAlive = false; ws.ping();
+      if (ws.beat) send(ws, { t: 'beat' });
+    }
   }, 20_000).unref();
   // an empty group is forgotten after a day (its members' devices still have it); a deleted one is remembered a week
   setInterval(() => {

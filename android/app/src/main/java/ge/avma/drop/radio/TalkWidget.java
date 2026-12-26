@@ -56,7 +56,7 @@ public class TalkWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget);
         v.setInt(R.id.button, "setBackgroundResource", mode == TALKING ? R.drawable.w_talk : mode == LISTENING ? R.drawable.w_listen : R.drawable.w_idle);
         v.setImageViewResource(R.id.button, mode == LISTENING ? R.drawable.ic_sound : R.drawable.ic_mic);
-        String label = mode == TALKING ? "ლაპარაკობ" : mode == WAIT ? "უკავშირდება…" : mode == LISTENING ? "🔊 " + text
+        String label = mode == TALKING ? (text != null ? text : "ლაპარაკობ") : mode == WAIT ? "უკავშირდება…" : mode == LISTENING ? "🔊 " + text
                 : text != null ? text : name != null ? name : "ჯგუფი წაშლილია";
         v.setTextViewText(R.id.label, label);
         Intent talk = new Intent(context, ListenService.class).setAction(ListenService.TALK).putExtra("code", code);
