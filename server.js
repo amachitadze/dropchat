@@ -228,6 +228,12 @@ async function handle(req, res) {
     res.writeHead(404); return res.end('not found');
   }
   const home = HAS_SITE ? SITE : PUBLIC;
+  if (p === '/lang.js') { // every language file, Georgian (the fallback) first
+    const dir = path.join(PUBLIC, 'lang');
+    const names = fs.readdirSync(dir).filter((n) => n.endsWith('.js')).sort((a, b) => (b === 'ka.js') - (a === 'ka.js') || a.localeCompare(b));
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', ...noStore });
+    return res.end(names.map((n) => fs.readFileSync(path.join(dir, n), 'utf8')).join('\n'));
+  }
   let rel = (p === '/chat' || p === '/secure') ? '/index.html' : p === '/app' ? '/launcher.html' : p === '/hub' ? '/hub.html' : p === '/radio' ? '/radio.html' : p === '/nearby' ? '/nearby.html' : p === '/' ? '/index.html' : p;
   let root = (p === '/chat' || p === '/secure' || p === '/app' || p === '/hub' || p === '/nearby' || p === '/radio') ? PUBLIC : (p === '/' ? home : PUBLIC);
   let file = path.normalize(path.join(root, rel));

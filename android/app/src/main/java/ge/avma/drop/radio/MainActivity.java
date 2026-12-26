@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
     static boolean onScreen; // the widget leaves talking to the app while it is open
     private Player player;
     private Saver saver;
+    private PdfView pdf;
     private static final String RELEASE = "https://github.com/amachitadze/dropchat/releases/download/android/";
     private long checkedAt;
     private android.app.AlertDialog updateDialog;
@@ -56,6 +57,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         player = new Player();
         saver = new Saver(this);
+        pdf = new PdfView(getCacheDir());
         web = new WebView(this);
         setContentView(web);
         web.getSettings().setJavaScriptEnabled(true);
@@ -335,8 +337,34 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void hiss() {
-            player.write(Player.hiss());
-            player.end();
+            Player.ring(MainActivity.this);
+        }
+
+        /** someone is speaking: the app shows among the notifications, on screen or not */
+        @JavascriptInterface
+        public void notifyTalk(String group, String who) {
+            ListenService.channels(MainActivity.this);
+            ListenService.talkNote(MainActivity.this, group, who, null);
+        }
+
+        @JavascriptInterface
+        public boolean pdfBegin() {
+            return pdf.begin();
+        }
+
+        @JavascriptInterface
+        public boolean pdfChunk(String base64) {
+            return pdf.chunk(base64);
+        }
+
+        @JavascriptInterface
+        public int pdfOpen() {
+            return pdf.open();
+        }
+
+        @JavascriptInterface
+        public String pdfPage(int index, int width) {
+            return pdf.page(index, width);
         }
 
         @JavascriptInterface

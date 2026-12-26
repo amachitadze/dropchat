@@ -135,3 +135,6 @@ irm https://raw.githubusercontent.com/amachitadze/dropchat/main/install.ps1 | ie
 3. [README.md](README.md): მოკლე აღწერა და ბმულები.
 4. ლენდინგი [site/index.html](site/index.html): ხშირი კითხვები, ბმულები, ვერსიების აღწერა.
 5. შემდეგ ერთ commit-ში `git push` (ორივე სერვისი თავისით განახლდება) და შემოწმება, რომ `drop.avma.ge` და `app.drop.avma.ge/chat` იხსნება.
+
+## ენები
+თითო ენა ერთი ფაილია `public/lang/<კოდი>.js` (`DropLang(კოდი, სახელი, ტექსტები)`); სერვერი მათ `/lang.js`-ად აერთებს. ახალი ენისთვის დააკოპირე `en.js`. თარგმნილია hub, launcher და რაცია; ჩატები, პარამეტრები, „როგორ მუშაობს“ ფანჯრები და Android-ის შეტყობინებები ჯერ მხოლოდ ქართულადაა.

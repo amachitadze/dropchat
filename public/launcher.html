@@ -191,9 +191,11 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
   <div class="note" id="note"></div>
 </section>
 
-<button class="signal" id="radioSignal" type="button" hidden><span><b></b><small></small></span><i>გახსნა</i></button>
+<button class="signal" id="radioSignal" type="button" hidden><span><b></b><small></small></span><i data-i18n="r.open">გახსნა</i></button>
 <div class="toast" id="toast"></div>
 <script src="/i18n.js"></script>
+<script src="/lang.js"></script>
+<script src="/lang.js"></script>
 <script src="/sound.js"></script>
 <script>
 const ONLINE = 'https://app.drop.avma.ge';
@@ -231,12 +233,12 @@ function onRadio(m) {
   if (m.ready) { radioReady = true; return radioView(); }
   clearTimeout(stripT);
   if (m.quiet || current === 'radio') { stripT = setTimeout(() => (strip.hidden = true), m.quiet ? 2500 : 0); return; }
-  strip.querySelector('b').textContent = 'ჯგუფი „' + m.group + '“: ხმოვანი შეტყობინება';
-  strip.querySelector('small').textContent = m.muted ? 'შეეხე, რომ მოისმინო' : 'ლაპარაკობს ' + m.who;
+  strip.querySelector('b').textContent = t('r.noteTitle', { group: m.group });
+  strip.querySelector('small').textContent = m.muted ? t('r.tapHear') : t('r.speaking', { who: m.who });
   strip.hidden = false;
   strip.onclick = () => { strip.hidden = true; wantGroup = m.code; open('radio'); };
   // minimized: the program's own notification (a page from another origin may not show one)
-  if (document.hidden && window.Notification?.permission === 'granted') { const n = new Notification(strip.querySelector('b').textContent, { body: 'ლაპარაკობს ' + m.who, tag: 'drop-radio', renotify: true, icon: '/icons/icon-192.png' }); n.onclick = () => { window.focus(); strip.click(); n.close(); }; }
+  if (document.hidden && window.Notification?.permission === 'granted') { const n = new Notification(strip.querySelector('b').textContent, { body: t('r.speaking', { who: m.who }), tag: 'drop-radio', renotify: true, icon: '/icons/icon-192.png' }); n.onclick = () => { window.focus(); strip.click(); n.close(); }; }
 }
 addEventListener('message', (e) => { if (e.source === radio.contentWindow && e.origin === ONLINE && e.data?.drop === 'radio') onRadio(e.data); });
 addEventListener('pointerdown', () => { if (radioReady) tellRadio({ drop: 'tap' }); });

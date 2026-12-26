@@ -485,6 +485,8 @@ dialog.viewer[open] { display: flex; }
 #vBody.zoom { display: block; } #vBody.zoom > img { height: auto; max-height: none; cursor: zoom-out; }
 #vBody > iframe { width: 100%; height: 100%; border: 0; background: #fff; }
 #vBody > audio { width: min(520px, 90%); }
+#vBody > .pages { align-self: stretch; justify-self: stretch; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; color: #ddd; font-size: 14px; }
+#vBody > .pages img { width: 100%; height: auto; flex: none; background: #fff; }
 .card video.thumb { width: 100%; max-height: 360px; border-radius: 12px; background: #000; display: block; }
 .card .file.view, .tile.pv, .row .nm a { cursor: pointer; }
 .tile .play { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.6); pointer-events: none; }

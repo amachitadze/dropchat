@@ -27,20 +27,40 @@ final class Player {
         });
     }
 
-    /** the walkie-talkie's static, ending in a chirp: "someone is calling" */
-    static short[] hiss() {
-        int noise = Radio.RATE * 7 / 10, chirp = Radio.RATE / 7;
-        short[] out = new short[noise + chirp];
+    /** "someone is calling": three loud rising chirps between bursts of static, about a second and a half */
+    private static short[] hiss() {
+        int rate = Radio.RATE, burst = rate / 5, tone = rate * 9 / 100, gap = rate / 25;
+        short[] out = new short[burst * 2 + (tone + gap) * 3 * 2];
         java.util.Random random = new java.util.Random();
-        int last = 0;
-        for (int i = 0; i < noise; i++) {
-            int white = random.nextInt(12000) - 6000;
-            double edge = Math.min(1, Math.min(i / 400.0, (noise - i) / 1200.0));
-            out[i] = (short) ((white - last) * 0.6 * edge);
-            last = white;
+        int at = 0;
+        for (int round = 0; round < 2; round++) {
+            for (int i = 0; i < burst; i++) out[at++] = (short) (random.nextInt(36000) - 18000);
+            for (int n = 0; n < 3; n++) {
+                double hz = 1200 + n * 450;
+                for (int i = 0; i < tone; i++) out[at++] = (short) (31000 * Math.signum(Math.sin(2 * Math.PI * hz * i / rate)) * 0.75 + 7000 * Math.sin(2 * Math.PI * hz * i / rate));
+                at += gap;
+            }
         }
-        for (int i = 0; i < chirp; i++) out[noise + i] = (short) (5000 * Math.sin(2 * Math.PI * 1250 * i / Radio.RATE));
         return out;
+    }
+
+    /** played as a ringtone: as loud as the phone rings, quiet when the phone is set to silent; vibrates too */
+    static void ring(android.content.Context context) {
+        try {
+            short[] pcm = hiss();
+            AudioTrack t = new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    .setAudioFormat(new AudioFormat.Builder().setSampleRate(Radio.RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.length * 2).build();
+            t.write(pcm, 0, pcm.length);
+            t.play();
+            new Handler(android.os.Looper.getMainLooper()).postDelayed(t::release, 2500);
+            android.media.AudioManager audio = context.getSystemService(android.media.AudioManager.class);
+            if (audio.getRingerMode() != android.media.AudioManager.RINGER_MODE_SILENT) {
+                context.getSystemService(android.os.Vibrator.class).vibrate(android.os.VibrationEffect.createWaveform(new long[]{0, 300, 150, 300, 150, 500}, -1));
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     /** the transmission is over: what is buffered still plays out */

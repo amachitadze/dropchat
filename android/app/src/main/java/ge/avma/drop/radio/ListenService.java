@@ -102,11 +102,7 @@ public class ListenService extends Service {
         } catch (Exception ignored) {
         }
         player = new Player();
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("on", "რაცია ჩართულია", NotificationManager.IMPORTANCE_LOW));
-        NotificationChannel talk = new NotificationChannel("talk", "ხმოვანი შეტყობინება", NotificationManager.IMPORTANCE_HIGH);
-        talk.setSound(null, null);
-        nm.createNotificationChannel(talk);
+        channels(this);
     }
 
     @Override
@@ -142,6 +138,23 @@ public class ListenService extends Service {
         if (LISTEN.equals(action)) startListening();
         else stopListening();
         return START_STICKY;
+    }
+
+    static void channels(android.content.Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel("on", "რაცია ჩართულია", NotificationManager.IMPORTANCE_LOW));
+        NotificationChannel talk = new NotificationChannel("talk", "ხმოვანი შეტყობინება", NotificationManager.IMPORTANCE_HIGH);
+        talk.setSound(null, null); // the voice itself is the sound
+        nm.createNotificationChannel(talk);
+    }
+
+    static void talkNote(android.content.Context c, String group, String who, Notification.Action play) {
+        PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder n = new Notification.Builder(c, "talk").setSmallIcon(R.drawable.ic_stat).setContentIntent(open)
+                .setContentTitle("ჯგუფი „" + group + "“: ხმოვანი შეტყობინება").setContentText("ლაპარაკობს " + who)
+                .setCategory(Notification.CATEGORY_MESSAGE).setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true);
+        if (play != null) n.addAction(play);
+        c.getSystemService(NotificationManager.class).notify(2, n.build());
     }
 
     private Notification.Builder base(String channel) {
@@ -373,17 +386,11 @@ public class ListenService extends Service {
         if (g.holding) {
             missed.clear();
             missedIn = g;
-            if (!muted) { // the signal first, like a call
-                player.write(Player.hiss());
-                player.end();
-            }
+            if (!muted) Player.ring(this); // the signal first, like a call
         }
         if (g.ws != null) g.ws.send("{\"t\":\"heard\",\"how\":\"" + (g.holding ? "quiet" : "loud") + "\"}");
         TalkWidget.show(this, g.code, TalkWidget.LISTENING, who);
-        Notification.Builder n = base("talk").setContentTitle("ჯგუფი „" + g.name + "“: ხმოვანი შეტყობინება")
-                .setContentText("ლაპარაკობს " + who).setAutoCancel(true);
-        if (g.holding) n.addAction(new Notification.Action.Builder(null, "▶ მოსმენა", action(PLAY, 4)).build());
-        getSystemService(NotificationManager.class).notify(2, n.build());
+        talkNote(this, g.name, who, g.holding ? new Notification.Action.Builder(null, "▶ მოსმენა", action(PLAY, 4)).build() : null);
     }
 
     private void playMissed() {

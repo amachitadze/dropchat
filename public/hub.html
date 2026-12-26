@@ -215,9 +215,11 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
   <iframe class="frame" id="radioFrame" title="რაცია" allow="microphone; camera; autoplay; clipboard-read; clipboard-write" hidden></iframe>
   <div class="note" id="note"></div>
 </section>
-<button class="signal" id="radioSignal" type="button" hidden><span><b></b><small></small></span><i>გახსნა</i></button>
+<button class="signal" id="radioSignal" type="button" hidden><span><b></b><small></small></span><i data-i18n="r.open">გახსნა</i></button>
 <div class="toast" id="toast"></div>
 <script src="/i18n.js"></script>
+<script src="/lang.js"></script>
+<script src="/lang.js"></script>
 <script src="/get-app.js"></script>
 <script>
 // The hub: one window that holds all online modes. It is the page you install as an app on a phone (PWA) and the same page works in a browser tab.
@@ -258,8 +260,8 @@ function onRadio(m) {
   if (m.ready) { radioReady = true; return radioView(); }
   clearTimeout(stripT);
   if (m.quiet || current === 'radio') { stripT = setTimeout(() => (strip.hidden = true), m.quiet ? 2500 : 0); return; }
-  strip.querySelector('b').textContent = 'ჯგუფი „' + m.group + '“: ხმოვანი შეტყობინება';
-  strip.querySelector('small').textContent = m.muted ? 'შეეხე, რომ მოისმინო' : 'ლაპარაკობს ' + m.who;
+  strip.querySelector('b').textContent = t('r.noteTitle', { group: m.group });
+  strip.querySelector('small').textContent = m.muted ? t('r.tapHear') : t('r.speaking', { who: m.who });
   strip.hidden = false;
   strip.onclick = () => { strip.hidden = true; wantGroup = m.code; open('radio'); };
 }

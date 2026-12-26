@@ -13,7 +13,7 @@ let groups = load();
 const store = () => { localStorage.setItem('radioGroups', JSON.stringify(groups)); handOver(); };
 const did = localStorage.getItem('radioDid') || hex(crypto.getRandomValues(new Uint8Array(8)));
 localStorage.setItem('radioDid', did);
-const myName = () => $('#myName').value.trim() || (/iPad|Tablet/i.test(navigator.userAgent) ? 'პლანშეტი' : /Mobi|iPhone|Android/i.test(navigator.userAgent) ? 'ტელეფონი' : 'კომპიუტერი');
+const myName = () => $('#myName').value.trim() || t(/iPad|Tablet/i.test(navigator.userAgent) ? 'r.dev.tablet' : /Mobi|iPhone|Android/i.test(navigator.userAgent) ? 'r.dev.phone' : 'r.dev.computer');
 
 // inside the Android app (window.DropApp) the app is told what to listen to while the page is not on screen
 function handOver() {
@@ -65,18 +65,24 @@ let missed = null; // { c, who, chunks, live } — the newest message not played
 function hiss() { // the radio's static, ending in a chirp
   if (window.DropApp?.hiss) return window.DropApp.hiss();
   if (!ac || ac.state !== 'running') return;
-  const n = Math.round(ac.sampleRate * 0.7), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0, last = 0; i < n; i++) { const white = Math.random() * 2 - 1; d[i] = (white - last) * 0.16 * Math.min(1, i / 500, (n - i) / 1500); last = white; }
+  const sr = ac.sampleRate, buf = ac.createBuffer(1, Math.round(sr * 1.5), sr), d = buf.getChannelData(0);
+  let at = 0;
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < sr * 0.2; i++) d[at++] = (Math.random() * 2 - 1) * 0.55;
+    for (let k = 0; k < 3; k++) {
+      for (let i = 0; i < sr * 0.09; i++) { const v = Math.sin(2 * Math.PI * (1200 + k * 450) * i / sr); d[at++] = Math.sign(v) * 0.7 + v * 0.2; }
+      at += Math.round(sr * 0.04);
+    }
+  }
   const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); src.start();
-  setTimeout(() => beep(1250, 130), 720);
 }
 function paintMissed() {
   $('#missed').hidden = !missed;
-  if (missed) $('#missed').textContent = '▶ მოისმინე: ' + missed.who + ' (' + missed.c.entry.name + ')';
+  if (missed) $('#missed').textContent = t('r.listen', { who: missed.who, group: missed.c.entry.name });
   for (const b of document.querySelectorAll('.mutebtn')) {
     b.classList.toggle('on', muted);
     b.hidden = !muted; // in the header only as a reminder, and to switch it off with one tap
-    b.title = muted ? 'ჩუმი რეჟიმი ჩართულია' : 'ჩუმი რეჟიმი';
+    b.title = t(muted ? 'r.muteOn' : 'r.mute');
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/>' + (muted ? '<path d="m16.5 9.5 5 5m0-5-5 5"/>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>') + '</svg>';
   }
 }
@@ -187,7 +193,7 @@ function connect(c) {
     }
     else if (m.t === 'talking') { c.talker = m.id; incoming(c); }
     else if (m.t === 'free') {
-      if (m.id === did && floor && cur === c) { floor = false; pressed = false; stopSending(); toast('გადაცემა დასრულდა (ერთ ჯერზე 1 წუთამდე)'); }
+      if (m.id === did && floor && cur === c) { floor = false; pressed = false; stopSending(); toast(t('r.ended')); }
       c.talker = '';
       // queued behind the last frames, so that they are still counted to this message
       recvChain = recvChain.then(() => {
@@ -201,9 +207,9 @@ function connect(c) {
       asking = false;
       if (!pressed || cur !== c) tx({ t: 'end' }, c); else { floor = true; c.heard.clear(); c.lastVoice = Date.now(); c.talker = did; beep(880); startSending(); }
     }
-    else if (m.t === 'busy') { asking = false; pressed = false; beep(220, 180); toast('სხვა ლაპარაკობს, დაელოდე'); }
+    else if (m.t === 'busy') { asking = false; pressed = false; beep(220, 180); toast(t('r.busy')); }
     else if (m.t === 'heard') { if (floor && cur === c) c.heard.set(m.id, m.how); }
-    else if (m.t === 'ask') { if (!c.asks.some((a) => a.id === m.id)) c.asks.push(m); beep(990); if (cur !== c) toast(c.entry.name + ': ' + m.name + ' ითხოვს შემოსვლას'); }
+    else if (m.t === 'ask') { if (!c.asks.some((a) => a.id === m.id)) c.asks.push(m); beep(990); if (cur !== c) toast(c.entry.name + ': ' + t('r.asks', { name: m.name })); }
     else if (m.t === 'ask-') c.asks = c.asks.filter((a) => a.id !== m.id);
     else if (m.t === 'gone') return gone(c, m.why);
     paint();
@@ -228,6 +234,7 @@ function incoming(c) {
   navigator.vibrate?.(hold && !muted ? [200, 100, 200] : 60);
   tx({ t: 'heard', how: !hold && (window.DropApp || ac?.state === 'running') ? 'loud' : 'quiet' }, c);
   paintMissed(); signal(c);
+  window.DropApp?.notifyTalk?.(c.entry.name, nameOf(c, c.talker));
 }
 /* "someone is speaking" when the group is not what the user is looking at: a strip here, in the hub, or a notification */
 let note = null, noteT;
@@ -238,9 +245,9 @@ function signal(c) {
   if (!c) { noteT = setTimeout(() => { $('#signal').hidden = true; note?.close(); note = null; }, 2500); return; }
   const elsewhere = shown && cur !== c;
   $('#signal').hidden = !elsewhere;
-  if (elsewhere) { $('#signal').textContent = '🔊 ' + msg.group + ': ლაპარაკობს ' + msg.who; $('#signal').onclick = () => { $('#signal').hidden = true; openRoom(c.entry); }; }
+  if (elsewhere) { $('#signal').textContent = '🔊 ' + msg.group + ': ' + t('r.speaking', { who: msg.who }); $('#signal').onclick = () => { $('#signal').hidden = true; openRoom(c.entry); }; }
   if (!looking() && window.Notification?.permission === 'granted') {
-    const title = 'ჯგუფი „' + msg.group + '“: ხმოვანი შეტყობინება', opt = { body: 'ლაპარაკობს ' + msg.who, tag: 'drop-radio', renotify: true, icon: '/icons/icon-192.png', data: { url: '/radio' } };
+    const title = t('r.noteTitle', { group: msg.group }), opt = { body: t('r.speaking', { who: msg.who }), tag: 'drop-radio', renotify: true, icon: '/icons/icon-192.png', data: { url: '/radio' } };
     navigator.serviceWorker?.ready.then((reg) => reg.showNotification(title, opt)).catch(() => {});
   }
 }
@@ -248,7 +255,7 @@ const askNotify = () => { try { if (window.Notification?.permission === 'default
 function gone(c, why) {
   const entry = c.entry;
   if (why === 'twice') { c.paused = true; c.online = false; return paint(); } // open in another window: that one listens
-  const text = { locked: 'ჯგუფში ახალი წევრები დაბლოკილია', banned: 'ადმინმა ჯგუფიდან ამოგიღო', denied: 'ადმინმა არ დაგამატა', deleted: 'ჯგუფი წაიშალა', full: 'ჯგუფი სავსეა (10 მოწყობილობა)' }[why] || 'კავშირი დასრულდა';
+  const text = t('r.g.' + (['locked', 'banned', 'denied', 'deleted', 'full'].includes(why) ? why : 'other'));
   if (why === 'deleted' || why === 'banned') { groups = groups.filter((g) => g !== entry); store(); }
   if (cur === c) leaveRoom();
   dropConn(c); paintList(); toast(entry.name + ': ' + text);
@@ -276,12 +283,12 @@ function stopSending() {
 async function press() {
   if (pressed || !cur?.online) return;
   audio();
-  if (cur.talker && cur.talker !== did) { beep(220, 180); return toast('სხვა ლაპარაკობს, დაელოდე'); }
+  if (cur.talker && cur.talker !== did) { beep(220, 180); return toast(t('r.busy')); }
   pressed = true; audible = null; signal(null); paint();
   try { await openMic(); }
   catch (e) {
     pressed = false; paint();
-    return toast(e?.name === 'NotFoundError' ? 'მიკროფონი ვერ მოიძებნა' : e?.name === 'NotAllowedError' ? 'მიკროფონზე წვდომა დაბლოკილია: ჩართე ბრაუზერის ნებართვებში' : 'მიკროფონი ვერ ჩაირთო');
+    return toast(t(e?.name === 'NotFoundError' ? 'r.noMic' : e?.name === 'NotAllowedError' ? 'r.micBlocked' : 'r.micFail'));
   }
   if (pressed && !asking && !floor) { asking = true; tx({ t: 'talk' }); }
 }
@@ -334,7 +341,7 @@ function paintList() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'group' + (talking ? ' talk' : '') + (cur?.entry === g ? ' sel' : '');
     const n = document.createElement('b'); n.textContent = g.name;
     const s = document.createElement('span'); s.className = 'muted';
-    s.textContent = talking ? '🔊 ' + nameOf(c, c.talker) : c?.online ? Math.max(0, c.peers.length - 1) + ' ხაზზეა' : g.ownerKey ? 'ადმინი' : '';
+    s.textContent = talking ? '🔊 ' + nameOf(c, c.talker) : c?.online ? t('r.online', { n: Math.max(0, c.peers.length - 1) }) : g.ownerKey ? t('r.admin') : '';
     b.append(n, s); b.onclick = () => openRoom(g); box.append(b);
   }
 }
@@ -344,8 +351,8 @@ function paint() {
   const talker = c.peers.find((p) => p.id === c.talker);
   const listening = !!c.talker && c.talker !== did;
   const names = (how) => c.peers.filter((p) => c.heard.get(p.id) === how).map((p) => p.name).join(', ');
-  $('#hearers').textContent = floor ? [names('loud') && 'გისმენს: ' + names('loud'), names('quiet') && 'ჩუმად აქვს: ' + names('quiet')].filter(Boolean).join(' · ') : '';
-  const text = c.wait ? 'ელოდება ადმინის დადასტურებას…' : !c.online ? 'უკავშირდება…' : floor ? 'ლაპარაკობ' : listening ? '🔊 ლაპარაკობს ' + (talker?.name || '') : c.peers.length < 2 ? 'ჯგუფში ჯერ მარტო ხარ' : 'დააჭირე და ილაპარაკე';
+  $('#hearers').textContent = floor ? [names('loud') && t('r.hears', { names: names('loud') }), names('quiet') && t('r.quietAt', { names: names('quiet') })].filter(Boolean).join(' · ') : '';
+  const text = c.wait ? t('r.waitAdmin') : !c.online ? t('r.connecting') : floor ? t('r.talking') : listening ? '🔊 ' + t('r.speaking', { who: talker?.name || '' }) : t(c.peers.length < 2 ? 'r.alone' : 'r.ptt');
   $('#status').textContent = text; $('#darkStatus').textContent = text;
   $('#status').className = 'status' + (floor ? ' me' : listening ? ' live' : '');
   $('#ptt').className = 'ptt' + (floor || pressed ? ' on' : listening ? ' listen' : !c.online ? ' off' : '');
@@ -354,18 +361,18 @@ function paint() {
   for (const p of c.peers) {
     const kickable = c.owner && p.id !== did;
     const x = document.createElement(kickable ? 'button' : 'span');
-    x.textContent = p.name + (p.id === did ? ' (შენ)' : '') + (p.owner ? ' ★' : '');
+    x.textContent = p.name + (p.id === did ? ' ' + t('r.you') : '') + (p.owner ? ' ★' : '');
     if (p.id === c.talker) x.className = p.id === did ? 'talk mine' : 'talk';
-    if (kickable) { x.type = 'button'; x.title = 'ჯგუფიდან ამოღება'; x.onclick = () => { if (confirm(p.name + ' ამოვიღოთ ჯგუფიდან?')) tx({ t: 'kick', id: p.id }); }; }
+    if (kickable) { x.type = 'button'; x.title = t('r.kickTitle'); x.onclick = () => { if (confirm(t('r.kickAsk', { name: p.name }))) tx({ t: 'kick', id: p.id }); }; }
     people.append(x);
   }
 
   const asks = $('#asks'); asks.replaceChildren();
   for (const a of c.asks) {
     const row = document.createElement('div'); row.className = 'box ask';
-    const n = document.createElement('b'); n.textContent = a.name + ' ითხოვს შემოსვლას';
+    const n = document.createElement('b'); n.textContent = t('r.asks', { name: a.name });
     row.append(n);
-    for (const [label, ok, cls] of [['უარი', false, 'pill'], ['შემოუშვი', true, 'pill solid']]) {
+    for (const [label, ok, cls] of [[t('r.no'), false, 'pill'], [t('r.let'), true, 'pill solid']]) {
       const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label;
       b.onclick = () => { tx({ t: 'allow', id: a.id, ok }); c.asks = c.asks.filter((z) => z !== a); paint(); };
       row.append(b);
@@ -395,7 +402,7 @@ function setDark(on) {
 function addGroup(code, name, owner) {
   let g = groups.find((x) => x.code === code);
   if (!g) {
-    g = { code, name: name || 'ჯგუფი ' + code.slice(0, 4) };
+    g = { code, name: name || t('r.group') + ' ' + code.slice(0, 4) };
     if (owner) g.ownerKey = hex(crypto.getRandomValues(new Uint8Array(16)));
     groups.push(g); store(); paintList();
   }
@@ -449,7 +456,7 @@ $('#openJoin').onclick = () => { $('#joinCode').value = ''; openDlg('#joinDlg');
 $('#joinForm').onsubmit = (e) => {
   e.preventDefault();
   const inv = parseInvite($('#joinCode').value);
-  if (!inv) return toastIn('#joinDlg', 'კოდი 12 სიმბოლოა, მაგალითად abcd-efgh-jkmn');
+  if (!inv) return toastIn('#joinDlg', t('r.badCode'));
   joinWith(inv);
 };
 
@@ -457,12 +464,10 @@ let scan = null; // { stream, raf }
 function stopScan() {
   if (!scan) return;
   cancelAnimationFrame(scan.raf); scan.stream?.getTracks().forEach((t) => t.stop()); scan = null;
-  $('#cam').hidden = true; $('#cam').srcObject = null; $('#scanBtn').textContent = 'QR კოდის დასკანერება';
+  $('#cam').hidden = true; $('#cam').srcObject = null; $('#scanBtn').textContent = t('r.scan');
 }
 const loadJsQR = () => (window.jsQR ? Promise.resolve() : new Promise((ok, no) => { const el = document.createElement('script'); el.src = '/vendor/jsqr.js'; el.onload = ok; el.onerror = no; document.head.append(el); }));
-const camMsg = (e) => (e?.name === 'NotFoundError' ? 'ამ მოწყობილობაზე კამერა ვერ მოიძებნა. ჩაწერე კოდი'
-  : e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'კამერაზე ნებართვა დაბლოკილია. ჩართე ბრაუზერის პარამეტრებში, ან ჩაწერე კოდი'
-    : 'კამერა ვერ გაიხსნა. ჩაწერე კოდი');
+const camMsg = (e) => t(e?.name === 'NotFoundError' ? 'r.camNone' : e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'r.camBlocked' : 'r.camFail');
 async function toggleScan() {
   if (scan) return stopScan();
   const mine = (scan = { stream: null, raf: 0 });
@@ -473,7 +478,7 @@ async function toggleScan() {
     mine.stream = stream;
   } catch (e) { if (scan === mine) { scan = null; toastIn('#joinDlg', camMsg(e)); } return; }
   const video = $('#cam'), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
-  video.srcObject = mine.stream; video.hidden = false; $('#scanBtn').textContent = 'კამერის გამორთვა';
+  video.srcObject = mine.stream; video.hidden = false; $('#scanBtn').textContent = t('r.scanOff');
   video.play().catch(() => {});
   const tick = () => {
     if (scan !== mine) return;
@@ -505,7 +510,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 navigator.mediaDevices?.enumerateDevices?.().then((d) => { if (!d.some((x) => x.kind === 'videoinput')) $('#scanBtn').hidden = true; }).catch(() => {});
 if (!navigator.mediaDevices?.getUserMedia) $('#scanBtn').hidden = true;
 
-for (const b of document.querySelectorAll('.mutebtn')) b.onclick = () => { setMuted(!muted); toast(muted ? 'ჩუმი რეჟიმი: შეტყობინებები მოვა, ხმამაღლა არ გაისმის' : 'ხმა ჩართულია'); };
+for (const b of document.querySelectorAll('.mutebtn')) b.onclick = () => { setMuted(!muted); toast(t(muted ? 'r.quietToast' : 'r.soundToast')); };
 $('#mutedSw').checked = muted; $('#mutedSw').onchange = (e) => setMuted(e.target.checked);
 $('#ringSw').checked = ringFirst;
 $('#ringSw').onchange = (e) => { ringFirst = e.target.checked; localStorage.setItem('radioRing', ringFirst ? '1' : '0'); handOver(); if (ringFirst) { audio(); hiss(); } };
@@ -514,15 +519,15 @@ paintMissed();
 $('#back').onclick = () => { menu.hidden = true; leaveRoom(); };
 $('#invite').onclick = showInvite;
 $('#menu').onclick = () => { $('#settings').hidden = !$('#settings').hidden; $('#inviteBox').hidden = true; if (!$('#settings').hidden) $('#settings').scrollIntoView({ behavior: 'smooth' }); };
-$('#copyLink').onclick = () => navigator.clipboard.writeText(inviteLink()).then(() => toast('ბმული დაკოპირდა'), () => toast('ვერ დაკოპირდა: მონიშნე კოდი და ხელით დააკოპირე'));
-$('#share').onclick = () => navigator.share({ title: 'რაცია: ' + cur.entry.name, url: inviteLink() }).catch(() => {});
+$('#copyLink').onclick = () => navigator.clipboard.writeText(inviteLink()).then(() => toast(t('r.copied')), () => toast(t('r.copyFail')));
+$('#share').onclick = () => navigator.share({ title: t('r.shareTitle', { name: cur.entry.name }), url: inviteLink() }).catch(() => {});
 $('#locked').onchange = (e) => tx({ t: 'set', locked: e.target.checked });
 $('#approval').onchange = (e) => tx({ t: 'set', approval: e.target.checked });
 const forget = (message) => { const c = cur; tx({ t: message }, c); groups = groups.filter((g) => g !== c.entry); store(); leaveRoom(); dropConn(c); paintList(); };
-$('#leave').onclick = () => { if (confirm('გახვიდე ჯგუფიდან? ჯგუფი ამ მოწყობილობიდან წაიშლება.')) forget('leave'); };
+$('#leave').onclick = () => { if (confirm(t('r.leaveAsk'))) forget('leave'); };
 $('#del').onclick = () => {
-  if (!cur.online) return toast('ჯერ კავშირს დაელოდე');
-  if (confirm('წაიშალოს ჯგუფი ყველასთვის?')) forget('delete');
+  if (!cur.online) return toast(t('r.waitNet'));
+  if (confirm(t('r.delAsk'))) forget('delete');
 };
 $('#darkBtn').onclick = () => setDark(true);
 $('#darkOff').onclick = () => setDark(false);
@@ -576,7 +581,17 @@ if (new URLSearchParams(location.search).get('hub') === '1' && parent !== window
 groups.slice(0, MAX_LISTEN).forEach(ensureConn);
 paintList();
 window.dropReady = true; handOver();
-if (window.DropApp) $('#foot').textContent = 'ხმა ისმის ჩაკეტილ ტელეფონზეც. გამოსართავად: შეტყობინებაში „გამორთვა“.';
+if (window.DropApp) $('#foot').dataset.i18n = 'r.footApp';
+/* ----- language ----- */
+const paintLang = () => {
+  $('#langItem .muted').textContent = DROP_LANGS.find((l) => l.code === dropLang())?.name || '';
+  $('#langItem').hidden = DROP_LANGS.length < 2;
+  $('#myName').placeholder = t(/iPad|Tablet/i.test(navigator.userAgent) ? 'r.dev.tablet' : /Mobi|iPhone|Android/i.test(navigator.userAgent) ? 'r.dev.phone' : 'r.dev.computer');
+  paintMe(); paintMissed(); paintList(); paint();
+};
+$('#langItem').onclick = () => setLang(DROP_LANGS[(DROP_LANGS.findIndex((l) => l.code === dropLang()) + 1) % DROP_LANGS.length].code); // one tap: the next language
+addEventListener('drop-lang', paintLang);
+applyI18n();
 if (embedded) parent.postMessage({ drop: 'radio', ready: true }, '*');
 // opened from an invite link: the code is taken out of the address bar and the group is kept on this device
 const invited = parseInvite(location.hash);
@@ -584,6 +599,6 @@ if (invited) {
   history.replaceState(null, '', location.pathname + location.search);
   const g = addGroup(invited.code, invited.name);
   ensureConn(g); paintList();
-  toast('ჯგუფი დაემატა: ' + g.name + '. შესასვლელად დააჭირე');
+  toast(t('r.added', { name: g.name }));
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});

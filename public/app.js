@@ -243,7 +243,7 @@ function card(it) {
     const nm = el('div', 'nm', '<b></b><span></span>');
     nm.firstChild.textContent = it.name; nm.lastChild.textContent = fmtSize(it.size);
     f.append(nm); c.append(f);
-    if (canView(it) && !isImg(it) && !(isVid(it) && !it.enc)) { f.classList.add('view'); f.title = 'ნახვა'; f.onclick = () => openViewer(it); }
+    if (canView(it) && !isImg(it)) { f.classList.add('view'); f.title = 'ნახვა'; f.onclick = () => openViewer(it); }
   }
   const foot = el('div', 'foot'), tm = el('span', 'tm'); tm.textContent = fmtTime(it.at); foot.append(acts, tm); c.append(foot);
   return c;
@@ -900,7 +900,8 @@ $('#qrInline').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.
 /* ---------------- viewer: video, PDF, audio, image ---------------- */
 const viewer = $('#viewer');
 async function openViewer(it) {
-  if (window.DropApp && it.type === 'application/pdf') return download(it); // the app's page view cannot show PDFs
+  const appPdf = window.DropApp && isPdf(it); // the app's page view cannot show PDFs: Android draws the pages
+  if (appPdf && !window.DropApp.pdfBegin) return download(it); // an older app
   let src;
   try { src = it.enc ? await ensureUrl(it) : fileSrc(it); } catch { return toast('ვერ გაიხსნა'); }
   const body = $('#vBody'); body.replaceChildren();
@@ -908,6 +909,7 @@ async function openViewer(it) {
   if (isImg(it)) { node = el('img'); node.src = src; node.alt = it.name; }
   else if (isVid(it)) { node = el('video'); node.src = src; node.controls = true; node.autoplay = true; node.playsInline = true; }
   else if (isAud(it)) { node = el('audio'); node.src = src; node.controls = true; node.autoplay = true; }
+  else if (appPdf) node = el('div', 'pages', 'იხსნება…');
   else { node = el('iframe'); node.src = src; node.title = it.name; }
   body.classList.remove('zoom');
   if (isImg(it)) node.onclick = () => body.classList.toggle('zoom'); // a tall picture: tap to see it full width and scroll
@@ -915,6 +917,29 @@ async function openViewer(it) {
   $('#vOpen').hidden = !!window.DropApp; // the app has no tabs
   $('#vName').textContent = it.name; $('#vOpen').href = src; $('#vDl').onclick = () => download(it);
   if (!viewer.open) viewer.showModal();
+  if (appPdf) drawPdf(src, node);
+}
+async function drawPdf(src, box) {
+  const app = window.DropApp, fail = () => { box.textContent = 'PDF ვერ გაიხსნა. ჩამოტვირთე და სხვა აპით ნახე.'; };
+  try {
+    const blob = await (await fetch(src)).blob();
+    if (!app.pdfBegin()) return fail();
+    for (let at = 0; at < blob.size; at += 192 * 1024) {
+      const bytes = new Uint8Array(await blob.slice(at, at + 192 * 1024).arrayBuffer());
+      let text = '';
+      for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
+      if (!box.isConnected || !app.pdfChunk(btoa(text))) return;
+    }
+    const pages = app.pdfOpen();
+    if (!pages) return fail();
+    box.textContent = '';
+    const width = Math.round(innerWidth * devicePixelRatio);
+    for (let i = 0; i < Math.min(pages, 40) && box.isConnected; i++) {
+      const img = el('img'); img.src = 'data:image/jpeg;base64,' + app.pdfPage(i, width); img.alt = (i + 1) + ' / ' + pages; box.append(img);
+      await new Promise((r) => setTimeout(r, 30)); // lets the screen draw between pages
+    }
+    if (pages > 40) box.append(el('p', '', 'ნაჩვენებია პირველი 40 გვერდი ' + pages + '-დან'));
+  } catch { fail(); }
 }
 function closeViewer() { $('#vBody').replaceChildren(); if (viewer.open) viewer.close(); }
 $('#vX').onclick = closeViewer;
