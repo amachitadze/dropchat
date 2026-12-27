@@ -250,6 +250,20 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
 .hubcta .btn.ghost{background:transparent;color:var(--on);border-color:color-mix(in srgb,var(--on) 40%,transparent)}
 @media (max-width:900px){.modes{grid-template-columns:1fr}.pick{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.pick{grid-template-columns:1fr}}
+/* cards in one row that scrolls sideways */
+.feats.row,.priv.row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 32px)/3);overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding:4px 0 12px;scrollbar-width:thin}
+.priv.row{grid-auto-columns:calc((100% - 16px)/2)}
+.row>.feat{scroll-snap-align:start}
+.row>.reveal{opacity:1;transform:none}
+.row>.feat:hover{transform:translateY(-3px)}
+.arrows{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.arrows[hidden]{display:none}
+.arrows button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:20px;line-height:1;cursor:pointer}
+.arrows button:disabled{opacity:.35;cursor:default}
+@media (max-width:900px){.feats.row,.priv.row{grid-template-columns:none;grid-auto-columns:84%}}
+/* the walkie-talkie stands apart from the chats */
+#radio{background:var(--surface);border-block:1px solid var(--line);padding-top:72px!important}
+#radio .feat{background:var(--bg)}
 </style>
 </head>
 <body>
@@ -323,7 +337,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
     <div class="eyebrow">რა არის drop</div>
     <h2>ჩატი შენსავე მოწყობილობებს შორის</h2>
     <p class="lead">drop მოწყობილობებს ერთმანეთთან აკავშირებს და მათ შორის ტექსტს, სურათსა და ფაილს გადასცემს. ერთი და იგივე ჩატი ოთხნაირად შეგიძლია გამოიყენო (იხილე ქვემოთ), ხოლო ტელეფონზე და კომპიუტერის ბრაუზერში ყველა ონლაინ გზა ერთ ფანჯარაშია, <a href="#phone">აპად ინსტალდება</a>.</p>
-    <div class="feats">
+    <div class="feats row">
       <div class="feat"><div class="ic">▣</div><h3>QR-ით დაკავშირება</h3><p>ტელეფონით ასკანირებ და უკვე ერთ ოთახში ხართ. კოდის ხელით აკრეფა არ გჭირდება.</p></div>
       <div class="feat"><div class="ic">⇄</div><h3>ტექსტი, სურათი, ფაილი</h3><p>წერ, ჩააგდებ ფაილს ფანჯარაში ან ჩასვამ სურათს (Ctrl+V). დიდი ფაილებიც მიდის.</p></div>
       <div class="feat"><div class="ic">▤</div><h3>საცავი ტიპებით</h3><p>ყველა მიღებული ფაილი ლაგდება: სურათები, აუდიო, დოკუმენტები, არქივები. სამი ხედი: ტიპებით, სია, ბადე.</p></div>
@@ -334,7 +348,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
   </div>
 </section>
 
-<section id="radio" style="padding-top:0">
+<section id="radio">
   <div class="wrap">
     <div class="eyebrow">რაცია</div>
     <h2>დააჭირე და ილაპარაკე</h2>
@@ -491,7 +505,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
     </div>
 
     <div class="hubcta">
-      <div class="tx"><b>სამი ონლაინ გზა ერთ ფანჯარაში</b><span>ონლაინ ჩატი, დაშიფრული ონლაინ ჩატი და ჩატი ერთ Wi-Fi-ზე ერთ გვერდზეა. ტელეფონზეც და კომპიუტერის ბრაუზერშიც.</span></div>
+      <div class="tx"><b>რაცია და ონლაინ ჩატები ერთ ფანჯარაში</b><span>რაცია, ონლაინ ჩატი, დაშიფრული ონლაინ ჩატი და ჩატი ერთ Wi-Fi-ზე ერთ გვერდზეა. ტელეფონზეც და კომპიუტერის ბრაუზერშიც.</span></div>
       <a class="btn" data-hub href="/hub">გახსენი აპი</a>
       <a class="btn ghost" href="#phone">როგორ დავაყენო ტელეფონზე</a>
     </div>
@@ -579,7 +593,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
     <div class="eyebrow">კონფიდენციალობა და უსაფრთხოება</div>
     <h2>რა ხდება შენს მონაცემებთან</h2>
     <p class="lead">არ გვჭირდება შენი სახელი, ელფოსტა ან ტელეფონის ნომერი. არც ანალიტიკა გვაქვს, არც რეკლამა და არც ქუქი-ფაილები. რას ნიშნავს ეს თითოეული გზისთვის:</p>
-    <div class="priv" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="priv row">
       <div class="feat"><h3>ონლაინ ჩატი</h3>
         <ul>
           <li>ტექსტი და ფაილი სერვერზე ღიად გადის და დროებით ინახება. გზაში დაცულია HTTPS-ით.</li>
@@ -762,6 +776,20 @@ document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('clic
   b.innerHTML = ok ? CHECK : old; b.classList.toggle('ok', ok); b.title = ok ? 'დაკოპირდა' : 'დაკოპირება';
   setTimeout(() => { b.innerHTML = old; b.classList.remove('ok'); b.title = 'დაკოპირება'; }, 1800);
 }));
+</script>
+<script>
+// arrows for the sideways rows (a mouse cannot swipe); hidden when everything fits
+for (const row of document.querySelectorAll('.row')) {
+  const bar = document.createElement('div'); bar.className = 'arrows';
+  const [prev, next] = [['‹', 'წინა', -1], ['›', 'შემდეგი', 1]].map(([sign, label, dir]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = sign; b.setAttribute('aria-label', label);
+    b.onclick = () => row.scrollBy({ left: dir * (row.firstElementChild.offsetWidth + 16), behavior: 'smooth' });
+    bar.append(b); return b;
+  });
+  row.after(bar);
+  const paint = () => { const max = row.scrollWidth - row.clientWidth; bar.hidden = max < 2; prev.disabled = row.scrollLeft < 2; next.disabled = row.scrollLeft > max - 2; };
+  row.addEventListener('scroll', paint, { passive: true }); addEventListener('resize', paint); paint();
+}
 </script>
 </body>
 </html>
