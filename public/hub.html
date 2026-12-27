@@ -103,6 +103,7 @@ h1 { font-size: clamp(26px, 4.2vw, 40px); letter-spacing: -.03em; line-height: 1
 .short { display: none; }
 .get { margin-top: 18px; } .get:empty { display: none; }
 /* computers: the same bento as on phones */
+@media (min-width: 641px) and (max-width: 899px) { .home .cards { grid-template-columns: 1fr 1fr; } } /* four cards: two by two, none left alone */
 @media (min-width: 900px) {
   .home .cards { grid-template-columns: 1.15fr 1fr 1fr; }
   .home .card { min-height: 0; }

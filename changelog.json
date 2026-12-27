@@ -1,5 +1,15 @@
 [
   {
+    "v": "1.21.1",
+    "date": "2026-12-27",
+    "notes": [
+      "კომპიუტერის ბრაუზერში აპის დაყენების ღილაკები ყოველთვის ქვედა ზოლშია."
+    ],
+    "notes_en": [
+      "In a computer browser the app install buttons are always in the footer."
+    ]
+  },
+  {
     "v": "1.21.0",
     "date": "2026-12-27",
     "notes": [

@@ -17,6 +17,7 @@
 
   const style = document.createElement('style');
   style.textContent = `
+.foot:has(.get) { flex-wrap: wrap; row-gap: 8px; }
 .foot .get { width: auto; margin: 0; padding: 0; }
 .foot .get .ga-row { width: auto; gap: 8px; }
 .foot .get .ga-btn { flex: none; min-height: 36px; height: 36px; padding: 0 14px; gap: 8px; border-radius: 99px; color: var(--text); }
@@ -98,9 +99,9 @@ dialog.ga::backdrop { background: rgba(0,0,0,.5); }
     box.innerHTML = `<div class="ga-row">
       <a class="ga-btn" data-ga="android" href="${APK}" rel="noopener">${PLAY}<span><small>drop app</small><b>Android</b></span></a>
       <button class="ga-btn" type="button" data-ga="ios">${PHONE}<span><small>drop app</small><b>iPhone / iPad</b></span></button></div>`;
-    // on a wide screen the buttons sit quietly in the footer
+    // on a computer the buttons sit quietly in the footer, however narrow the window is
     const foot = document.querySelector('.foot');
-    if (computer && foot && matchMedia('(min-width: 900px)').matches) foot.querySelector('a').after(box);
+    if (computer && foot) foot.querySelector('a').after(box);
     box.onclick = (e) => {
       const b = e.target.closest('[data-ga]'); if (!b) return;
       if (computer && b.dataset.ga === 'android') e.preventDefault(); // nothing to install an APK on here
