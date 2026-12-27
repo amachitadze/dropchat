@@ -404,7 +404,7 @@ function addGroup(code, name, owner) {
   if (!g) {
     g = { code, name: name || t('r.group') + ' ' + code.slice(0, 4) };
     if (owner) g.ownerKey = hex(crypto.getRandomValues(new Uint8Array(16)));
-    groups.push(g); store(); paintList();
+    groups.push(g); store(); paintList(); window.DropNudge?.();
   }
   return g;
 }
@@ -573,6 +573,7 @@ addEventListener('storage', (e) => {
   for (const c of [...conns.values()]) { const g = next.find((x) => x.code === c.entry.code); if (g) c.entry = g; else { if (cur === c) leaveRoom(); dropConn(c); } }
   groups = next.map((g) => conns.get(g.code)?.entry || g);
   groups.slice(0, MAX_LISTEN).forEach(ensureConn); paintList();
+  if (groups.length) window.DropNudge?.();
 });
 
 if (new URLSearchParams(location.search).get('hub') === '1' && parent !== window) {

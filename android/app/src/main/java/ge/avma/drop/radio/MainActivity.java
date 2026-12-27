@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
     private PdfView pdf;
     private static final String RELEASE = "https://github.com/amachitadze/dropchat/releases/download/android/";
     private long checkedAt;
+    private static final String MINIMUM = "https://raw.githubusercontent.com/amachitadze/dropchat/main/android/min-version.txt";
     private android.app.AlertDialog updateDialog;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -278,7 +279,8 @@ public class MainActivity extends Activity {
                 @SuppressWarnings("deprecation")
                 int mine = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
                 if (asked) getSharedPreferences("update", MODE_PRIVATE).edit().remove("at").apply();
-                if (latest > mine) runOnUiThread(() -> offer(latest));
+                boolean must = mine < minimum();
+                if (latest > mine) runOnUiThread(() -> offer(latest, must));
                 else if (asked) say(L.t(MainActivity.this, "უახლესი ვერსია გიყენია", "You have the latest version"));
             } catch (Exception ignored) { // offline, or GitHub did not answer: ask again next time
                 if (asked) say(L.t(MainActivity.this, "ვერ შემოწმდა, სცადე მოგვიანებით", "Could not check, try later"));
@@ -295,7 +297,12 @@ public class MainActivity extends Activity {
         Intent app = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
         Intent i = app;
         if ("notify".equals(what) && Build.VERSION.SDK_INT >= 26) i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
-        if ("battery".equals(what)) i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+        if ("battery".equals(what)) {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            // still limited: the system's own yes/no question; already lifted: the list, to look or take it back
+            i = pm.isIgnoringBatteryOptimizations(getPackageName()) ? new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                    : new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()));
+        }
         try {
             startActivity(i);
         } catch (Exception e) {
@@ -303,22 +310,37 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void offer(int latest) {
+    private int minimum() {
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(MINIMUM).openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            try (java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream()))) {
+                return Integer.parseInt(in.readLine().trim());
+            }
+        } catch (Exception e) {
+            return 0; // unknown: never block on a guess
+        }
+    }
+
+    private void offer(int latest, boolean must) {
         SharedPreferences p = getSharedPreferences("update", MODE_PRIVATE);
         boolean postponed = p.getInt("version", 0) == latest && System.currentTimeMillis() - p.getLong("at", 0) < 24 * 3600_000L;
-        if (postponed || isFinishing() || !visible || (updateDialog != null && updateDialog.isShowing())) return;
-        updateDialog = new android.app.AlertDialog.Builder(this)
+        if ((postponed && !must) || isFinishing() || !visible || (updateDialog != null && updateDialog.isShowing())) return;
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this)
                 .setTitle(L.t(MainActivity.this, "ახალი ვერსიაა", "New version"))
                 .setMessage(L.t(MainActivity.this, "ჩამოიტვირთება drop.apk. გახსენი ჩამოტვირთული ფაილი და დააყენე ზემოდან: ჯგუფები და პარამეტრები დარჩება.", "drop.apk will be downloaded. Open the file and install over this one: groups and settings stay."))
+                .setCancelable(!must)
                 .setPositiveButton(L.t(MainActivity.this, "ჩამოტვირთვა", "Download"), (d, w) -> {
+                    if (must) checkedAt = 0; // ask again on the way back
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASE + "drop.apk")));
                     } catch (Exception e) {
                         Toast.makeText(this, L.t(MainActivity.this, "ბრაუზერი ვერ გაიხსნა", "Could not open the browser"), Toast.LENGTH_LONG).show();
                     }
-                })
-                .setNegativeButton(L.t(MainActivity.this, "მოგვიანებით", "Later"), (d, w) -> p.edit().putInt("version", latest).putLong("at", System.currentTimeMillis()).apply())
-                .show();
+                });
+        if (!must) b.setNegativeButton(L.t(MainActivity.this, "მოგვიანებით", "Later"), (d, w) -> p.edit().putInt("version", latest).putLong("at", System.currentTimeMillis()).apply());
+        updateDialog = b.show();
     }
 
     @Override
@@ -378,6 +400,31 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void checkNow() {
             runOnUiThread(() -> checkUpdate(true));
+        }
+
+        /** what the settings window shows as done or not; only things Android can really tell */
+        @JavascriptInterface
+        public String status() {
+            ListenService.channels(MainActivity.this);
+            android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+            android.media.AudioManager audio = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            try {
+                return new org.json.JSONObject()
+                        .put("notify", nm.areNotificationsEnabled())
+                        .put("channel", nm.getNotificationChannel("talk").getImportance() >= android.app.NotificationManager.IMPORTANCE_HIGH)
+                        .put("battery", pm.isIgnoringBatteryOptimizations(getPackageName()))
+                        .put("ring", audio.getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL)
+                        .put("vendor", Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT))
+                        .toString();
+            } catch (org.json.JSONException e) {
+                return "{}";
+            }
+        }
+
+        @JavascriptInterface
+        public void testNote() {
+            ListenService.testNote(MainActivity.this);
         }
 
         @JavascriptInterface

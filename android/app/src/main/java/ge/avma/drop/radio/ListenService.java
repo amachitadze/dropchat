@@ -157,6 +157,16 @@ public class ListenService extends Service {
         c.getSystemService(NotificationManager.class).notify(2, n.build());
     }
 
+    /** "send a test notification": the same channel and signal as a real voice message */
+    static void testNote(android.content.Context c) {
+        channels(c);
+        PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        c.getSystemService(NotificationManager.class).notify(3, new Notification.Builder(c, "talk").setSmallIcon(R.drawable.ic_stat).setContentIntent(open)
+                .setContentTitle("drop").setContentText(L.t(c, "სატესტო შეტყობინება", "Test notification"))
+                .setCategory(Notification.CATEGORY_MESSAGE).setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true).build());
+        Player.ring(c);
+    }
+
     private Notification.Builder base(String channel) {
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, channel).setSmallIcon(R.drawable.ic_stat).setContentIntent(open);
