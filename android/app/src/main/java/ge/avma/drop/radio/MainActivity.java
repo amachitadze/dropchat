@@ -432,6 +432,15 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> openSettings(what));
         }
 
+        /** in a group the screen stays lit (the page itself turns it black) */
+        @JavascriptInterface
+        public void keepScreen(boolean on) {
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+
         @JavascriptInterface
         public void hiss() {
             Player.ring(MainActivity.this);

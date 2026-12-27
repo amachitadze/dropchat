@@ -307,8 +307,10 @@ function release() {
 let wake = null;
 let eco = localStorage.getItem('radioEco') === '1', touched = Date.now();
 async function keepAwake(on) {
+  touched = Date.now();
+  window.DropApp?.keepScreen?.(on && looking()); // the Android app: the page's own request is not honoured there
   try {
-    if (on && looking() && !(eco && window.DropApp)) wake = await navigator.wakeLock?.request('screen');
+    if (on && looking()) wake = await navigator.wakeLock?.request('screen');
     else { await wake?.release(); wake = null; }
   } catch {}
 }
@@ -516,11 +518,10 @@ $('#mutedSw').checked = muted; $('#mutedSw').onchange = (e) => setMuted(e.target
 $('#ecoSw').checked = eco;
 $('#ecoSw').onchange = (e) => {
   eco = e.target.checked; localStorage.setItem('radioEco', eco ? '1' : '0'); window.dropTheme?.();
-  if (cur) { keepAwake(false); keepAwake(true); }
 };
 for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => { touched = Date.now(); }, true);
-setInterval(() => { // eco: left alone in a group, the screen goes black; the big button stays
-  if (eco && cur && looking() && $('#dark').hidden && $('#menuPop').hidden && !document.querySelector('dialog[open]') && Date.now() - touched > 30000) setDark(true);
+setInterval(() => { // left alone in a group the screen goes black but stays on, so nothing needs unlocking
+  if (cur && !floor && !pressed && looking() && $('#dark').hidden && $('#menuPop').hidden && !document.querySelector('dialog[open]') && Date.now() - touched > 30000) setDark(true);
 }, 5000);
 $('#ringSw').checked = ringFirst;
 $('#ringSw').onchange = (e) => { ringFirst = e.target.checked; localStorage.setItem('radioRing', ringFirst ? '1' : '0'); handOver(); if (ringFirst) { audio(); hiss(); } };

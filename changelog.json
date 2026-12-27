@@ -1,5 +1,15 @@
 [
   {
+    "v": "1.22.1",
+    "date": "2026-12-27",
+    "notes": [
+      "რაციის ჯგუფში ეკრანი ანთებული რჩება და 30 წამში შავდება, განბლოკვა აღარ გჭირდება."
+    ],
+    "notes_en": [
+      "In a walkie-talkie group the screen stays on and turns black after 30 s, so there is nothing to unlock."
+    ]
+  },
+  {
     "v": "1.22.0",
     "date": "2026-12-27",
     "notes": [
