@@ -1,5 +1,19 @@
 [
   {
+    "v": "1.23.0",
+    "date": "2026-12-27",
+    "notes": [
+      "რაცია: თუ აპი გახსნილი არ გაქვს ან ჩუმი რეჟიმია, თითო წევრის ბოლო ჩანაწერი დაგხვდება. მოსმენის შემდეგ (ან 24 საათში) იშლება.",
+      "მოლაპარაკე ხედავს, ვინ არ უსმენს და ვინ არის ოფლაინ.",
+      "ჩუმ რეჟიმში შეტყობინება ხმისა და ვიბრაციის გარეშე მოდის."
+    ],
+    "notes_en": [
+      "Walkie-talkie: if the app is not open or quiet mode is on, the latest recording from each member waits for you. It is deleted once heard, or after 24 hours.",
+      "The speaker sees who is not listening and who is offline.",
+      "In quiet mode the notification arrives without sound or vibration."
+    ]
+  },
+  {
     "v": "1.22.1",
     "date": "2026-12-27",
     "notes": [

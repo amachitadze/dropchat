@@ -71,7 +71,12 @@ label.sw { display: flex; gap: 12px; align-items: flex-start; } label.sw input {
 .pill.mutebtn { width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; }
 .mutebtn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .mutebtn.on { color: var(--danger); border-color: var(--danger); }
-.signal.missed { top: auto; bottom: calc(80px + env(safe-area-inset-bottom)); }
+.inbox { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.inbox[hidden] { display: none; }
+.rec { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 52px; padding: 8px 16px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; flex: none; }
+.rec.live { justify-content: center; border-color: var(--ok); font-weight: 600; }
+.rec i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--ok); }
+.inbox p { font-size: 13px; text-align: center; }
 .hearers { text-align: center; min-height: 20px; margin-top: -16px; }
 .pill.dots { width: 36px; padding: 0; display: flex; align-items: center; justify-content: center; flex: none; }
 .dots svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
@@ -92,6 +97,7 @@ label.sw { display: flex; gap: 12px; align-items: flex-start; } label.sw input {
 .wide, .pick { display: none; }
 /* computer: groups on the left, the open group on the right */
 @media (min-width: 820px) {
+  #inboxRoom { display: none; }
   body { display: grid; grid-template-columns: 320px minmax(0, 1fr); height: 100vh; overflow: hidden; }
   #list, #list[hidden] { display: flex !important; grid-column: 1; grid-row: 1; width: 100%; max-width: none; height: 100vh; min-height: 0; margin: 0; overflow: auto; border-right: 1px solid var(--line); }
   #room { grid-column: 2; grid-row: 1; width: 100%; max-width: 680px; height: 100vh; min-height: 0; margin: 0 auto; overflow: auto; }
@@ -127,6 +133,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
     <button class="pill mutebtn" type="button" aria-label="ჩუმი რეჟიმი" data-i18n-label="r.mute" hidden></button>
     <button class="pill dots" type="button" title="მენიუ" data-i18n-title="r.menu" aria-label="მენიუ" data-i18n-label="r.menu" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
   </div>
+  <div class="inbox" id="inboxList" hidden></div>
   <div id="groups" style="display:flex;flex-direction:column;gap:8px"></div>
   <p class="muted empty" id="empty"><span data-i18n="r.empty">ჯგუფი ჯერ არ გაქვს.</span><br><span data-i18n="r.empty2">შექმენი ახალი ან შედი არსებულში.</span></p>
   <div class="actions">
@@ -175,6 +182,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
     <button class="pill dots" type="button" title="მენიუ" data-i18n-title="r.menu" aria-label="მენიუ" data-i18n-label="r.menu" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
   </div>
   <div id="asks" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="inbox" id="inboxRoom" hidden></div>
   <div class="people" id="people"></div>
   <div class="stage" id="stage">
     <div class="status" id="status" aria-live="polite"></div>
@@ -211,7 +219,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <button class="pill" id="darkOff" type="button" style="background:#0d0d0e;border-color:#1c1c1f" data-i18n="r.unblack">ეკრანის დაბრუნება</button>
 </div>
 <div class="menu" id="menuPop" hidden>
-  <label class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="m16.5 9.5 5 5m0-5-5 5"/></svg><span><span data-i18n="r.mute">ჩუმი რეჟიმი</span><br><span class="muted" data-i18n="r.muteSub">მოვა, ხმამაღლა არ გაისმის</span></span><input type="checkbox" id="mutedSw"></label>
+  <label class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path d="m16.5 9.5 5 5m0-5-5 5"/></svg><span><span data-i18n="r.mute">ჩუმი რეჟიმი</span><br><span class="muted" data-i18n="r.muteSub">არ შეგაწუხებს, ჩანაწერი დაგხვდება</span></span><input type="checkbox" id="mutedSw"></label>
   <label class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-11 14H5zM5 19c2-5 5-7 8-8"/></svg><span><span data-i18n="r.eco">ეკო რეჟიმი</span><br><span class="muted" data-i18n="r.ecoSub">სრულად შავი ფონი, ანიმაციების გარეშე</span></span><input type="checkbox" id="ecoSw"></label>
   <label class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></svg><span><span data-i18n="r.ring">პირველი სიგნალით</span><br><span class="muted" data-i18n="r.ringSub">ჯერ შიშინი, ხმა დაჭერის შემდეგ</span></span><input type="checkbox" id="ringSw"></label>
   <button class="mi" id="meBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-4 4-5.5 7.5-5.5s6.3 1.5 7.5 5.5"/></svg><span class="grow" data-i18n="r.myName">შენი სახელი</span><span class="muted"></span></button>
@@ -220,7 +228,6 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <button class="mi" data-info data-list type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg><span class="grow" data-i18n="r.how">როგორ მუშაობს</span></button>
 </div>
 <button class="signal" id="signal" type="button" hidden></button>
-<button class="signal missed" id="missed" type="button" hidden></button>
 <div class="toast" id="toast" hidden></div>
 <script src="/i18n.js"></script>
 <script src="/lang.js"></script>

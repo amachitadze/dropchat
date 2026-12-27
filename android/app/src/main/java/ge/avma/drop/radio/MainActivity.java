@@ -450,7 +450,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void notifyTalk(String group, String who) {
             ListenService.channels(MainActivity.this);
-            ListenService.talkNote(MainActivity.this, group, who, null);
+            ListenService.talkNote(MainActivity.this, group, who + L.t(MainActivity.this, " ლაპარაკობს", " is talking"), null);
         }
 
         @JavascriptInterface
@@ -481,6 +481,28 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setMuted(boolean on) {
             getSharedPreferences("sound", MODE_PRIVATE).edit().putBoolean("muted", on).apply();
+        }
+
+        /* recordings not heard yet, shared with the listening service */
+        @JavascriptInterface
+        public String inboxList() {
+            return Inbox.json(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String inboxRead(String key) {
+            return android.util.Base64.encodeToString(Inbox.read(MainActivity.this, key), android.util.Base64.NO_WRAP);
+        }
+
+        @JavascriptInterface
+        public void inboxSave(String code, String group, String from, String who, String base64) {
+            Inbox.save(MainActivity.this, code, group, from, who, android.util.Base64.decode(base64, android.util.Base64.DEFAULT));
+        }
+
+        @JavascriptInterface
+        public void inboxDelete(String key, String at) {
+            Inbox.delete(MainActivity.this, key, at);
+            if (Inbox.list(MainActivity.this).isEmpty()) getSystemService(android.app.NotificationManager.class).cancel(2);
         }
 
         @JavascriptInterface

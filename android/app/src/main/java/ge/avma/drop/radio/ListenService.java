@@ -56,8 +56,6 @@ public class ListenService extends Service {
     private ConnectivityManager.NetworkCallback network;
     private boolean ringFirst;
     private String myName = "";
-    private final List<short[]> missed = new ArrayList<>(); // the newest message not played, kept only in memory
-    private Group missedIn;
     private final Map<String, Long> lastVoice = new HashMap<>();
     private final java.util.Set<String> hearers = new java.util.HashSet<>();
     private Player player;
@@ -80,6 +78,8 @@ public class ListenService extends Service {
         boolean online;
         int tries;
         boolean holding; // the voice coming now is kept, not played
+        java.util.List<short[]> rec; // what is being recorded: the app is not on screen while the service listens
+        String recFrom, recWho;
         long seen;
         final Map<String, String> names = new HashMap<>();
     }
@@ -146,12 +146,15 @@ public class ListenService extends Service {
         NotificationChannel talk = new NotificationChannel("talk", L.t(c, "ხმოვანი შეტყობინება", "Voice message"), NotificationManager.IMPORTANCE_HIGH);
         talk.setSound(null, null); // the voice itself is the sound
         nm.createNotificationChannel(talk);
+        // quiet mode: listed among the notifications, but no pop-up, no sound, no vibration
+        nm.createNotificationChannel(new NotificationChannel("talk_quiet", L.t(c, "ხმოვანი შეტყობინება (ჩუმად)", "Voice message (quiet)"), NotificationManager.IMPORTANCE_LOW));
     }
 
-    static void talkNote(android.content.Context c, String group, String who, Notification.Action play) {
+    static void talkNote(android.content.Context c, String group, String text, Notification.Action play) {
         PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder n = new Notification.Builder(c, "talk").setSmallIcon(R.drawable.ic_stat).setContentIntent(open)
-                .setContentTitle(L.t(c, "ჯგუფი „", "Group “") + group + L.t(c, "“: ხმოვანი შეტყობინება", "”: voice message")).setContentText(who + L.t(c, " ლაპარაკობს", " is talking"))
+        boolean muted = c.getSharedPreferences("sound", MODE_PRIVATE).getBoolean("muted", false);
+        Notification.Builder n = new Notification.Builder(c, muted ? "talk_quiet" : "talk").setSmallIcon(R.drawable.ic_stat).setContentIntent(open)
+                .setContentTitle(L.t(c, "ჯგუფი „", "Group “") + group + L.t(c, "“: ხმოვანი შეტყობინება", "”: voice message")).setContentText(text)
                 .setCategory(Notification.CATEGORY_MESSAGE).setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true);
         if (play != null) n.addAction(play);
         c.getSystemService(NotificationManager.class).notify(2, n.build());
@@ -258,12 +261,13 @@ public class ListenService extends Service {
         endTalk(null);
         listening = false;
         for (Group g : groups) {
+            quiet(g);
             g.closed = true;
             if (g.ws != null) g.ws.close(1000, null);
         }
         groups.clear();
         status = "";
-        quiet(audible);
+        audible = null;
         getSystemService(AlarmManager.class).cancel(action(CHECK, 3));
         if (wake.isHeld()) wake.release();
     }
@@ -342,12 +346,12 @@ public class ListenService extends Service {
                 byte[] frame = bytes.toByteArray();
                 wake.acquire(5_000); // awake while voice keeps coming
                 main.post(() -> {
-                    if (g.ws != ws || audible != g) return;
+                    if (g.ws != ws || (audible != g && g.rec == null)) return;
                     g.seen = SystemClock.elapsedRealtime();
                     try {
                         short[] pcm = Radio.decode(Radio.open(g.key, frame));
-                        if (!g.holding) player.write(pcm);
-                        else if (missedIn == g && missed.size() < 1600) missed.add(pcm);
+                        if (g.rec != null && g.rec.size() < 1600) g.rec.add(pcm);
+                        if (audible == g && !g.holding) player.write(pcm);
                     } catch (Exception ignored) { // not sealed with this group's key
                     }
                 });
@@ -386,46 +390,87 @@ public class ListenService extends Service {
     }
 
     private void talking(Group g, String id) {
-        if (audible != null) return;
-        audible = g;
+        boolean free = audible == null || audible == g;
+        if (free) audible = g;
         wake.acquire(10_000);
         String who = g.names.containsKey(id) ? g.names.get(id) : "";
         boolean muted = muted();
         Long last = lastVoice.get(g.code);
-        g.holding = muted || (ringFirst && (last == null || SystemClock.elapsedRealtime() - last > TALK_GAP));
-        if (g.holding) {
-            missed.clear();
-            missedIn = g;
-            if (!muted) Player.ring(this); // the signal first, like a call
-        }
-        if (g.ws != null) g.ws.send("{\"t\":\"heard\",\"how\":\"" + (g.holding ? "quiet" : "loud") + "\"}");
+        g.holding = !free || muted || (ringFirst && (last == null || SystemClock.elapsedRealtime() - last > TALK_GAP));
+        g.rec = new java.util.ArrayList<>();
+        g.recFrom = id;
+        g.recWho = who;
+        if (g.holding && free && !muted) Player.ring(this); // the signal first, like a call
+        // the app is not open, so this device is never listening directly: the one talking is told so
+        if (g.ws != null) g.ws.send("{\"t\":\"heard\",\"how\":\"quiet\"}");
+        if (!free) return;
         TalkWidget.show(this, g.code, TalkWidget.LISTENING, who);
-        talkNote(this, g.name, who, g.holding ? new Notification.Action.Builder(null, L.t(ListenService.this, "▶ მოსმენა", "▶ Play"), action(PLAY, 4)).build() : null);
+        talkNote(this, g.name, who + L.t(this, " ლაპარაკობს", " is talking"), g.holding && !muted
+                ? new Notification.Action.Builder(null, L.t(this, "▶ მოსმენა", "▶ Play"), action(PLAY, 4)).build() : null);
     }
 
+    /** the transmission is over (or cut): what came is kept until it is listened to */
+    private void finish(Group g) {
+        if (g.rec == null) return;
+        java.util.List<short[]> rec = g.rec;
+        g.rec = null;
+        if (rec.isEmpty()) return;
+        Inbox.save(this, g.code, g.name, g.recFrom, g.recWho, Inbox.pack(rec));
+        noteWaiting();
+    }
+
+    private void noteWaiting() {
+        java.util.List<org.json.JSONObject> all = Inbox.list(this);
+        if (all.isEmpty()) {
+            getSystemService(NotificationManager.class).cancel(2);
+            return;
+        }
+        org.json.JSONObject m = all.get(all.size() - 1);
+        String text = m.optString("who") + L.t(this, ": ჩანაწერი გელოდება", ": a recording is waiting");
+        if (all.size() > 1) text += " (" + all.size() + ")";
+        talkNote(this, m.optString("group"), text, new Notification.Action.Builder(null, L.t(this, "▶ მოსმენა", "▶ Play"), action(PLAY, 4)).build());
+    }
+
+    /** the notification's button: the message still coming if it was held, else the newest recording */
     private void playMissed() {
-        if (missed.isEmpty()) return;
-        wake.acquire(70_000);
-        for (short[] pcm : missed) player.write(pcm);
-        missed.clear();
-        Group g = missedIn;
-        missedIn = null;
-        lastVoice.put(g.code, SystemClock.elapsedRealtime());
-        if (audible == g && g.holding) g.holding = false; // still talking: go on with it
-        else player.end();
-        getSystemService(NotificationManager.class).cancel(2);
+        Group live = audible;
+        if (live != null && live.holding && live.rec != null) {
+            wake.acquire(70_000);
+            for (short[] pcm : live.rec) player.write(pcm);
+            live.rec = null;
+            live.holding = false; // go on with it
+            lastVoice.put(live.code, SystemClock.elapsedRealtime());
+            getSystemService(NotificationManager.class).cancel(2);
+            return;
+        }
+        java.util.List<org.json.JSONObject> all = Inbox.list(this);
+        if (all.isEmpty()) return;
+        org.json.JSONObject m = all.get(all.size() - 1);
+        short[] pcm = Inbox.samples(Inbox.read(this, m.optString("key")));
+        long ms = pcm.length * 1000L / Radio.RATE;
+        wake.acquire(ms + 5_000);
+        player.write(pcm);
+        player.end();
+        main.postDelayed(() -> { // heard to the end: it goes away
+            Inbox.delete(this, m.optString("key"), String.valueOf(m.optLong("at")));
+            noteWaiting();
+        }, ms + 300);
     }
 
     private void quiet(Group g) {
-        if (g == null || audible != g) return;
-        audible = null;
-        if (!g.holding) {
-            lastVoice.put(g.code, SystemClock.elapsedRealtime());
-            player.end();
-        }
+        if (g == null) return;
+        boolean was = audible == g, held = g.holding;
         g.holding = false;
-        wake.acquire(3_000); // the last of the sound plays out
-        TalkWidget.show(this, g.code, TalkWidget.IDLE, null);
+        if (was) {
+            audible = null;
+            if (!held) {
+                lastVoice.put(g.code, SystemClock.elapsedRealtime());
+                player.end();
+            }
+            wake.acquire(3_000); // the last of the sound plays out
+            TalkWidget.show(this, g.code, TalkWidget.IDLE, null);
+        }
+        finish(g);
     }
 
     /* ---------- talking from the widget ---------- */

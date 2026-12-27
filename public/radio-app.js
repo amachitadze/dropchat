@@ -1,6 +1,7 @@
 // Walkie-talkie page. The group's code stays on the members' devices (and after "#" in an invite link, which browsers
 // never send to a server). The server sees only a one-way id made from it and sealed voice frames it cannot open.
 import { RATE, FRAME, encode, decode, newState, resampler } from './radio-audio.js';
+import * as inbox from './radio-inbox.js';
 
 const $ = (s) => document.querySelector(s);
 const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789'; // no look-alikes (i/l/1, o/0)
@@ -57,11 +58,10 @@ function beep(freq, ms = 90) {
   o.frequency.value = freq; g.gain.value = 0.12; o.connect(g).connect(ac.destination);
   o.start(); o.stop(ac.currentTime + ms / 1000);
 }
-/* ---------- quiet mode and "signal first": the message is kept (only in memory) until the person asks for it ---------- */
+/* ---------- what was not heard directly (quiet mode, app not open) is kept until it is listened to ---------- */
 let muted = window.DropApp?.muted ? window.DropApp.muted() : localStorage.getItem('radioMuted') === '1';
 let ringFirst = localStorage.getItem('radioRing') === '1';
 const TALK_GAP = 60_000; // within this long after a heard message it is a conversation: no signal first
-let missed = null; // { c, who, chunks, live } — the newest message not played
 function hiss() { // the radio's static, ending in a chirp
   if (window.DropApp?.hiss) return window.DropApp.hiss();
   if (!ac || ac.state !== 'running') return;
@@ -76,9 +76,7 @@ function hiss() { // the radio's static, ending in a chirp
   }
   const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); src.start();
 }
-function paintMissed() {
-  $('#missed').hidden = !missed;
-  if (missed) $('#missed').textContent = t('r.listen', { who: missed.who, group: missed.c.entry.name });
+function paintMute() {
   for (const b of document.querySelectorAll('.mutebtn')) {
     b.classList.toggle('on', muted);
     b.hidden = !muted; // in the header only as a reminder, and to switch it off with one tap
@@ -89,20 +87,87 @@ function paintMissed() {
 function setMuted(on) {
   muted = on; localStorage.setItem('radioMuted', on ? '1' : '0');
   window.DropApp?.setMuted?.(on);
-  $('#mutedSw').checked = on; paintMissed();
+  $('#mutedSw').checked = on; paintMute();
 }
-function playMissed() {
-  const m = missed; if (!m) return;
-  audio(); missed = null; paintMissed();
-  if (window.DropApp?.play) m.chunks.forEach(play);
+let playing = null; // { item, from, ms, src, timer }
+const left = (at) => { const min = Math.max(1, Math.round((at + 864e5 - Date.now()) / 60_000)); return min >= 60 ? t('r.hoursLeft', { n: Math.round(min / 60) }) : t('r.minutesLeft', { n: min }); };
+function paintInbox() {
+  const live = [...conns.values()].filter((c) => c.held);
+  for (const [box, only] of [[$('#inboxList'), null], [$('#inboxRoom'), cur]]) {
+    const rows = inbox.list().filter((x) => !only || x.code === only.entry.code);
+    const now = live.filter((c) => !only || c === only);
+    box.hidden = !rows.length && !now.length;
+    box.replaceChildren();
+    for (const c of now) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'rec live';
+      b.textContent = t('r.listen', { who: c.held.who, group: c.entry.name });
+      b.onclick = () => playLive(c);
+      box.append(b);
+    }
+    for (const x of rows) {
+      const b = document.createElement('button'); b.type = 'button';
+      const on = playing?.item.key === x.key && playing.item.at === x.at;
+      b.className = 'rec' + (on ? ' on' : ''); b.dataset.key = x.key;
+      const top = document.createElement('b'); top.textContent = (on ? '■ ' : '▶ ') + x.who + (only ? '' : ' · ' + x.group);
+      const sub = document.createElement('span'); sub.className = 'muted';
+      sub.textContent = Math.ceil(inbox.seconds(x)) + ' ' + t('r.sec') + ' · ' + left(x.at);
+      const bar = document.createElement('i'); bar.style.width = on ? progress() : '0';
+      b.append(top, sub, bar);
+      b.onclick = () => (on ? stopPlaying() : playItem(x));
+      box.append(b);
+    }
+    if (rows.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = t('r.inboxNote'); box.append(p); }
+  }
+}
+const progress = () => Math.min(100, ((Date.now() - playing.from) / playing.ms) * 100) + '%';
+function stopPlaying() {
+  if (!playing) return;
+  clearInterval(playing.timer);
+  try { playing.src?.stop(); } catch {}
+  window.DropApp?.quiet?.();
+  playing = null; paintInbox();
+}
+async function playItem(item) {
+  audio(); stopPlaying();
+  const pcm = await inbox.read(item.key).catch(() => null);
+  if (!pcm || playing) return void inbox.refresh().then(paintInbox);
+  const me = (playing = { item, from: Date.now(), ms: (pcm.length / RATE) * 1000, src: null, timer: 0 });
+  if (window.DropApp?.play) play(pcm);
+  else {
+    await ac.resume().catch(() => {});
+    if (ac.state !== 'running' || playing !== me) { if (playing === me) playing = null; return paintInbox(); }
+    const buf = ac.createBuffer(1, pcm.length, RATE); buf.copyToChannel(pcm, 0);
+    me.src = ac.createBufferSource(); me.src.buffer = buf; me.src.connect(ac.destination); me.src.start();
+    me.from = Date.now();
+  }
+  me.timer = setInterval(() => {
+    for (const bar of document.querySelectorAll('.rec.on i')) bar.style.width = progress();
+    if (Date.now() - me.from < me.ms + 250) return;
+    clearInterval(me.timer); window.DropApp?.quiet?.(); playing = null; // heard to the end: it goes away
+    inbox.remove(item).then(paintInbox);
+  }, 100);
+  paintInbox();
+}
+/* "signal first": the message is still coming — hear it from its start and go on with it */
+function playLive(c) {
+  const rec = c.held; if (!rec) return;
+  audio(); stopPlaying();
+  c.held = null; c.rec = null; c.lastVoice = Date.now();
+  if (window.DropApp?.play) rec.chunks.forEach(play);
   else if (ac) {
-    const all = new Float32Array(m.chunks.reduce((n, x) => n + x.length, 0));
-    m.chunks.reduce((at, x) => (all.set(x, at), at + x.length), 0);
+    const all = new Float32Array(rec.chunks.reduce((n, x) => n + x.length, 0));
+    rec.chunks.reduce((at, x) => (all.set(x, at), at + x.length), 0);
     playAt = 0; play(all);
   }
-  m.c.lastVoice = Date.now();
-  if (m.live) { m.c.held = null; m.c.behind = true; audible = m.c; } // still talking: go on with it
-  else window.DropApp?.quiet?.();
+  c.behind = true; audible = c;
+  tx({ t: 'heard', how: 'loud' }, c);
+  paintInbox();
+}
+/* the transmission is over (or cut): what was not heard directly is kept */
+function finish(c) {
+  const rec = c?.rec; if (!rec) return;
+  c.rec = null; c.held = null;
+  inbox.save({ code: c.entry.code, group: c.entry.name, from: rec.from, who: rec.who, chunks: rec.chunks }).then(paintInbox);
 }
 
 function play(pcm) {
@@ -153,7 +218,7 @@ const nameOf = (c, id) => c.peers.find((p) => p.id === id)?.name || '';
 function ensureConn(entry) {
   let c = conns.get(entry.code);
   if (c) return c;
-  c = { entry, online: false, wait: false, peers: [], talker: '', heard: new Map(), held: null, behind: false, lastVoice: 0, owner: !!entry.ownerKey, asks: [], paused: false };
+  c = { entry, rec: null, sent: 0, online: false, wait: false, peers: [], talker: '', heard: new Map(), held: null, behind: false, lastVoice: 0, owner: !!entry.ownerKey, asks: [], paused: false };
   conns.set(entry.code, c);
   derive(entry.code).then((k) => { if (conns.get(entry.code) === c) { c.id = k.id; c.key = k.key; connect(c); } });
   return c;
@@ -161,7 +226,7 @@ function ensureConn(entry) {
 function dropConn(c) {
   conns.delete(c.entry.code); clearTimeout(c.retry); c.ws?.close(); c.ws = null;
   if (audible === c) { audible = null; signal(null); }
-  if (missed?.c === c) { missed = null; paintMissed(); }
+  finish(c);
 }
 let away = false; // the Android app took over the listening
 function connect(c) {
@@ -176,11 +241,13 @@ function connect(c) {
     c.seen = Date.now();
     if (typeof e.data !== 'string') {
       recvChain = recvChain.then(async () => {
-        if (audible !== c || floor || pressed || !c.key) return;
+        if ((audible !== c && !c.rec) || !c.key) return;
+        if (audible === c && (floor || pressed)) return;
         const u = new Uint8Array(e.data);
         const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, c.key, u.subarray(12));
-        if (c.held) c.held.chunks.push(decode(new Uint8Array(plain)));
-        else play(decode(new Uint8Array(plain)));
+        const pcm = decode(new Uint8Array(plain));
+        if (c.rec && c.rec.chunks.length < 1600) c.rec.chunks.push(pcm);
+        if (audible === c && !c.held) play(pcm);
       }).catch(() => {}); // a frame that does not open (someone without the code) is ignored
       return;
     }
@@ -189,23 +256,27 @@ function connect(c) {
     else if (m.t === 'wait') c.wait = true;
     else if (m.t === 'state') {
       c.peers = m.peers; c.owner = m.owner;
-      if (!c.entry.state || m.state.rev >= c.entry.state.rev) { c.entry.state = m.state; store(); }
+      const names = (c.entry.names ||= {}), fresh = m.peers.filter((p) => names[p.id] !== p.name);
+      for (const p of fresh) names[p.id] = p.name; // to name the members who are offline
+      if (!c.entry.state || m.state.rev >= c.entry.state.rev) { c.entry.state = m.state; store(); } else if (fresh.length) store();
     }
-    else if (m.t === 'talking') { c.talker = m.id; incoming(c); }
+    else if (m.t === 'talking') { c.talker = m.id; recvChain = recvChain.then(() => incoming(c, m.id)); }
     else if (m.t === 'free') {
       if (m.id === did && floor && cur === c) { floor = false; pressed = false; stopSending(); toast(t('r.ended')); }
       c.talker = '';
       // queued behind the last frames, so that they are still counted to this message
       recvChain = recvChain.then(() => {
+        const kept = !!c.held;
+        finish(c);
         if (audible !== c || c.talker) return;
         audible = null; c.behind = false; signal(null);
-        if (c.held) { c.held.live = false; c.held = null; return; }
+        if (kept) return;
         c.lastVoice = Date.now(); window.DropApp?.quiet?.(); beep(440);
       });
     }
     else if (m.t === 'floor') {
       asking = false;
-      if (!pressed || cur !== c) tx({ t: 'end' }, c); else { floor = true; c.heard.clear(); c.lastVoice = Date.now(); c.talker = did; beep(880); startSending(); }
+      if (!pressed || cur !== c) tx({ t: 'end' }, c); else { c.sent = 0; floor = true; c.heard.clear(); c.lastVoice = Date.now(); c.talker = did; beep(880); startSending(); }
     }
     else if (m.t === 'busy') { asking = false; pressed = false; beep(220, 180); toast(t('r.busy')); }
     else if (m.t === 'heard') { if (floor && cur === c) c.heard.set(m.id, m.how); }
@@ -218,23 +289,30 @@ function connect(c) {
     if (c.ws !== ws || conns.get(c.entry.code) !== c) return;
     c.online = false; c.talker = '';
     if (audible === c) { audible = null; signal(null); }
-    if (c.held) { c.held.live = false; c.held = null; }
+    finish(c);
     if (cur === c) { floor = false; pressed = false; asking = false; stopSending(); }
     paint();
     if (!c.paused) c.retry = setTimeout(() => connect(c), 2000);
   };
 }
-function incoming(c) {
-  if (!audible || !audible.talker) audible = c;
-  if (audible !== c || floor) return;
-  const hold = muted || (ringFirst && Date.now() - c.lastVoice > TALK_GAP);
-  c.held = null; c.behind = false;
-  if (hold) { missed = c.held = { c, who: nameOf(c, c.talker), chunks: [], live: true }; if (!muted) hiss(); }
+function incoming(c, from) {
+  const free = !audible || !audible.talker || audible === c;
+  if (free) audible = c;
+  // listening directly means: this app is open, the sound can be played and is not switched off
+  const direct = free && !muted && document.visibilityState === 'visible' && (!!window.DropApp || ac?.state === 'running');
+  const hold = !free || muted || (ringFirst && Date.now() - c.lastVoice > TALK_GAP);
+  const who = nameOf(c, from);
+  c.behind = false;
+  c.rec = hold || !direct ? { from, who, chunks: [] } : null;
+  c.held = hold ? c.rec : null;
+  if (hold) { if (free && !muted) hiss(); }
   else { playAt = 0; beep(660); }
-  navigator.vibrate?.(hold && !muted ? [200, 100, 200] : 60);
-  tx({ t: 'heard', how: !hold && (window.DropApp || ac?.state === 'running') ? 'loud' : 'quiet' }, c);
-  paintMissed(); signal(c);
-  window.DropApp?.notifyTalk?.(c.entry.name, nameOf(c, c.talker));
+  if (!muted) navigator.vibrate?.(hold ? [200, 100, 200] : 60);
+  tx({ t: 'heard', how: direct && !hold ? 'loud' : 'quiet' }, c);
+  paintInbox();
+  if (!free) return;
+  signal(c);
+  window.DropApp?.notifyTalk?.(c.entry.name, who);
 }
 /* "someone is speaking" when the group is not what the user is looking at: a strip here, in the hub, or a notification */
 let note = null, noteT;
@@ -247,7 +325,7 @@ function signal(c) {
   $('#signal').hidden = !elsewhere;
   if (elsewhere) { $('#signal').textContent = '🔊 ' + msg.group + ': ' + t('r.speaking', { who: msg.who }); $('#signal').onclick = () => { $('#signal').hidden = true; openRoom(c.entry); }; }
   if (!looking() && window.Notification?.permission === 'granted') {
-    const title = t('r.noteTitle', { group: msg.group }), opt = { body: t('r.speaking', { who: msg.who }), tag: 'drop-radio', renotify: true, icon: '/icons/icon-192.png', data: { url: '/radio' } };
+    const title = t('r.noteTitle', { group: msg.group }), opt = { body: t('r.speaking', { who: msg.who }), tag: 'drop-radio', renotify: true, silent: muted, icon: '/icons/icon-192.png', data: { url: '/radio' } };
     navigator.serviceWorker?.ready.then((reg) => reg.showNotification(title, opt)).catch(() => {});
   }
 }
@@ -284,7 +362,8 @@ async function press() {
   if (pressed || !cur?.online) return;
   audio();
   if (cur.talker && cur.talker !== did) { beep(220, 180); return toast(t('r.busy')); }
-  pressed = true; audible = null; signal(null); paint();
+  if (audible) finish(audible);
+  pressed = true; audible = null; stopPlaying(); signal(null); paint();
   try { await openMic(); }
   catch (e) {
     pressed = false; paint();
@@ -297,7 +376,7 @@ function release() {
   pressed = false; asking = false;
   if (floor) {
     floor = false; const c = cur; stopSending();
-    c.talker = '';
+    c.talker = ''; c.sent = Date.now(); setTimeout(paint, 8100);
     sendChain = sendChain.then(() => { tx({ t: 'end' }, c); }); // after the last frames have left
   }
   paint();
@@ -325,15 +404,15 @@ function openRoom(entry) {
   $('#list').hidden = true; $('#room').hidden = false;
   $('#inviteBox').hidden = true; $('#settings').hidden = true; $('#signal').hidden = true;
   $('#title').textContent = entry.name;
-  keepAwake(true); paint();
+  keepAwake(true); paint(); paintInbox();
 }
 const enterRoom = async (entry) => openRoom(entry);
 function leaveRoom() {
-  release(); cur = null;
+  release(); stopPlaying(); cur = null;
   closeMic(); keepAwake(false); setDark(false);
   document.body.classList.remove('in');
   $('#room').hidden = true; $('#list').hidden = false;
-  paintList();
+  paintList(); paintInbox();
 }
 
 function paintList() {
@@ -353,10 +432,15 @@ function paint() {
   const c = cur; if (!c) return;
   const talker = c.peers.find((p) => p.id === c.talker);
   const listening = !!c.talker && c.talker !== did;
-  const names = (how) => c.peers.filter((p) => c.heard.get(p.id) === how).map((p) => p.name).join(', ');
-  $('#hearers').textContent = floor ? [names('loud') && t('r.hears', { names: names('loud') }), names('quiet') && t('r.quietAt', { names: names('quiet') })].filter(Boolean).join(' · ') : '';
+  const names = (how) => c.peers.filter((p) => c.heard.get(p.id) === how).map((p) => p.name);
+  const line = (key, list) => list.length && t(list.length > 1 ? key + 'N' : key, { names: list.join(', ') });
+  const away = (c.entry.state?.members || []).filter((id) => id !== did && !c.peers.some((p) => p.id === id)).map((id) => c.entry.names?.[id]).filter(Boolean);
+  const loud = names('loud');
+  $('#hearers').textContent = floor || Date.now() - c.sent < 8000
+    ? [loud.length && t('r.hears', { names: loud.join(', ') }), line('r.notHear', names('quiet')), line('r.offline', away)].filter(Boolean).join(' · ') : '';
   const text = c.wait ? t('r.waitAdmin') : !c.online ? t('r.connecting') : floor ? t('r.talking') : listening ? '🔊 ' + t('r.speaking', { who: talker?.name || '' }) : t(c.peers.length < 2 ? 'r.alone' : 'r.ptt');
-  $('#status').textContent = text; $('#darkStatus').textContent = text;
+  const waiting = inbox.list().length;
+  $('#status').textContent = text; $('#darkStatus').textContent = waiting ? text + ' · ' + t('r.waiting', { n: waiting }) : text;
   $('#status').className = 'status' + (floor ? ' me' : listening ? ' live' : '');
   $('#ptt').className = 'ptt' + (floor || pressed ? ' on' : listening ? ' listen' : !c.online ? ' off' : '');
 
@@ -503,8 +587,7 @@ $('#joinDlg').addEventListener('close', stopScan);
 window.dropBackground = (on) => {
   away = on;
   if (!on) return void wakeUp(true);
-  missed = null;
-  release(); stopScan(); closeMic(); handOver();
+  release(); stopPlaying(); stopScan(); for (const c of conns.values()) finish(c); closeMic(); handOver();
   for (const c of conns.values()) { c.paused = true; c.online = false; c.talker = ''; clearTimeout(c.retry); c.ws?.close(); c.ws = null; }
   audible = null; paint();
 };
@@ -525,8 +608,10 @@ setInterval(() => { // left alone in a group the screen goes black but stays on,
 }, 5000);
 $('#ringSw').checked = ringFirst;
 $('#ringSw').onchange = (e) => { ringFirst = e.target.checked; localStorage.setItem('radioRing', ringFirst ? '1' : '0'); handOver(); if (ringFirst) { audio(); hiss(); } };
-$('#missed').onclick = playMissed;
-paintMissed();
+paintMute();
+const reload = () => inbox.refresh().then(() => { if (!playing) { paintInbox(); paint(); } });
+reload();
+setInterval(() => { if (document.visibilityState === 'visible') reload(); }, 5000); // the phone app may have added one
 $('#back').onclick = () => { menu.hidden = true; leaveRoom(); };
 $('#invite').onclick = showInvite;
 $('#menu').onclick = () => { $('#settings').hidden = !$('#settings').hidden; $('#inviteBox').hidden = true; if (!$('#settings').hidden) $('#settings').scrollIntoView({ behavior: 'smooth' }); };
@@ -554,7 +639,7 @@ addEventListener('pointerdown', () => { audio(); }); // any tap lets voice from 
 function wakeUp(force) { // back on screen: reconnect whatever dropped
   if (force !== true && !looking()) return;
   if (window.DropApp?.muted) muted = window.DropApp.muted(); // may have been changed from the notification
-  $('#mutedSw').checked = muted; paintMissed();
+  $('#mutedSw').checked = muted; paintMute(); reload(); setTimeout(reload, 1500);
   if (ac) audio();
   note?.close();
   if (cur) keepAwake(true);
@@ -597,7 +682,7 @@ if (window.DropApp) $('#foot').dataset.i18n = 'r.footApp';
 /* ----- language ----- */
 const paintLang = () => {
   $('#myName').placeholder = t(/iPad|Tablet/i.test(navigator.userAgent) ? 'r.dev.tablet' : /Mobi|iPhone|Android/i.test(navigator.userAgent) ? 'r.dev.phone' : 'r.dev.computer');
-  paintMe(); paintMissed(); paintList(); paint();
+  paintMe(); paintMute(); paintList(); paint(); paintInbox();
 };
 addEventListener('drop-lang', paintLang);
 applyI18n();
