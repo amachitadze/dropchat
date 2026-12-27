@@ -258,11 +258,15 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
 .row>.feat:hover{transform:translateY(-3px)}
 .arrows{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 .arrows[hidden]{display:none}
+.arrows:has(+.modes){margin:22px 0 -22px}
 .arrows button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:20px;line-height:1;cursor:pointer}
 .arrows button:disabled{opacity:.35;cursor:default}
+.modes.row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 18px)/2);overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding:4px 0 12px;scrollbar-width:thin}
+.modes.row>.ver{scroll-snap-align:start}
+@media (max-width:900px){.modes.row{grid-template-columns:none;grid-auto-columns:84%}}
 @media (max-width:900px){.feats.row,.priv.row{grid-template-columns:none;grid-auto-columns:84%}}
 /* the walkie-talkie stands apart from the chats */
-#radio{background:var(--surface);border-block:1px solid var(--line);padding-top:72px!important}
+#radio{background:var(--surface);border-bottom:1px solid var(--line);padding-top:72px!important}
 #radio .feat{background:var(--bg)}
 </style>
 </head>
@@ -272,8 +276,8 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
   <div class="wrap">
     <a class="brand" href="#top"><i></i>drop</a>
     <div class="links">
-      <a href="#about">რა არის</a>
       <a href="#radio">რაცია</a>
+      <a href="#about">რა არის</a>
       <a href="#versions">ოთხი გზა</a>
       <a href="#phone">ტელეფონის აპი</a>
       <a href="#download">გადმოწერა</a>
@@ -332,22 +336,6 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
 
 <div class="marquee" aria-hidden="true"><div class="track"><span>PDF</span><span>JPG</span><span>ZIP</span><span>MP3</span><span>DOCX</span><span>PNG</span><span>MP4</span><span>XLSX</span><span>TXT</span><span>HEIC</span><span>PPTX</span><span>7Z</span><span>PDF</span><span>JPG</span><span>ZIP</span><span>MP3</span><span>DOCX</span><span>PNG</span><span>MP4</span><span>XLSX</span><span>TXT</span><span>HEIC</span><span>PPTX</span><span>7Z</span></div></div>
 
-<section id="about">
-  <div class="wrap">
-    <div class="eyebrow">რა არის drop</div>
-    <h2>ჩატი შენსავე მოწყობილობებს შორის</h2>
-    <p class="lead">drop მოწყობილობებს ერთმანეთთან აკავშირებს და მათ შორის ტექსტს, სურათსა და ფაილს გადასცემს. ერთი და იგივე ჩატი ოთხნაირად შეგიძლია გამოიყენო (იხილე ქვემოთ), ხოლო ტელეფონზე და კომპიუტერის ბრაუზერში ყველა ონლაინ გზა ერთ ფანჯარაშია, <a href="#phone">აპად ინსტალდება</a>.</p>
-    <div class="feats row">
-      <div class="feat"><div class="ic">▣</div><h3>QR-ით დაკავშირება</h3><p>ტელეფონით ასკანირებ და უკვე ერთ ოთახში ხართ. კოდის ხელით აკრეფა არ გჭირდება.</p></div>
-      <div class="feat"><div class="ic">⇄</div><h3>ტექსტი, სურათი, ფაილი</h3><p>წერ, ჩააგდებ ფაილს ფანჯარაში ან ჩასვამ სურათს (Ctrl+V). დიდი ფაილებიც მიდის.</p></div>
-      <div class="feat"><div class="ic">▤</div><h3>საცავი ტიპებით</h3><p>ყველა მიღებული ფაილი ლაგდება: სურათები, აუდიო, დოკუმენტები, არქივები. სამი ხედი: ტიპებით, სია, ბადე.</p></div>
-      <div class="feat"><div class="ic">❏</div><h3>რამდენიმე ოთახი</h3><p>ერთდროულად შეგიძლია იყო რამდენიმე ერთმანეთისგან განცალკევებულ ოთახში, თითოეულს თავისი კოდით.</p></div>
-      <div class="feat"><div class="ic">⤓</div><h3>ავტომატური გადმოწერა</h3><p>ჩართე და მიღებული ფაილები თვითონ ჩაიწერება შენს არჩეულ საქაღალდეში (Chrome და Edge კომპიუტერზე).</p></div>
-      <div class="feat"><div class="ic">◉</div><h3>აპივით დაყენება და შეტყობინებები</h3><p>დააყენე ეკრანზე ცალკე ხატულით. ახალი ფაილის ხმა და შეტყობინება ჩართვა-გამორთვით.</p></div>
-    </div>
-  </div>
-</section>
-
 <section id="radio">
   <div class="wrap">
     <div class="eyebrow">რაცია</div>
@@ -364,6 +352,22 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
     <div class="actions" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:26px">
       <a class="btn" href="https://github.com/amachitadze/dropchat/releases/download/android/drop.apk">Android აპის ჩამოტვირთვა</a>
       <a class="btn ghost" data-hub href="/hub">გახსენი ბრაუზერში</a>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <div class="eyebrow">რა არის drop</div>
+    <h2>ჩატი შენსავე მოწყობილობებს შორის</h2>
+    <p class="lead">drop მოწყობილობებს ერთმანეთთან აკავშირებს და მათ შორის ტექსტს, სურათსა და ფაილს გადასცემს. ერთი და იგივე ჩატი ოთხნაირად შეგიძლია გამოიყენო (იხილე ქვემოთ), ხოლო ტელეფონზე და კომპიუტერის ბრაუზერში ყველა ონლაინ გზა ერთ ფანჯარაშია, <a href="#phone">აპად ინსტალდება</a>.</p>
+    <div class="feats row">
+      <div class="feat"><div class="ic">▣</div><h3>QR-ით დაკავშირება</h3><p>ტელეფონით ასკანირებ და უკვე ერთ ოთახში ხართ. კოდის ხელით აკრეფა არ გჭირდება.</p></div>
+      <div class="feat"><div class="ic">⇄</div><h3>ტექსტი, სურათი, ფაილი</h3><p>წერ, ჩააგდებ ფაილს ფანჯარაში ან ჩასვამ სურათს (Ctrl+V). დიდი ფაილებიც მიდის.</p></div>
+      <div class="feat"><div class="ic">▤</div><h3>საცავი ტიპებით</h3><p>ყველა მიღებული ფაილი ლაგდება: სურათები, აუდიო, დოკუმენტები, არქივები. სამი ხედი: ტიპებით, სია, ბადე.</p></div>
+      <div class="feat"><div class="ic">❏</div><h3>რამდენიმე ოთახი</h3><p>ერთდროულად შეგიძლია იყო რამდენიმე ერთმანეთისგან განცალკევებულ ოთახში, თითოეულს თავისი კოდით.</p></div>
+      <div class="feat"><div class="ic">⤓</div><h3>ავტომატური გადმოწერა</h3><p>ჩართე და მიღებული ფაილები თვითონ ჩაიწერება შენს არჩეულ საქაღალდეში (Chrome და Edge კომპიუტერზე).</p></div>
+      <div class="feat"><div class="ic">◉</div><h3>აპივით დაყენება და შეტყობინებები</h3><p>დააყენე ეკრანზე ცალკე ხატულით. ახალი ფაილის ხმა და შეტყობინება ჩართვა-გამორთვით.</p></div>
     </div>
   </div>
 </section>
@@ -405,7 +409,7 @@ body::before{content:"";position:fixed;inset:-20% -10% auto -10%;height:70vh;z-i
       <div><b>კომპიუტერიდან კომპიუტერზე, 2 GB</b><span>კომპიუტერის პროგრამა</span></div>
     </div>
 
-    <div class="modes">
+    <div class="modes row">
       <article class="ver rec">
         <span class="badge">ყველაზე სწრაფი დასაწყისი</span>
         <h3>ონლაინ ჩატი</h3>
@@ -786,7 +790,7 @@ for (const row of document.querySelectorAll('.row')) {
     b.onclick = () => row.scrollBy({ left: dir * (row.firstElementChild.offsetWidth + 16), behavior: 'smooth' });
     bar.append(b); return b;
   });
-  row.after(bar);
+  if (row.classList.contains('modes')) row.before(bar); else row.after(bar); // the tall cards: arrows within reach, above
   const paint = () => { const max = row.scrollWidth - row.clientWidth; bar.hidden = max < 2; prev.disabled = row.scrollLeft < 2; next.disabled = row.scrollLeft > max - 2; };
   row.addEventListener('scroll', paint, { passive: true }); addEventListener('resize', paint); paint();
 }
