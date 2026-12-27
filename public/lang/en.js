@@ -88,6 +88,8 @@ DropLang('en', 'English', {
   'r.mute': 'Quiet mode',
   'r.muteOn': 'Quiet mode is on',
   'r.muteSub': 'Arrives, but is not played aloud',
+  'r.eco': 'Eco mode',
+  'r.ecoSub': 'Black background, screen blanks after 30 s',
   'r.ring': 'Signal first',
   'r.ringSub': 'A call signal, then the voice when you tap',
   'r.menu': 'Menu',

@@ -1,5 +1,17 @@
 [
   {
+    "v": "1.22.0",
+    "date": "2026-12-27",
+    "notes": [
+      "რაცია იმავე თემისაა, რაც მთელი აპი.",
+      "რაციის ეკო რეჟიმი: შავი ფონი და 30 წამში შავი ეკრანი ბატარეის დასაზოგად."
+    ],
+    "notes_en": [
+      "The walkie-talkie has the same theme as the rest of the app.",
+      "Walkie-talkie eco mode: black background and a black screen after 30 s to save battery."
+    ]
+  },
+  {
     "v": "1.21.2",
     "date": "2026-12-27",
     "notes": [
