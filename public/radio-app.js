@@ -132,8 +132,9 @@ async function playItem(item) {
   const pcm = await inbox.read(item.key).catch(() => null);
   if (!pcm || playing) return void inbox.refresh().then(paintInbox);
   const me = (playing = { item, from: Date.now(), ms: (pcm.length / RATE) * 1000, src: null, timer: 0 });
-  if (window.DropApp?.play) play(pcm);
-  else {
+  if (window.DropApp?.play) {
+    try { play(pcm); } catch { playing = null; return paintInbox(); }
+  } else {
     await ac.resume().catch(() => {});
     if (ac.state !== 'running' || playing !== me) { if (playing === me) playing = null; return paintInbox(); }
     const buf = ac.createBuffer(1, pcm.length, RATE); buf.copyToChannel(pcm, 0);
@@ -174,7 +175,10 @@ function play(pcm) {
   if (window.DropApp?.play) { // the Android app plays it itself
     const out = new Int16Array(pcm.length);
     for (let i = 0; i < pcm.length; i++) out[i] = Math.max(-32768, Math.min(32767, Math.round(pcm[i] * 32768)));
-    return window.DropApp.play(btoa(String.fromCharCode(...new Uint8Array(out.buffer))));
+    const bytes = new Uint8Array(out.buffer);
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return window.DropApp.play(btoa(text));
   }
   if (!ac || ac.state !== 'running') return;
   const buf = ac.createBuffer(1, pcm.length, RATE);
@@ -300,15 +304,16 @@ function incoming(c, from) {
   if (free) audible = c;
   // listening directly means: this app is open, the sound can be played and is not switched off
   const direct = free && !muted && document.visibilityState === 'visible' && (!!window.DropApp || ac?.state === 'running');
-  const hold = !free || muted || (ringFirst && Date.now() - c.lastVoice > TALK_GAP);
+  const hold = !free || muted;
+  const ring = !hold && ringFirst && Date.now() - c.lastVoice > TALK_GAP; // the signal, and the voice right after it
   const who = nameOf(c, from);
   c.behind = false;
   c.rec = hold || !direct ? { from, who, chunks: [] } : null;
   c.held = hold ? c.rec : null;
-  if (hold) { if (free && !muted) hiss(); }
-  else { playAt = 0; beep(660); }
-  if (!muted) navigator.vibrate?.(hold ? [200, 100, 200] : 60);
-  tx({ t: 'heard', how: direct && !hold ? 'loud' : 'quiet' }, c);
+  if (ring) { hiss(); c.behind = true; playAt = ac ? ac.currentTime + 1.3 : 0; } // the voice waits for the signal to end
+  else if (!hold) { playAt = 0; beep(660); }
+  if (!muted) navigator.vibrate?.(ring ? [200, 100, 200] : 60);
+  tx({ t: 'heard', how: muted ? 'muted' : direct && !hold ? 'loud' : 'quiet' }, c);
   paintInbox();
   if (!free) return;
   signal(c);
@@ -437,7 +442,7 @@ function paint() {
   const away = (c.entry.state?.members || []).filter((id) => id !== did && !c.peers.some((p) => p.id === id)).map((id) => c.entry.names?.[id]).filter(Boolean);
   const loud = names('loud');
   $('#hearers').textContent = floor || Date.now() - c.sent < 8000
-    ? [loud.length && t('r.hears', { names: loud.join(', ') }), line('r.notHear', names('quiet')), line('r.offline', away)].filter(Boolean).join(' · ') : '';
+    ? [loud.length && t('r.hears', { names: loud.join(', ') }), line('r.notHear', names('quiet')), line('r.muted', names('muted')), line('r.offline', away)].filter(Boolean).join(' · ') : '';
   const text = c.wait ? t('r.waitAdmin') : !c.online ? t('r.connecting') : floor ? t('r.talking') : listening ? '🔊 ' + t('r.speaking', { who: talker?.name || '' }) : t(c.peers.length < 2 ? 'r.alone' : 'r.ptt');
   const waiting = inbox.list().length;
   $('#status').textContent = text; $('#darkStatus').textContent = waiting ? text + ' · ' + t('r.waiting', { n: waiting }) : text;
@@ -609,7 +614,11 @@ setInterval(() => { // left alone in a group the screen goes black but stays on,
 $('#ringSw').checked = ringFirst;
 $('#ringSw').onchange = (e) => { ringFirst = e.target.checked; localStorage.setItem('radioRing', ringFirst ? '1' : '0'); handOver(); if (ringFirst) { audio(); hiss(); } };
 paintMute();
-const reload = () => inbox.refresh().then(() => { if (!playing) { paintInbox(); paint(); } });
+let shownList = '';
+const reload = () => inbox.refresh().then((l) => {
+  const now = l.map((x) => x.key + x.at).join();
+  if (now !== shownList && !playing) { shownList = now; paintInbox(); paint(); }
+});
 reload();
 setInterval(() => { if (document.visibilityState === 'visible') reload(); }, 5000); // the phone app may have added one
 $('#back').onclick = () => { menu.hidden = true; leaveRoom(); };

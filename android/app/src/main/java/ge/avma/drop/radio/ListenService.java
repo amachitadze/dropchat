@@ -396,13 +396,17 @@ public class ListenService extends Service {
         String who = g.names.containsKey(id) ? g.names.get(id) : "";
         boolean muted = muted();
         Long last = lastVoice.get(g.code);
-        g.holding = !free || muted || (ringFirst && (last == null || SystemClock.elapsedRealtime() - last > TALK_GAP));
+        g.holding = !free || muted;
+        boolean ring = !g.holding && ringFirst && (last == null || SystemClock.elapsedRealtime() - last > TALK_GAP);
         g.rec = new java.util.ArrayList<>();
         g.recFrom = id;
         g.recWho = who;
-        if (g.holding && free && !muted) Player.ring(this); // the signal first, like a call
+        if (ring) { // the signal first, like a call, and the voice right after it
+            Player.ring(this);
+            player.pause(1300);
+        }
         // the app is not open, so this device is never listening directly: the one talking is told so
-        if (g.ws != null) g.ws.send("{\"t\":\"heard\",\"how\":\"quiet\"}");
+        if (g.ws != null) g.ws.send("{\"t\":\"heard\",\"how\":\"" + (muted ? "muted" : "quiet") + "\"}");
         if (!free) return;
         TalkWidget.show(this, g.code, TalkWidget.LISTENING, who);
         talkNote(this, g.name, who + L.t(this, " ლაპარაკობს", " is talking"), g.holding && !muted

@@ -107,7 +107,7 @@ export function createRadio({ tooMany, ipOf }) {
         send(ws, { t: 'floor' });
         all(g, { t: 'talking', id: ws.did }, ws);
       } else if (m.t === 'heard') { // tells the one talking whether this device plays it aloud
-        if (g.talker && g.talker !== ws) send(g.talker, { t: 'heard', id: ws.did, how: m.how === 'loud' ? 'loud' : 'quiet' });
+        if (g.talker && g.talker !== ws) send(g.talker, { t: 'heard', id: ws.did, how: m.how === 'loud' || m.how === 'muted' ? m.how : 'quiet' });
       } else if (m.t === 'end') {
         if (g.talker === ws) release(g);
       } else if (m.t === 'name') {

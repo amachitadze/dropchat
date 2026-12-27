@@ -1,5 +1,19 @@
 [
   {
+    "v": "1.23.1",
+    "date": "2026-12-27",
+    "notes": [
+      "რაცია: გრძელი ჩანაწერიც ირთვება.",
+      "„პირველი სიგნალით“: შიშინის შემდეგ ხმა თავისით ისმის.",
+      "მოლაპარაკე ცალკე ხედავს, ვინ არ უსმენს და ვინ არის ჩუმ რეჟიმზე."
+    ],
+    "notes_en": [
+      "Walkie-talkie: long recordings play too.",
+      "“Signal first”: the voice now follows the signal by itself.",
+      "The speaker sees separately who is not listening and who is on quiet mode."
+    ]
+  },
+  {
     "v": "1.23.0",
     "date": "2026-12-27",
     "notes": [

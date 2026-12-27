@@ -27,6 +27,11 @@ final class Player {
         });
     }
 
+    /** what is written next waits this long: the signal is heard first, nothing is lost */
+    void pause(int ms) {
+        handler.post(() -> android.os.SystemClock.sleep(ms));
+    }
+
     /** "someone is calling": three loud rising chirps between bursts of static, about a second and a half */
     private static short[] hiss() {
         int rate = Radio.RATE, burst = rate / 5, tone = rate * 9 / 100, gap = rate / 25;

@@ -444,6 +444,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void hiss() {
             Player.ring(MainActivity.this);
+            player.pause(1300);
         }
 
         /** someone is speaking: the app shows among the notifications, on screen or not */
