@@ -9,7 +9,7 @@
 
   const style = el('style');
   style.textContent = `.themebtn + .themebtn { margin-left: 8px }
-dialog.prefs { width: min(480px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 20px; padding: 20px; background: var(--surface); color: var(--text); font: inherit; letter-spacing: normal; }
+dialog.prefs { margin: auto; max-height: calc(100vh - 32px); width: min(480px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 20px; padding: 20px; background: var(--surface); color: var(--text); font: inherit; letter-spacing: normal; }
 dialog.prefs::backdrop { background: rgba(0,0,0,.45) }
 .prefs h2 { font-size: 18px; margin: 0 0 12px } .prefs h3 { font-size: 15px; margin: 18px 0 8px }
 .prefs ol { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5 } .prefs li { margin-bottom: 6px } .prefs p { font-size: 14px; line-height: 1.5; margin: 0 }

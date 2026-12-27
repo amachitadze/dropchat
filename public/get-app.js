@@ -17,6 +17,10 @@
 
   const style = document.createElement('style');
   style.textContent = `
+.foot .get { width: auto; margin: 0; padding: 0; }
+.foot .get .ga-row { width: auto; gap: 8px; }
+.foot .get .ga-btn { flex: none; min-height: 36px; height: 36px; padding: 0 14px; gap: 8px; border-radius: 99px; color: var(--text); }
+.foot .get .ga-btn svg { width: 16px; height: 16px; } .foot .get .ga-btn small { display: none; } .foot .get .ga-btn b { font-size: 13px; }
 .ga-row { display: flex; gap: 10px; justify-content: center; width: 100%; }
 .ga-btn { flex: 1; max-width: 220px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; cursor: pointer; text-align: left; line-height: 1.2; font: inherit; }
 .ga-btn svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -94,6 +98,9 @@ dialog.ga::backdrop { background: rgba(0,0,0,.5); }
     box.innerHTML = `<div class="ga-row">
       <a class="ga-btn" data-ga="android" href="${APK}" rel="noopener">${PLAY}<span><small>drop app</small><b>Android</b></span></a>
       <button class="ga-btn" type="button" data-ga="ios">${PHONE}<span><small>drop app</small><b>iPhone / iPad</b></span></button></div>`;
+    // on a wide screen the buttons sit quietly in the footer
+    const foot = document.querySelector('.foot');
+    if (computer && foot && matchMedia('(min-width: 900px)').matches) foot.querySelector('a').after(box);
     box.onclick = (e) => {
       const b = e.target.closest('[data-ga]'); if (!b) return;
       if (computer && b.dataset.ga === 'android') e.preventDefault(); // nothing to install an APK on here

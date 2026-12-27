@@ -1,5 +1,17 @@
 [
   {
+    "v": "1.20.1",
+    "date": "2026-12-27",
+    "notes": [
+      "კომპიუტერზე პარამეტრების ფანჯარა შუაში იხსნება.",
+      "აპის დაყენების ღილაკები კომპიუტერზე ქვედა ზოლშია."
+    ],
+    "notes_en": [
+      "On a computer the settings window opens in the middle.",
+      "The app install buttons are in the footer on a computer."
+    ]
+  },
+  {
     "v": "1.20.0",
     "date": "2026-12-27",
     "notes": [
