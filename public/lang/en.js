@@ -95,7 +95,6 @@ DropLang('en', 'English', {
   'r.myNameText': 'Group members see you by this name.',
   'r.invite': 'Invite to the group',
   'r.groupSet': 'Group settings',
-  'r.theme': 'Change theme',
   'r.how': 'How it works',
   'r.lang': 'Language',
   'r.empty': 'You have no group yet.',

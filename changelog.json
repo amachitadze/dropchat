@@ -1,5 +1,15 @@
 [
   {
+    "v": "1.21.2",
+    "date": "2026-12-27",
+    "notes": [
+      "თემა მხოლოდ საწყის გვერდზე იცვლება; რაციის მენიუდან ღილაკი მოიხსნა."
+    ],
+    "notes_en": [
+      "The theme is changed on the start page only; the button left the walkie-talkie menu."
+    ]
+  },
+  {
     "v": "1.21.1",
     "date": "2026-12-27",
     "notes": [
